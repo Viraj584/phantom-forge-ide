@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Phantom Forge IDE
+GenericName=Integrated Development Environment
+Comment=Custom multi-language Learning & Systems IDE (C, C++, Rust, Python, JS/TS, x86-64 Assembly)
+Exec=/home/chivda/projects/phantom-ide/scripts/phantom-ide
+Icon=phantom-ide
+Terminal=false
+Type=Application
+Categories=Development;IDE;
+Keywords=ide;programming;development;rust;c;cpp;python;javascript;assembly;
+StartupNotify=true
