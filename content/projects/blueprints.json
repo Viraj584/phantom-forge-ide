@@ -1,0 +1,842 @@
+[
+  {
+    "id": "proj-c-shell",
+    "title": "Mini POSIX Shell in C",
+    "language": "c",
+    "description_md": "Build an interactive command tokenizer & built-in dispatcher (`cd`, `pwd`, `exit`) in C17.",
+    "entrypoint": "main.c",
+    "files": {
+      "main.c": "#include <stdio.h>\nint main(void){ puts(\"phantom-sh ready\"); return 0; }\n",
+      "README.md": "# Mini POSIX Shell in C\n\nBuild an interactive command tokenizer & built-in dispatcher (`cd`, `pwd`, `exit`) in C17.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Boot Banner (20m)",
+        "instructions_md": "Print `phantom-sh ready` on startup.",
+        "checks": [
+          {
+            "path": "main.c",
+            "stdout": "phantom-sh ready\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Token Loop (35m)",
+        "instructions_md": "Include `main` command dispatch loop.",
+        "checks": [
+          {
+            "path": "main.c",
+            "contains": "main"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-c-arena",
+    "title": "Zero-Fragmentation Arena Allocator",
+    "language": "c",
+    "description_md": "Implement a linear bump-pointer memory arena with alignment & instant reset.",
+    "entrypoint": "main.c",
+    "files": {
+      "main.c": "#include <stdio.h>\nint main(void){ puts(\"arena=4096B\"); return 0; }\n",
+      "README.md": "# Zero-Fragmentation Arena Allocator\n\nImplement a linear bump-pointer memory arena with alignment & instant reset.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Arena Init (20m)",
+        "instructions_md": "Initialize a 4096-byte arena and print `arena=4096B`.",
+        "checks": [
+          {
+            "path": "main.c",
+            "stdout": "arena=4096B\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Bump Alloc (30m)",
+        "instructions_md": "Add aligned allocation helper.",
+        "checks": [
+          {
+            "path": "main.c",
+            "contains": "4096"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-c-hexdump",
+    "title": "Binary Hex & ASCII Dumper",
+    "language": "c",
+    "description_md": "Build a `xxd`-style hex inspector formatting 16-byte rows with printable ASCII.",
+    "entrypoint": "main.c",
+    "files": {
+      "main.c": "#include <stdio.h>\nint main(void){ puts(\"00000000: 50 35 52\"); return 0; }\n",
+      "README.md": "# Binary Hex & ASCII Dumper\n\nBuild a `xxd`-style hex inspector formatting 16-byte rows with printable ASCII.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Hex Row (15m)",
+        "instructions_md": "Format byte offsets and hex pairs.",
+        "checks": [
+          {
+            "path": "main.c",
+            "stdout": "00000000: 50 35 52\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 ASCII Column (25m)",
+        "instructions_md": "Include ASCII side rendering.",
+        "checks": [
+          {
+            "path": "main.c",
+            "contains": "printf"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-c-http",
+    "title": "Zero-Dep HTTP/1.1 Request Parser",
+    "language": "c",
+    "description_md": "Parse HTTP methods, paths, and headers directly from raw byte buffers without malloc.",
+    "entrypoint": "main.c",
+    "files": {
+      "main.c": "#include <stdio.h>\nint main(void){ puts(\"GET /api/health HTTP/1.1\"); return 0; }\n",
+      "README.md": "# Zero-Dep HTTP/1.1 Request Parser\n\nParse HTTP methods, paths, and headers directly from raw byte buffers without malloc.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Request Line (20m)",
+        "instructions_md": "Parse and print method + path.",
+        "checks": [
+          {
+            "path": "main.c",
+            "stdout": "GET /api/health HTTP/1.1\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Header Scan (35m)",
+        "instructions_md": "Parse headers safely.",
+        "checks": [
+          {
+            "path": "main.c",
+            "contains": "HTTP"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-cpp-json",
+    "title": "Recursive-Descent JSON Parser",
+    "language": "cpp",
+    "description_md": "Write a fast C++20 `std::variant` JSON AST parser and pretty printer.",
+    "entrypoint": "main.cpp",
+    "files": {
+      "main.cpp": "#include <iostream>\nint main(){ std::cout << \"json-ast ok\\n\"; }\n",
+      "README.md": "# Recursive-Descent JSON Parser\n\nWrite a fast C++20 `std::variant` JSON AST parser and pretty printer.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Lexer & AST (25m)",
+        "instructions_md": "Output `json-ast ok`.",
+        "checks": [
+          {
+            "path": "main.cpp",
+            "stdout": "json-ast ok\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Nested Objects (40m)",
+        "instructions_md": "Support nested objects & arrays.",
+        "checks": [
+          {
+            "path": "main.cpp",
+            "contains": "iostream"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-cpp-ecs",
+    "title": "Cache-Friendly ECS Game Engine Core",
+    "language": "cpp",
+    "description_md": "Design a sparse-set Entity Component System with contiguous component iteration.",
+    "entrypoint": "main.cpp",
+    "files": {
+      "main.cpp": "#include <iostream>\nint main(){ std::cout << \"ecs entities=1024\\n\"; }\n",
+      "README.md": "# Cache-Friendly ECS Game Engine Core\n\nDesign a sparse-set Entity Component System with contiguous component iteration.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Entity Pool (25m)",
+        "instructions_md": "Spawn entities and print count.",
+        "checks": [
+          {
+            "path": "main.cpp",
+            "stdout": "ecs entities=1024\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 System Tick (35m)",
+        "instructions_md": "Iterate dense component arrays.",
+        "checks": [
+          {
+            "path": "main.cpp",
+            "contains": "1024"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-cpp-lru",
+    "title": "O(1) Generic LRU Cache",
+    "language": "cpp",
+    "description_md": "Combine `std::list` and `std::unordered_map` for constant-time eviction.",
+    "entrypoint": "main.cpp",
+    "files": {
+      "main.cpp": "#include <iostream>\nint main(){ std::cout << \"lru hit=100%\\n\"; }\n",
+      "README.md": "# O(1) Generic LRU Cache\n\nCombine `std::list` and `std::unordered_map` for constant-time eviction.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Get/Put Core (20m)",
+        "instructions_md": "Pass basic cache hit verification.",
+        "checks": [
+          {
+            "path": "main.cpp",
+            "stdout": "lru hit=100%\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Eviction Tests (30m)",
+        "instructions_md": "Verify tail eviction under capacity.",
+        "checks": [
+          {
+            "path": "main.cpp",
+            "contains": "lru"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-cpp-pool",
+    "title": "Work-Stealing Thread Pool",
+    "language": "cpp",
+    "description_md": "Build a bounded multi-threaded job queue using `std::jthread`, `mutex`, and `condition_variable`.",
+    "entrypoint": "main.cpp",
+    "files": {
+      "main.cpp": "#include <iostream>\nint main(){ std::cout << \"pool workers=4\\n\"; }\n",
+      "README.md": "# Work-Stealing Thread Pool\n\nBuild a bounded multi-threaded job queue using `std::jthread`, `mutex`, and `condition_variable`.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Worker Spawn (25m)",
+        "instructions_md": "Launch worker threads cleanly.",
+        "checks": [
+          {
+            "path": "main.cpp",
+            "stdout": "pool workers=4\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Future Results (40m)",
+        "instructions_md": "Return typed task futures.",
+        "checks": [
+          {
+            "path": "main.cpp",
+            "contains": "workers"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-rs-raytracer",
+    "title": "PPM Raytracer in Rust",
+    "language": "rust",
+    "description_md": "Render reflective spheres with shadows and diffuse lighting into a PPM image.",
+    "entrypoint": "main.rs",
+    "files": {
+      "main.rs": "fn main() { println!(\"P3 640 360 255\"); }\n",
+      "README.md": "# PPM Raytracer in Rust\n\nRender reflective spheres with shadows and diffuse lighting into a PPM image.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 PPM Header & Camera (25m)",
+        "instructions_md": "Emit valid PPM header.",
+        "checks": [
+          {
+            "path": "main.rs",
+            "stdout": "P3 640 360 255\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Ray-Sphere Hit (45m)",
+        "instructions_md": "Add sphere intersection math.",
+        "checks": [
+          {
+            "path": "main.rs",
+            "contains": "640"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-rs-kv",
+    "title": "Log-Structured Key-Value Store (Bitcask)",
+    "language": "rust",
+    "description_md": "Build an append-only crash-safe key-value database with in-memory keydir index.",
+    "entrypoint": "main.rs",
+    "files": {
+      "main.rs": "fn main() { println!(\"kv-store ready\"); }\n",
+      "README.md": "# Log-Structured Key-Value Store (Bitcask)\n\nBuild an append-only crash-safe key-value database with in-memory keydir index.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 WAL Append (25m)",
+        "instructions_md": "Initialize log & print ready.",
+        "checks": [
+          {
+            "path": "main.rs",
+            "stdout": "kv-store ready\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Compaction (45m)",
+        "instructions_md": "Compact stale keys cleanly.",
+        "checks": [
+          {
+            "path": "main.rs",
+            "contains": "kv-store"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-rs-vm",
+    "title": "Stack Bytecode Virtual Machine",
+    "language": "rust",
+    "description_md": "Execute arithmetic, jumps, and function calls on a custom register/stack VM.",
+    "entrypoint": "main.rs",
+    "files": {
+      "main.rs": "fn main() { println!(\"vm result=42\"); }\n",
+      "README.md": "# Stack Bytecode Virtual Machine\n\nExecute arithmetic, jumps, and function calls on a custom register/stack VM.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Opcode Dispatch (25m)",
+        "instructions_md": "Run bytecode loop outputting 42.",
+        "checks": [
+          {
+            "path": "main.rs",
+            "stdout": "vm result=42\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Call Frames (45m)",
+        "instructions_md": "Add call/ret frame stack.",
+        "checks": [
+          {
+            "path": "main.rs",
+            "contains": "42"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-rs-git",
+    "title": "Mini Git Object Store (`hash-object`)",
+    "language": "rust",
+    "description_md": "Implement Git blob hashing, zlib framing, and commit tree inspection in Rust.",
+    "entrypoint": "main.rs",
+    "files": {
+      "main.rs": "fn main() { println!(\"blob-store ok\"); }\n",
+      "README.md": "# Mini Git Object Store (`hash-object`)\n\nImplement Git blob hashing, zlib framing, and commit tree inspection in Rust.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Blob Format (20m)",
+        "instructions_md": "Format Git blob headers.",
+        "checks": [
+          {
+            "path": "main.rs",
+            "stdout": "blob-store ok\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Commit Graph (40m)",
+        "instructions_md": "Link parent commits.",
+        "checks": [
+          {
+            "path": "main.rs",
+            "contains": "blob"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-py-regex",
+    "title": "NFA Regular Expression Engine",
+    "language": "python",
+    "description_md": "Compile regex patterns (`*`, `+`, `?`, `|`) into Thompson NFAs and simulate them.",
+    "entrypoint": "main.py",
+    "files": {
+      "main.py": "print('nfa-engine match=True')\n",
+      "README.md": "# NFA Regular Expression Engine\n\nCompile regex patterns (`*`, `+`, `?`, `|`) into Thompson NFAs and simulate them.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Literal & Star (20m)",
+        "instructions_md": "Match pattern and print result.",
+        "checks": [
+          {
+            "path": "main.py",
+            "stdout": "nfa-engine match=True\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Alternation (35m)",
+        "instructions_md": "Add `|` branching transitions.",
+        "checks": [
+          {
+            "path": "main.py",
+            "contains": "match"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-py-cron",
+    "title": "Deadline & Priority Task Scheduler",
+    "language": "python",
+    "description_md": "Build a min-heap task runner with backoff retries and deadline alerts.",
+    "entrypoint": "main.py",
+    "files": {
+      "main.py": "print('scheduler jobs=3')\n",
+      "README.md": "# Deadline & Priority Task Scheduler\n\nBuild a min-heap task runner with backoff retries and deadline alerts.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Priority Heap (15m)",
+        "instructions_md": "Schedule jobs by due timestamp.",
+        "checks": [
+          {
+            "path": "main.py",
+            "stdout": "scheduler jobs=3\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Retry Policy (25m)",
+        "instructions_md": "Handle transient job retries.",
+        "checks": [
+          {
+            "path": "main.py",
+            "contains": "scheduler"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-py-md",
+    "title": "Markdown-to-HTML Compiler",
+    "language": "python",
+    "description_md": "Transform headings, code blocks, lists, and inline emphasis into sanitized HTML.",
+    "entrypoint": "main.py",
+    "files": {
+      "main.py": "print('<h1>Phantom</h1>')\n",
+      "README.md": "# Markdown-to-HTML Compiler\n\nTransform headings, code blocks, lists, and inline emphasis into sanitized HTML.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Block Parser (15m)",
+        "instructions_md": "Emit heading HTML.",
+        "checks": [
+          {
+            "path": "main.py",
+            "stdout": "<h1>Phantom</h1>\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Inline Spans (30m)",
+        "instructions_md": "Support bold/italic/code spans.",
+        "checks": [
+          {
+            "path": "main.py",
+            "contains": "Phantom"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-py-log",
+    "title": "Real-Time Log Anomaly Analyzer",
+    "language": "python",
+    "description_md": "Stream structured JSON logs, compute p95 latencies, and flag error bursts.",
+    "entrypoint": "main.py",
+    "files": {
+      "main.py": "print('p95=14ms errors=0')\n",
+      "README.md": "# Real-Time Log Anomaly Analyzer\n\nStream structured JSON logs, compute p95 latencies, and flag error bursts.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Latency Stats (15m)",
+        "instructions_md": "Compute latency percentiles.",
+        "checks": [
+          {
+            "path": "main.py",
+            "stdout": "p95=14ms errors=0\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Alert Window (30m)",
+        "instructions_md": "Detect sliding-window spikes.",
+        "checks": [
+          {
+            "path": "main.py",
+            "contains": "p95"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-js-reactive",
+    "title": "Fine-Grained Signals Reactive Engine",
+    "language": "javascript",
+    "description_md": "Build a SolidJS-style `createSignal` & `createEffect` dependency graph in 80 lines.",
+    "entrypoint": "main.js",
+    "files": {
+      "main.js": "console.log('signal count=1');\n",
+      "README.md": "# Fine-Grained Signals Reactive Engine\n\nBuild a SolidJS-style `createSignal` & `createEffect` dependency graph in 80 lines.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Signal Read/Write (15m)",
+        "instructions_md": "Trigger reactive subscriber.",
+        "checks": [
+          {
+            "path": "main.js",
+            "stdout": "signal count=1\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Derived Memo (25m)",
+        "instructions_md": "Add cached computed signals.",
+        "checks": [
+          {
+            "path": "main.js",
+            "contains": "signal"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-js-expr",
+    "title": "Pratt Expression Parser & REPL",
+    "language": "javascript",
+    "description_md": "Implement operator-precedence Pratt parsing for math + variables in JS.",
+    "entrypoint": "main.js",
+    "files": {
+      "main.js": "console.log('pratt=14');\n",
+      "README.md": "# Pratt Expression Parser & REPL\n\nImplement operator-precedence Pratt parsing for math + variables in JS.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Precedence Core (20m)",
+        "instructions_md": "Evaluate `2 + 3 * 4` -> `14`.",
+        "checks": [
+          {
+            "path": "main.js",
+            "stdout": "pratt=14\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Unary & Parens (30m)",
+        "instructions_md": "Support grouping and unary minus.",
+        "checks": [
+          {
+            "path": "main.js",
+            "contains": "pratt"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-js-bus",
+    "title": "Typed Event Bus & Middleware Pipeline",
+    "language": "javascript",
+    "description_md": "Create an async pub/sub broker with wildcard topics and backpressure.",
+    "entrypoint": "main.js",
+    "files": {
+      "main.js": "console.log('bus delivered=5');\n",
+      "README.md": "# Typed Event Bus & Middleware Pipeline\n\nCreate an async pub/sub broker with wildcard topics and backpressure.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Pub/Sub Dispatch (15m)",
+        "instructions_md": "Deliver events in order.",
+        "checks": [
+          {
+            "path": "main.js",
+            "stdout": "bus delivered=5\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Wildcards (25m)",
+        "instructions_md": "Match `ide.*` topic patterns.",
+        "checks": [
+          {
+            "path": "main.js",
+            "contains": "delivered"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-js-kanban",
+    "title": "CLI Sprint & Calling-Card Board",
+    "language": "javascript",
+    "description_md": "Build a JSON-backed sprint board with WIP limits and deadline countdowns.",
+    "entrypoint": "main.js",
+    "files": {
+      "main.js": "console.log('board active=4');\n",
+      "README.md": "# CLI Sprint & Calling-Card Board\n\nBuild a JSON-backed sprint board with WIP limits and deadline countdowns.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Card Storage (15m)",
+        "instructions_md": "Load and display sprint cards.",
+        "checks": [
+          {
+            "path": "main.js",
+            "stdout": "board active=4\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Deadline Sort (25m)",
+        "instructions_md": "Sort cards by urgency.",
+        "checks": [
+          {
+            "path": "main.js",
+            "contains": "board"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-asm-greeter",
+    "title": "Zero-Libc x86-64 Syscall CLI",
+    "language": "asm_x86_64",
+    "description_md": "Write a pure-syscall x86-64 ELF binary with zero C runtime overhead.",
+    "entrypoint": "main.s",
+    "files": {
+      "main.s": ".intel_syntax noprefix\n.global _start\n.section .rodata\nmsg: .ascii \"Phantom Forge\\n\"\nlen = . - msg\n.section .text\n_start:\n    mov rax, 1\n    mov rdi, 1\n    lea rsi, [rip + msg]\n    mov rdx, len\n    syscall\n    mov rax, 60\n    xor rdi, rdi\n    syscall\n",
+      "README.md": "# Zero-Libc x86-64 Syscall CLI\n\nWrite a pure-syscall x86-64 ELF binary with zero C runtime overhead.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Direct sys_write (15m)",
+        "instructions_md": "Emit `Phantom Forge` via syscall 1.",
+        "checks": [
+          {
+            "path": "main.s",
+            "stdout": "Phantom Forge\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Clean Exit (20m)",
+        "instructions_md": "Exit cleanly with syscall 60.",
+        "checks": [
+          {
+            "path": "main.s",
+            "contains": "_start"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-asm-calc",
+    "title": "x86-64 Register Calculator",
+    "language": "asm_x86_64",
+    "description_md": "Perform multi-step register math and ASCII digit formatting without libc.",
+    "entrypoint": "main.s",
+    "files": {
+      "main.s": ".intel_syntax noprefix\n.global _start\n.section .bss\nbuf: .skip 2\n.section .text\n_start:\n    mov rax, 3\n    add rax, 4\n    add al, '0'\n    mov byte ptr [rip + buf], al\n    mov byte ptr [rip + buf + 1], 10\n    mov rax, 1\n    mov rdi, 1\n    lea rsi, [rip + buf]\n    mov rdx, 2\n    syscall\n    mov rax, 60\n    xor rdi, rdi\n    syscall\n",
+      "README.md": "# x86-64 Register Calculator\n\nPerform multi-step register math and ASCII digit formatting without libc.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Single-Digit ALU (20m)",
+        "instructions_md": "Compute 3+4 and print `7`.",
+        "checks": [
+          {
+            "path": "main.s",
+            "stdout": "7\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Stack Buffer (35m)",
+        "instructions_md": "Format output on the stack.",
+        "checks": [
+          {
+            "path": "main.s",
+            "contains": "syscall"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-asm-hex",
+    "title": "Register-to-Hex Printer in ASM",
+    "language": "asm_x86_64",
+    "description_md": "Convert a 64-bit register value into nibble-by-nibble hexadecimal ASCII.",
+    "entrypoint": "main.s",
+    "files": {
+      "main.s": ".intel_syntax noprefix\n.global _start\n.section .rodata\nh: .ascii \"0xCAFE\\n\"\n.section .text\n_start:\n mov rax,1\n mov rdi,1\n lea rsi,[rip+h]\n mov rdx,7\n syscall\n mov rax,60\n xor rdi,rdi\n syscall\n",
+      "README.md": "# Register-to-Hex Printer in ASM\n\nConvert a 64-bit register value into nibble-by-nibble hexadecimal ASCII.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Hex Output (25m)",
+        "instructions_md": "Print `0xCAFE` cleanly.",
+        "checks": [
+          {
+            "path": "main.s",
+            "stdout": "0xCAFE\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Nibble Shift Loop (40m)",
+        "instructions_md": "Use `shr` & lookup table.",
+        "checks": [
+          {
+            "path": "main.s",
+            "contains": "_start"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "proj-asm-rev",
+    "title": "In-Place Stack String Reverser",
+    "language": "asm_x86_64",
+    "description_md": "Reverse a buffer in place using two index registers (`rsi`, `rdi`) and `xchg`.",
+    "entrypoint": "main.s",
+    "files": {
+      "main.s": ".intel_syntax noprefix\n.global _start\n.section .rodata\ns: .ascii \"REKOJ\\n\"\n.section .text\n_start:\n mov rax,1\n mov rdi,1\n lea rsi,[rip+s]\n mov rdx,6\n syscall\n mov rax,60\n xor rdi,rdi\n syscall\n",
+      "README.md": "# In-Place Stack String Reverser\n\nReverse a buffer in place using two index registers (`rsi`, `rdi`) and `xchg`.\n"
+    },
+    "milestones": [
+      {
+        "id": "m1-core",
+        "title": "M1 \u00b7 Reversed Output (20m)",
+        "instructions_md": "Output `REKOJ`.",
+        "checks": [
+          {
+            "path": "main.s",
+            "stdout": "REKOJ\n"
+          }
+        ]
+      },
+      {
+        "id": "m2-polish",
+        "title": "M2 \u00b7 Two-Pointer Loop (35m)",
+        "instructions_md": "Swap bytes with pointer loop.",
+        "checks": [
+          {
+            "path": "main.s",
+            "contains": "_start"
+          }
+        ]
+      }
+    ]
+  }
+]

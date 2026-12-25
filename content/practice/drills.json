@@ -1,0 +1,670 @@
+[
+  {
+    "id": "prac-c-sum",
+    "title": "C Sprint \u00b7 Sum Two Integers",
+    "languages": [
+      "c"
+    ],
+    "difficulty": "easy",
+    "time_limit_minutes": 3,
+    "prompt_md": "Read two integers `a` and `b` from stdin and print `a + b` followed by a newline.",
+    "starter": {
+      "c": "#include <stdio.h>\nint main(void) {\n    long long a = 0, b = 0;\n    if (scanf(\"%lld %lld\", &a, &b) == 2) printf(\"%lld\\n\", a + b);\n    return 0;\n}\n"
+    },
+    "examples": [
+      {
+        "stdin": "12 30\n",
+        "stdout": "42\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "12 30\n",
+        "stdout": "42\n"
+      },
+      {
+        "stdin": "-7 15\n",
+        "stdout": "8\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-c-bughunt-rev",
+    "title": "C Bug Hunt \u00b7 Fix String Reverse",
+    "languages": [
+      "c"
+    ],
+    "difficulty": "medium",
+    "time_limit_minutes": 7,
+    "prompt_md": "Fix the off-by-one bug so the program reads a single word and prints it reversed.",
+    "starter": {
+      "c": "#include <stdio.h>\n#include <string.h>\nint main(void) {\n    char s[128];\n    if (scanf(\"%127s\", s) != 1) return 0;\n    size_t n = strlen(s);\n    for (size_t i = 0; i < n / 2; i++) {\n        char t = s[i]; s[i] = s[n - i]; s[n - i] = t; /* BUG */\n    }\n    printf(\"%s\\n\", s);\n    return 0;\n}\n"
+    },
+    "examples": [
+      {
+        "stdin": "joker\n",
+        "stdout": "rekoj\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "joker\n",
+        "stdout": "rekoj\n"
+      },
+      {
+        "stdin": "phantom\n",
+        "stdout": "motnahp\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-c-gcd",
+    "title": "C Kata \u00b7 Euclidean GCD",
+    "languages": [
+      "c"
+    ],
+    "difficulty": "medium",
+    "time_limit_minutes": 7,
+    "prompt_md": "Read two positive integers `a b` and print their greatest common divisor.",
+    "starter": {
+      "c": "#include <stdio.h>\nlong long gcd(long long a, long long b) { while (b) { long long t = a % b; a = b; b = t; } return a; }\nint main(void) { long long a, b; if (scanf(\"%lld %lld\", &a, &b) == 2) printf(\"%lld\\n\", gcd(a, b)); return 0; }\n"
+    },
+    "examples": [
+      {
+        "stdin": "48 18\n",
+        "stdout": "6\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "48 18\n",
+        "stdout": "6\n"
+      },
+      {
+        "stdin": "81 27\n",
+        "stdout": "27\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-c-popcount",
+    "title": "C Systems \u00b7 Bit Popcount",
+    "languages": [
+      "c"
+    ],
+    "difficulty": "hard",
+    "time_limit_minutes": 15,
+    "prompt_md": "Read an unsigned 64-bit integer and print the number of set (`1`) bits.",
+    "starter": {
+      "c": "#include <stdio.h>\n#include <stdint.h>\nint main(void) {\n    unsigned long long x; if (scanf(\"%llu\", &x) != 1) return 0;\n    int c = 0; while (x) { x &= (x - 1); c++; }\n    printf(\"%d\\n\", c);\n    return 0;\n}\n"
+    },
+    "examples": [
+      {
+        "stdin": "255\n",
+        "stdout": "8\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "255\n",
+        "stdout": "8\n"
+      },
+      {
+        "stdin": "1025\n",
+        "stdout": "2\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-cpp-sort",
+    "title": "C++ Sprint \u00b7 Sort & Deduplicate",
+    "languages": [
+      "cpp"
+    ],
+    "difficulty": "easy",
+    "time_limit_minutes": 5,
+    "prompt_md": "Read `N` followed by `N` integers. Print the unique integers sorted ascending, space-separated.",
+    "starter": {
+      "cpp": "#include <algorithm>\n#include <iostream>\n#include <vector>\nint main() {\n    int n; if (!(std::cin >> n)) return 0;\n    std::vector<int> v(n); for (int &x : v) std::cin >> x;\n    std::sort(v.begin(), v.end());\n    v.erase(std::unique(v.begin(), v.end()), v.end());\n    for (size_t i = 0; i < v.size(); ++i) std::cout << (i ? \" \" : \"\") << v[i];\n    std::cout << \"\\n\";\n}\n"
+    },
+    "examples": [
+      {
+        "stdin": "5\n4 2 4 1 2\n",
+        "stdout": "1 2 4\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "5\n4 2 4 1 2\n",
+        "stdout": "1 2 4\n"
+      },
+      {
+        "stdin": "3\n9 9 9\n",
+        "stdout": "9\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-cpp-twosum",
+    "title": "C++ Kata \u00b7 Pair Sum Count",
+    "languages": [
+      "cpp"
+    ],
+    "difficulty": "medium",
+    "time_limit_minutes": 7,
+    "prompt_md": "Read `N Target` then `N` ints. Print how many pairs `(i < j)` sum to `Target`.",
+    "starter": {
+      "cpp": "#include <iostream>\n#include <unordered_map>\nint main() {\n    int n; long long target; if (!(std::cin >> n >> target)) return 0;\n    std::unordered_map<long long, long long> seen; long long ans = 0;\n    for (int i = 0; i < n; ++i) { long long x; std::cin >> x; ans += seen[target - x]; seen[x]++; }\n    std::cout << ans << \"\\n\";\n}\n"
+    },
+    "examples": [
+      {
+        "stdin": "4 6\n1 5 7 -1\n",
+        "stdout": "2\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "4 6\n1 5 7 -1\n",
+        "stdout": "2\n"
+      },
+      {
+        "stdin": "4 4\n2 2 2 2\n",
+        "stdout": "6\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-cpp-parens",
+    "title": "C++ Sprint \u00b7 Balanced Brackets",
+    "languages": [
+      "cpp"
+    ],
+    "difficulty": "medium",
+    "time_limit_minutes": 7,
+    "prompt_md": "Read a bracket string of `()[]{}` and print `VALID` or `INVALID`.",
+    "starter": {
+      "cpp": "#include <iostream>\n#include <string>\n#include <vector>\nint main() {\n    std::string s; if (!(std::cin >> s)) return 0;\n    std::vector<char> st;\n    for (char c : s) {\n        if (c=='('||c=='['||c=='{') st.push_back(c);\n        else {\n            if (st.empty()) { std::cout << \"INVALID\\n\"; return 0; }\n            char o = st.back(); st.pop_back();\n            if ((c==')'&&o!='(')||(c==']'&&o!='[')||(c=='}'&&o!='{')) { std::cout << \"INVALID\\n\"; return 0; }\n        }\n    }\n    std::cout << (st.empty() ? \"VALID\\n\" : \"INVALID\\n\");\n}\n"
+    },
+    "examples": [
+      {
+        "stdin": "{[()]}\n",
+        "stdout": "VALID\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "{[()]}\n",
+        "stdout": "VALID\n"
+      },
+      {
+        "stdin": "([)]\n",
+        "stdout": "INVALID\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-cpp-rle",
+    "title": "C++ Systems \u00b7 Run-Length Encode",
+    "languages": [
+      "cpp"
+    ],
+    "difficulty": "hard",
+    "time_limit_minutes": 15,
+    "prompt_md": "Read an uppercase string and print its run-length encoding (e.g. `AAABBC` -> `A3B2C1`).",
+    "starter": {
+      "cpp": "#include <iostream>\n#include <string>\nint main() {\n    std::string s; if (!(std::cin >> s)) return 0;\n    for (size_t i = 0; i < s.size();) {\n        size_t j = i; while (j < s.size() && s[j] == s[i]) ++j;\n        std::cout << s[i] << (j - i); i = j;\n    }\n    std::cout << \"\\n\";\n}\n"
+    },
+    "examples": [
+      {
+        "stdin": "AAABBC\n",
+        "stdout": "A3B2C1\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "AAABBC\n",
+        "stdout": "A3B2C1\n"
+      },
+      {
+        "stdin": "ZZZZ\n",
+        "stdout": "Z4\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-rs-wordcount",
+    "title": "Rust Sprint \u00b7 Word Frequency Top",
+    "languages": [
+      "rust"
+    ],
+    "difficulty": "easy",
+    "time_limit_minutes": 5,
+    "prompt_md": "Read a line of space-separated words and print the count of unique lowercase words.",
+    "starter": {
+      "rust": "use std::collections::HashSet;\nuse std::io::{self, Read};\nfn main() {\n    let mut s = String::new();\n    io::stdin().read_to_string(&mut s).unwrap();\n    let set: HashSet<String> = s.split_whitespace().map(|w| w.to_lowercase()).collect();\n    println!(\"{}\", set.len());\n}\n"
+    },
+    "examples": [
+      {
+        "stdin": "Take your heart take HEART\n",
+        "stdout": "3\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "Take your heart take HEART\n",
+        "stdout": "3\n"
+      },
+      {
+        "stdin": "rust RUST Rust\n",
+        "stdout": "1\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-rs-fib",
+    "title": "Rust Kata \u00b7 Fast Nth Fibonacci",
+    "languages": [
+      "rust"
+    ],
+    "difficulty": "easy",
+    "time_limit_minutes": 5,
+    "prompt_md": "Read integer `n` (0..=90) and print `fib(n)`.",
+    "starter": {
+      "rust": "use std::io::{self, Read};\nfn main() {\n    let mut s = String::new(); io::stdin().read_to_string(&mut s).unwrap();\n    let n: usize = s.trim().parse().unwrap_or(0);\n    let (mut a, mut b) = (0u128, 1u128);\n    for _ in 0..n { let t = a + b; a = b; b = t; }\n    println!(\"{a}\");\n}\n"
+    },
+    "examples": [
+      {
+        "stdin": "10\n",
+        "stdout": "55\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "10\n",
+        "stdout": "55\n"
+      },
+      {
+        "stdin": "50\n",
+        "stdout": "12586269025\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-rs-caesar",
+    "title": "Rust Bug Hunt \u00b7 Caesar Cipher",
+    "languages": [
+      "rust"
+    ],
+    "difficulty": "medium",
+    "time_limit_minutes": 7,
+    "prompt_md": "Read shift `k` on line 1 and uppercase ASCII text on line 2. Shift letters A-Z by `k` wrapping around.",
+    "starter": {
+      "rust": "use std::io::{self, BufRead};\nfn main() {\n    let mut lines = io::stdin().lock().lines();\n    let k: u8 = lines.next().unwrap().unwrap().trim().parse::<u32>().unwrap().rem_euclid(26) as u8;\n    let text = lines.next().unwrap().unwrap();\n    let out: String = text.bytes().map(|b| if b.is_ascii_uppercase() { ((b - b'A' + k) % 26 + b'A') as char } else { b as char }).collect();\n    println!(\"{out}\");\n}\n"
+    },
+    "examples": [
+      {
+        "stdin": "3\nXYZ\n",
+        "stdout": "ABC\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "3\nXYZ\n",
+        "stdout": "ABC\n"
+      },
+      {
+        "stdin": "1\nJOKER\n",
+        "stdout": "KPLFS\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-rs-rpn",
+    "title": "Rust Systems \u00b7 RPN Stack Evaluator",
+    "languages": [
+      "rust"
+    ],
+    "difficulty": "hard",
+    "time_limit_minutes": 15,
+    "prompt_md": "Evaluate a Reverse Polish Notation integer expression (`+`, `-`, `*`) from stdin and print the top of stack.",
+    "starter": {
+      "rust": "use std::io::{self, Read};\nfn main() {\n    let mut s = String::new(); io::stdin().read_to_string(&mut s).unwrap();\n    let mut st: Vec<i64> = Vec::new();\n    for tok in s.split_whitespace() {\n        match tok {\n            \"+\" => { let (b, a) = (st.pop().unwrap(), st.pop().unwrap()); st.push(a + b); }\n            \"-\" => { let (b, a) = (st.pop().unwrap(), st.pop().unwrap()); st.push(a - b); }\n            \"*\" => { let (b, a) = (st.pop().unwrap(), st.pop().unwrap()); st.push(a * b); }\n            n => st.push(n.parse().unwrap()),\n        }\n    }\n    println!(\"{}\", st.pop().unwrap());\n}\n"
+    },
+    "examples": [
+      {
+        "stdin": "2 3 4 * +\n",
+        "stdout": "14\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "2 3 4 * +\n",
+        "stdout": "14\n"
+      },
+      {
+        "stdin": "10 3 - 5 *\n",
+        "stdout": "35\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-py-palindrome",
+    "title": "Python Sprint \u00b7 Palindrome Check",
+    "languages": [
+      "python"
+    ],
+    "difficulty": "easy",
+    "time_limit_minutes": 3,
+    "prompt_md": "Read a string from stdin; print `YES` if alphanumeric chars form a case-insensitive palindrome else `NO`.",
+    "starter": {
+      "python": "import sys\ns = ''.join(c.lower() for c in sys.stdin.read() if c.isalnum())\nprint('YES' if s == s[::-1] else 'NO')\n"
+    },
+    "examples": [
+      {
+        "stdin": "A man, a plan, a canal: Panama\n",
+        "stdout": "YES\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "A man, a plan, a canal: Panama\n",
+        "stdout": "YES\n"
+      },
+      {
+        "stdin": "Persona 5\n",
+        "stdout": "NO\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-py-anagram",
+    "title": "Python Sprint \u00b7 Anagram Detector",
+    "languages": [
+      "python"
+    ],
+    "difficulty": "easy",
+    "time_limit_minutes": 3,
+    "prompt_md": "Read two lines; print `ANAGRAM` if they are case-insensitive anagrams (ignoring spaces) else `NO`.",
+    "starter": {
+      "python": "import sys\na, b = [l.strip().replace(' ', '').lower() for l in sys.stdin.read().splitlines()[:2]]\nprint('ANAGRAM' if sorted(a) == sorted(b) else 'NO')\n"
+    },
+    "examples": [
+      {
+        "stdin": "listen\nsilent\n",
+        "stdout": "ANAGRAM\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "listen\nsilent\n",
+        "stdout": "ANAGRAM\n"
+      },
+      {
+        "stdin": "joker\npanther\n",
+        "stdout": "NO\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-py-intervals",
+    "title": "Python Kata \u00b7 Merge Intervals",
+    "languages": [
+      "python"
+    ],
+    "difficulty": "medium",
+    "time_limit_minutes": 7,
+    "prompt_md": "Read lines of `start end` intervals; merge overlapping intervals and print each `start end` sorted.",
+    "starter": {
+      "python": "import sys\npts = sorted(tuple(map(int, l.split())) for l in sys.stdin.read().splitlines() if l.strip())\nres = []\nfor s, e in pts:\n    if not res or s > res[-1][1]: res.append([s, e])\n    else: res[-1][1] = max(res[-1][1], e)\nfor s, e in res: print(s, e)\n"
+    },
+    "examples": [
+      {
+        "stdin": "1 3\n2 6\n8 10\n",
+        "stdout": "1 6\n8 10\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "1 3\n2 6\n8 10\n",
+        "stdout": "1 6\n8 10\n"
+      },
+      {
+        "stdin": "5 10\n1 5\n",
+        "stdout": "1 10\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-py-bfs",
+    "title": "Python Algo \u00b7 Shortest Grid Path",
+    "languages": [
+      "python"
+    ],
+    "difficulty": "hard",
+    "time_limit_minutes": 15,
+    "prompt_md": "Read `R C` then an `R x C` grid (`.` open, `#` wall, `S` start, `E` exit). Print min steps from `S` to `E` or `-1`.",
+    "starter": {
+      "python": "import sys\nfrom collections import deque\nlines = sys.stdin.read().splitlines()\nR, C = map(int, lines[0].split())\ng = lines[1:1+R]\nstart = next((r, c) for r in range(R) for c in range(C) if g[r][c] == 'S')\nq = deque([(start[0], start[1], 0)])\nvis = {start}\nans = -1\nwhile q:\n    r, c, d = q.popleft()\n    if g[r][c] == 'E': ans = d; break\n    for dr, dc in ((1,0),(-1,0),(0,1),(0,-1)):\n        nr, nc = r+dr, c+dc\n        if 0 <= nr < R and 0 <= nc < C and g[nr][nc] != '#' and (nr, nc) not in vis:\n            vis.add((nr, nc)); q.append((nr, nc, d+1))\nprint(ans)\n"
+    },
+    "examples": [
+      {
+        "stdin": "3 3\nS..\n##.\n..E\n",
+        "stdout": "4\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "3 3\nS..\n##.\n..E\n",
+        "stdout": "4\n"
+      },
+      {
+        "stdin": "2 2\nS#\n#E\n",
+        "stdout": "-1\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-js-flatten",
+    "title": "JS Sprint \u00b7 Deep Array Sum",
+    "languages": [
+      "javascript"
+    ],
+    "difficulty": "easy",
+    "time_limit_minutes": 3,
+    "prompt_md": "Read a nested JSON array of integers from stdin and print the sum of all integers.",
+    "starter": {
+      "javascript": "const fs = require('fs');\nconst arr = JSON.parse(fs.readFileSync(0, 'utf8'));\nconst sum = x => Array.isArray(x) ? x.reduce((a, b) => a + sum(b), 0) : x;\nconsole.log(sum(arr));\n"
+    },
+    "examples": [
+      {
+        "stdin": "[1,[2,[3,4]],5]\n",
+        "stdout": "15\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "[1,[2,[3,4]],5]\n",
+        "stdout": "15\n"
+      },
+      {
+        "stdin": "[[10],[[20,30]]]\n",
+        "stdout": "60\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-js-groupby",
+    "title": "JS Sprint \u00b7 Frequency JSON",
+    "languages": [
+      "javascript"
+    ],
+    "difficulty": "easy",
+    "time_limit_minutes": 5,
+    "prompt_md": "Read comma-separated tags from stdin and print sorted `tag:count` lines.",
+    "starter": {
+      "javascript": "const fs = require('fs');\nconst tags = fs.readFileSync(0, 'utf8').trim().split(',').map(s => s.trim()).filter(Boolean);\nconst m = new Map();\nfor (const t of tags) m.set(t, (m.get(t) || 0) + 1);\nfor (const k of [...m.keys()].sort()) console.log(`${k}:${m.get(k)}`);\n"
+    },
+    "examples": [
+      {
+        "stdin": "rust,c,rust,asm\n",
+        "stdout": "asm:1\nc:1\nrust:2\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "rust,c,rust,asm\n",
+        "stdout": "asm:1\nc:1\nrust:2\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-js-semver",
+    "title": "JS Kata \u00b7 SemVer Sorter",
+    "languages": [
+      "javascript"
+    ],
+    "difficulty": "medium",
+    "time_limit_minutes": 7,
+    "prompt_md": "Read semantic versions (`major.minor.patch`) one per line and print them sorted ascending.",
+    "starter": {
+      "javascript": "const fs = require('fs');\nconst vs = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\nvs.sort((a, b) => {\n  const pa = a.split('.').map(Number), pb = b.split('.').map(Number);\n  for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] - pb[i];\n  return 0;\n});\nconsole.log(vs.join('\\n'));\n"
+    },
+    "examples": [
+      {
+        "stdin": "1.10.0\n1.2.3\n1.2.10\n",
+        "stdout": "1.2.3\n1.2.10\n1.10.0\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "1.10.0\n1.2.3\n1.2.10\n",
+        "stdout": "1.2.3\n1.2.10\n1.10.0\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-js-lru",
+    "title": "JS Systems \u00b7 Tiny LRU Trace",
+    "languages": [
+      "javascript"
+    ],
+    "difficulty": "hard",
+    "time_limit_minutes": 15,
+    "prompt_md": "Read capacity on line 1, then `PUT k v` or `GET k` commands. Print each `GET` value or `-1`.",
+    "starter": {
+      "javascript": "const fs = require('fs');\nconst lines = fs.readFileSync(0, 'utf8').trim().split(/\\n+/);\nconst cap = Number(lines[0]);\nconst map = new Map();\nfor (const l of lines.slice(1)) {\n  const [cmd, k, v] = l.split(' ');\n  if (cmd === 'PUT') { map.delete(k); map.set(k, v); if (map.size > cap) map.delete(map.keys().next().value); }\n  else if (cmd === 'GET') {\n    if (!map.has(k)) console.log(-1);\n    else { const val = map.get(k); map.delete(k); map.set(k, val); console.log(val); }\n  }\n}\n"
+    },
+    "examples": [
+      {
+        "stdin": "2\nPUT a 1\nPUT b 2\nGET a\nPUT c 3\nGET b\nGET c\n",
+        "stdout": "1\n-1\n3\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "2\nPUT a 1\nPUT b 2\nGET a\nPUT c 3\nGET b\nGET c\n",
+        "stdout": "1\n-1\n3\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-asm-hello",
+    "title": "ASM Sprint \u00b7 Print Phantom",
+    "languages": [
+      "asm_x86_64"
+    ],
+    "difficulty": "easy",
+    "time_limit_minutes": 5,
+    "prompt_md": "Write Linux x86-64 GAS assembly that writes `Phantom Forge\\n` to stdout and exits with code 0.",
+    "starter": {
+      "asm_x86_64": ".intel_syntax noprefix\n.global _start\n.section .rodata\nmsg: .ascii \"Phantom Forge\\n\"\nlen = . - msg\n.section .text\n_start:\n    mov rax, 1\n    mov rdi, 1\n    lea rsi, [rip + msg]\n    mov rdx, len\n    syscall\n    mov rax, 60\n    xor rdi, rdi\n    syscall\n"
+    },
+    "examples": [
+      {
+        "stdin": "",
+        "stdout": "Phantom Forge\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "",
+        "stdout": "Phantom Forge\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-asm-add",
+    "title": "ASM Fix \u00b7 Register Addition",
+    "languages": [
+      "asm_x86_64"
+    ],
+    "difficulty": "easy",
+    "time_limit_minutes": 5,
+    "prompt_md": "Compute `3 + 4` in `rax`, convert the single digit to ASCII, and print `7\\n`.",
+    "starter": {
+      "asm_x86_64": ".intel_syntax noprefix\n.global _start\n.section .bss\nbuf: .skip 2\n.section .text\n_start:\n    mov rax, 3\n    add rax, 4\n    add al, '0'\n    mov byte ptr [rip + buf], al\n    mov byte ptr [rip + buf + 1], 10\n    mov rax, 1\n    mov rdi, 1\n    lea rsi, [rip + buf]\n    mov rdx, 2\n    syscall\n    mov rax, 60\n    xor rdi, rdi\n    syscall\n"
+    },
+    "examples": [
+      {
+        "stdin": "",
+        "stdout": "7\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "",
+        "stdout": "7\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-asm-mul",
+    "title": "ASM Kata \u00b7 IMUL Product",
+    "languages": [
+      "asm_x86_64"
+    ],
+    "difficulty": "medium",
+    "time_limit_minutes": 7,
+    "prompt_md": "Compute `3 * 3` using `imul`, convert to ASCII, and write `9\\n` to stdout.",
+    "starter": {
+      "asm_x86_64": ".intel_syntax noprefix\n.global _start\n.section .bss\nbuf: .skip 2\n.section .text\n_start:\n    mov rax, 3\n    imul rax, 3\n    add al, '0'\n    mov byte ptr [rip + buf], al\n    mov byte ptr [rip + buf + 1], 10\n    mov rax, 1\n    mov rdi, 1\n    lea rsi, [rip + buf]\n    mov rdx, 2\n    syscall\n    mov rax, 60\n    xor rdi, rdi\n    syscall\n"
+    },
+    "examples": [
+      {
+        "stdin": "",
+        "stdout": "9\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "",
+        "stdout": "9\n"
+      }
+    ]
+  },
+  {
+    "id": "prac-asm-countdown",
+    "title": "ASM Systems \u00b7 Loop 5 to 1",
+    "languages": [
+      "asm_x86_64"
+    ],
+    "difficulty": "hard",
+    "time_limit_minutes": 15,
+    "prompt_md": "Use a loop with `dec` and `jnz` to write `54321\\n` to stdout.",
+    "starter": {
+      "asm_x86_64": ".intel_syntax noprefix\n.global _start\n.section .bss\nout: .skip 6\n.section .text\n_start:\n    lea rbx, [rip + out]\n    mov rcx, 5\n    mov al, '5'\nL1: mov byte ptr [rbx], al\n    inc rbx\n    dec al\n    dec rcx\n    jnz L1\n    mov byte ptr [rbx], 10\n    mov rax, 1\n    mov rdi, 1\n    lea rsi, [rip + out]\n    mov rdx, 6\n    syscall\n    mov rax, 60\n    xor rdi, rdi\n    syscall\n"
+    },
+    "examples": [
+      {
+        "stdin": "",
+        "stdout": "54321\n"
+      }
+    ],
+    "tests": [
+      {
+        "stdin": "",
+        "stdout": "54321\n"
+      }
+    ]
+  }
+]
