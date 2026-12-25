@@ -982,7 +982,7 @@ pub async fn tracewise_route(a: &App, op: &str, v: &V) -> R {
     }
 }
 
-// ═══════════════════════ LOCAL BOOKS LIBRARY RAG & CUSTOM DRILLS ═══════════════════════
+// ═══════════════════════ LOCAL BOOKS LIBRARY FTS5 RAG & CUSTOM DRILLS ═══════════════════════
 
 fn ensure_library_dir(workspace_dir: &Path) -> PathBuf {
     let lib = workspace_dir.join("library");
@@ -997,196 +997,285 @@ fn ensure_library_dir(workspace_dir: &Path) -> PathBuf {
     if !readme.exists() {
         let _ = fs::write(
             &readme,
-            "# Phantom Forge Personal Study Library\n\nDrop PDF, Markdown (.md), or plain text (.txt) programming books or notes into `python/`, `rust/`, `c/`, `cpp/`, or `systems/`.\n\nClick **Reindex Books** inside Phantom Forge IDE's Local AI drawer (or call `POST /api/library/reindex`) so Phantom Sensei automatically cites passages from your books when answering questions.\n",
+            "# Phantom Forge Personal Study Library\n\nDrop PDF, Markdown (.md), or plain text (.txt) programming books or notes into `python/`, `rust/`, `c/`, `cpp/`, or `systems/`.\n\nClick **Reindex** inside Phantom Forge IDE's Books Search (`Alt+B`) or Local AI drawer so Phantom Sensei automatically cites exact pages from your books.\n",
         );
     }
     lib
 }
 
-fn extract_book_text(path: &Path) -> Option<String> {
-    let ext = path.extension()?.to_str()?.to_lowercase();
-    if ext == "md" || ext == "txt" {
-        return fs::read_to_string(path).ok();
-    }
-    if ext == "pdf" {
-        let out = std::process::Command::new("/usr/bin/pdftotext")
-            .arg("-q")
-            .arg("-nopgbrk")
-            .arg(path)
-            .arg("-")
-            .output()
-            .ok()?;
-        if out.status.success() {
-            return Some(String::from_utf8_lossy(&out.stdout).into_owned());
+fn fts_terms_query(query: &str) -> Option<String> {
+    let stop = [
+        "the", "and", "for", "with", "from", "into", "that", "this", "what", "when", "where",
+        "how", "why", "does", "can", "you", "your", "about", "explain", "show", "give", "code",
+    ];
+    let mut terms: Vec<String> = vec![];
+    for w in query.split(|c: char| !c.is_alphanumeric() && c != '_') {
+        let wl = w.to_lowercase();
+        if wl.len() >= 2 && !stop.contains(&wl.as_str()) && !terms.contains(&wl) {
+            terms.push(format!("\"{wl}\""));
+            if terms.len() >= 8 {
+                break;
+            }
         }
     }
-    None
+    if terms.is_empty() {
+        None
+    } else {
+        Some(terms.join(" OR "))
+    }
 }
 
-fn index_library(workspace_dir: &Path, state_dir: &Path) -> R {
+fn read_sqlite_library_status(workspace_dir: &Path, state_dir: &Path) -> Option<V> {
+    let db_path = state_dir.join("library.sqlite3");
+    if !db_path.is_file() {
+        return None;
+    }
+    let conn = Connection::open_with_flags(&db_path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
+    let mut st = conn
+        .prepare("SELECT title, filename, folder, pages, chars FROM books ORDER BY folder, title")
+        .ok()?;
+    let mut books = vec![];
+    let mut total_pages: i64 = 0;
+    let rows = st
+        .query_map([], |r| {
+            let pages: i64 = r.get(3)?;
+            Ok(json!({
+                "title": r.get::<_, String>(0)?,
+                "filename": r.get::<_, String>(1)?,
+                "folder": r.get::<_, String>(2)?,
+                "pages": pages,
+                "chunks": pages,
+                "chars": r.get::<_, i64>(4)?,
+            }))
+        })
+        .ok()?;
+    for b in rows.flatten() {
+        total_pages += b["pages"].as_i64().unwrap_or(0);
+        books.push(b);
+    }
     let lib = ensure_library_dir(workspace_dir);
-    let mut books: Vec<V> = vec![];
-    let mut chunks: Vec<V> = vec![];
+    Some(json!({
+        "library_dir": lib.to_string_lossy(),
+        "book_count": books.len(),
+        "total_chunks": total_pages,
+        "total_pages": total_pages,
+        "books": books,
+    }))
+}
 
-    fn walk(dir: &Path, root: &Path, books: &mut Vec<V>, chunks: &mut Vec<V>) {
-        let Ok(entries) = fs::read_dir(dir) else {
-            return;
-        };
-        for ent in entries.flatten() {
-            let p = ent.path();
-            if p.is_symlink() {
-                continue;
-            }
-            if p.is_dir() {
-                walk(&p, root, books, chunks);
-            } else if p.is_file() {
-                let name = p
-                    .file_name()
-                    .and_then(|s| s.to_str())
-                    .unwrap_or("")
-                    .to_owned();
-                if name.eq_ignore_ascii_case("README.md") {
-                    continue;
+async fn run_python_indexer(workspace_dir: &Path, state_dir: &Path, content_dir: &Path) -> R {
+    let lib = ensure_library_dir(workspace_dir);
+    let script = content_dir
+        .parent()
+        .unwrap_or(Path::new("/home/chivda/projects/phantom-ide"))
+        .join("scripts/index_library.py");
+    let script_path = if script.is_file() {
+        script
+    } else {
+        PathBuf::from("/home/chivda/projects/phantom-ide/scripts/index_library.py")
+    };
+    if script_path.is_file() {
+        let out = Command::new("/usr/bin/python3")
+            .arg(&script_path)
+            .env("PHANTOM_LIBRARY_DIR", &lib)
+            .env("PHANTOM_STATE_DIR", state_dir)
+            .env_remove("PHANTOM_SESSION_TOKEN")
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .kill_on_drop(true)
+            .output()
+            .await;
+        if let Ok(res) = out {
+            if res.status.success() {
+                if let Some(st) = read_sqlite_library_status(workspace_dir, state_dir) {
+                    return Ok(st);
                 }
-                let Some(text) = extract_book_text(&p) else {
-                    continue;
-                };
-                let folder = p
-                    .parent()
-                    .and_then(|par| par.strip_prefix(root).ok())
-                    .and_then(|r| r.to_str())
-                    .unwrap_or("")
-                    .to_owned();
-                let chars = text.chars().count();
-                let mut cur = String::new();
-                let mut count = 0usize;
-                for para in text.split("\n\n") {
-                    let clean = para.trim();
-                    if clean.is_empty() {
-                        continue;
-                    }
-                    if cur.len() + clean.len() > 1100 && !cur.is_empty() {
-                        chunks.push(json!({
-                            "book": name,
-                            "folder": folder,
-                            "text": cur.chars().take(1200).collect::<String>(),
-                        }));
-                        count += 1;
-                        cur.clear();
-                        if count >= 400 {
-                            break;
-                        }
-                    }
-                    if !cur.is_empty() {
-                        cur.push_str("\n\n");
-                    }
-                    cur.push_str(clean);
-                }
-                if !cur.trim().is_empty() && count < 400 {
-                    chunks.push(json!({
-                        "book": name,
-                        "folder": folder,
-                        "text": cur.chars().take(1200).collect::<String>(),
-                    }));
-                    count += 1;
-                }
-                books.push(json!({
-                    "filename": name,
-                    "folder": folder,
-                    "chunks": count,
-                    "chars": chars,
-                }));
             }
         }
     }
-
-    walk(&lib, &lib, &mut books, &mut chunks);
-    let idx = json!({
-        "library_dir": lib.to_string_lossy(),
-        "book_count": books.len(),
-        "total_chunks": chunks.len(),
-        "books": books,
-        "chunks": chunks,
-    });
-    let _ = files::atomic(
-        &state_dir.join("library_index.json"),
-        idx.to_string().as_bytes(),
-    );
     Ok(json!({
-        "library_dir": idx["library_dir"],
-        "book_count": idx["book_count"],
-        "total_chunks": idx["total_chunks"],
-        "books": idx["books"],
+        "library_dir": lib.to_string_lossy(),
+        "book_count": 0,
+        "total_chunks": 0,
+        "total_pages": 0,
+        "books": [],
     }))
 }
 
 fn search_library(state_dir: &Path, lang: &str, query: &str) -> String {
-    if query.trim().is_empty() {
-        return String::new();
-    }
-    let Ok(raw) = fs::read(state_dir.join("library_index.json")) else {
+    let Some(fts_q) = fts_terms_query(query) else {
         return String::new();
     };
-    let Ok(idx) = serde_json::from_slice::<V>(&raw) else {
+    let db_path = state_dir.join("library.sqlite3");
+    if !db_path.is_file() {
+        return String::new();
+    }
+    let Ok(conn) = Connection::open_with_flags(&db_path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+    else {
         return String::new();
     };
-    let Some(chunks) = idx["chunks"].as_array() else {
+    let folder = match lang {
+        "python" | "rust" | "c" | "cpp" => lang,
+        _ => "systems",
+    };
+    let sql = "SELECT title, folder, page, content, bm25(book_pages) AS s
+               FROM book_pages
+               WHERE (folder = ?1 OR folder = 'systems') AND book_pages MATCH ?2
+               ORDER BY CASE WHEN folder = ?1 THEN 0 ELSE 1 END, s
+               LIMIT 10";
+    let Ok(mut st) = conn.prepare(sql) else {
         return String::new();
     };
-    if chunks.is_empty() {
+    let Ok(rows) = st.query_map(params![folder, fts_q], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, i64>(2)?,
+            r.get::<_, String>(3)?,
+        ))
+    }) else {
         return String::new();
-    }
-    let q_low = query.to_lowercase();
-    let terms: Vec<&str> = q_low
-        .split(|c: char| !c.is_alphanumeric() && c != '_')
-        .filter(|w| w.len() >= 3)
-        .collect();
-    if terms.is_empty() {
-        return String::new();
-    }
-    let mut scored: Vec<(usize, &str, &str)> = chunks
-        .iter()
-        .filter_map(|c| {
-            let text = c["text"].as_str()?;
-            let book = c["book"].as_str().unwrap_or("book");
-            let folder = c["folder"].as_str().unwrap_or("");
-            let tl = text.to_lowercase();
-            let mut score = terms.iter().filter(|t| tl.contains(**t)).count();
-            if score > 0 && (folder == lang || folder == "systems") {
-                score += 1;
-            }
-            (score > 0).then_some((score, book, text))
-        })
-        .collect();
-    scored.sort_by(|a, b| b.0.cmp(&a.0));
-    scored
-        .into_iter()
-        .take(2)
-        .map(|(_, book, text)| {
-            let snippet: String = text.chars().take(480).collect();
-            format!("[{book}]\n{snippet}")
-        })
-        .collect::<Vec<_>>()
-        .join("\n\n")
-}
-
-pub async fn library_route(a: &App, op: &str, _v: &V) -> R {
-    let lib = ensure_library_dir(&a.workspace_dir);
-    if op == "POST library/reindex" {
-        return index_library(&a.workspace_dir, &a.state_dir);
-    }
-    let idx_path = a.state_dir.join("library_index.json");
-    if let Ok(raw) = fs::read(&idx_path) {
-        if let Ok(idx) = serde_json::from_slice::<V>(&raw) {
-            return Ok(json!({
-                "library_dir": lib.to_string_lossy(),
-                "book_count": idx["book_count"],
-                "total_chunks": idx["total_chunks"],
-                "books": idx["books"],
-            }));
+    };
+    let mut hits = vec![];
+    for row in rows.flatten() {
+        let (title, page, content) = row;
+        if page < 12 || content.contains("....") {
+            continue;
+        }
+        let snippet: String = content.chars().take(520).collect();
+        hits.push(format!("[{title} · p. {page}]\n{snippet}"));
+        if hits.len() >= 3 {
+            break;
         }
     }
-    index_library(&a.workspace_dir, &a.state_dir)
+    hits.join("\n\n")
+}
+
+fn search_library_api(state_dir: &Path, v: &V) -> R {
+    let query = v["q"].as_str().unwrap_or("").trim();
+    if query.is_empty() {
+        return Ok(json!({ "query": "", "hits": [] }));
+    }
+    let Some(fts_q) = fts_terms_query(query) else {
+        return Ok(json!({ "query": query, "hits": [] }));
+    };
+    let db_path = state_dir.join("library.sqlite3");
+    if !db_path.is_file() {
+        return Ok(json!({ "query": query, "hits": [] }));
+    }
+    let conn = Connection::open_with_flags(&db_path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let folder = v["folder"].as_str().map(str::trim).filter(|s| !s.is_empty() && *s != "all");
+    let limit = v["limit"]
+        .as_str()
+        .and_then(|s| s.parse::<i64>().ok())
+        .or_else(|| v["limit"].as_i64())
+        .unwrap_or(14)
+        .clamp(1, 30);
+    let mut hits: Vec<V> = vec![];
+    if let Some(f) = folder {
+        let mut st = conn.prepare(
+            "SELECT title, folder, page, snippet(book_pages, 3, '«', '»', '…', 34)
+             FROM book_pages
+             WHERE folder = ?1 AND book_pages MATCH ?2
+             ORDER BY bm25(book_pages)
+             LIMIT ?3",
+        )?;
+        let rows = st.query_map(params![f, fts_q, limit], |r| {
+            Ok(json!({
+                "title": r.get::<_, String>(0)?,
+                "folder": r.get::<_, String>(1)?,
+                "page": r.get::<_, i64>(2)?,
+                "snippet": r.get::<_, String>(3)?,
+            }))
+        })?;
+        for row in rows.flatten() {
+            hits.push(row);
+        }
+    } else {
+        let mut st = conn.prepare(
+            "SELECT title, folder, page, snippet(book_pages, 3, '«', '»', '…', 34)
+             FROM book_pages
+             WHERE book_pages MATCH ?1
+             ORDER BY bm25(book_pages)
+             LIMIT ?2",
+        )?;
+        let rows = st.query_map(params![fts_q, limit], |r| {
+            Ok(json!({
+                "title": r.get::<_, String>(0)?,
+                "folder": r.get::<_, String>(1)?,
+                "page": r.get::<_, i64>(2)?,
+                "snippet": r.get::<_, String>(3)?,
+            }))
+        })?;
+        for row in rows.flatten() {
+            hits.push(row);
+        }
+    }
+    Ok(json!({ "query": query, "hits": hits }))
+}
+
+fn read_book_page(state_dir: &Path, v: &V) -> R {
+    let book = field(v, "book")?;
+    let page = v["page"]
+        .as_str()
+        .and_then(|s| s.parse::<i64>().ok())
+        .or_else(|| v["page"].as_i64())
+        .ok_or(BAD)?;
+    let db_path = state_dir.join("library.sqlite3");
+    if !db_path.is_file() {
+        return Err(MISSING);
+    }
+    let conn = Connection::open_with_flags(&db_path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let total_pages: i64 = conn
+        .query_row("SELECT COALESCE(MAX(page), 0) FROM page_store WHERE title=?", [book], |r| r.get(0))
+        .unwrap_or(0);
+    let row: Option<(String, String, i64, String)> = conn
+        .query_row(
+            "SELECT title, folder, page, content FROM page_store WHERE title=? AND page >= ? ORDER BY page ASC LIMIT 1",
+            params![book, page.max(1)],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .optional()?;
+    let Some((title, folder, actual_page, content)) = row else {
+        return Err(MISSING);
+    };
+    Ok(json!({
+        "title": title,
+        "folder": folder,
+        "page": actual_page,
+        "total_pages": total_pages,
+        "content": content,
+    }))
+}
+
+fn lesson_book_refs(content_dir: &Path, v: &V) -> R {
+    let lid = field(v, "lesson_id")?;
+    let refs_path = content_dir.join("book_refs.json");
+    let refs = fs::read(&refs_path)
+        .ok()
+        .and_then(|b| serde_json::from_slice::<V>(&b).ok())
+        .and_then(|map| map.get(lid).cloned())
+        .unwrap_or_else(|| json!([]));
+    Ok(json!({ "lesson_id": lid, "refs": refs }))
+}
+
+pub async fn library_route(a: &App, op: &str, v: &V) -> R {
+    let _ = ensure_library_dir(&a.workspace_dir);
+    match op {
+        "GET library" => {
+            if let Some(st) = read_sqlite_library_status(&a.workspace_dir, &a.state_dir) {
+                Ok(st)
+            } else {
+                run_python_indexer(&a.workspace_dir, &a.state_dir, &a.content_dir).await
+            }
+        }
+        "POST library/reindex" => {
+            run_python_indexer(&a.workspace_dir, &a.state_dir, &a.content_dir).await
+        }
+        "GET library/search" => search_library_api(&a.state_dir, v),
+        "GET library/page" => read_book_page(&a.state_dir, v),
+        "GET library/refs" => lesson_book_refs(&a.content_dir, v),
+        _ => Err(MISSING),
+    }
 }
 
 fn offline_custom_drill(lang: &str, category: &str, based_on: &str) -> V {

@@ -1,0 +1,2554 @@
+{
+  "py-01-syntax-vars": [
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 834,
+      "excerpt": "For example, in search, I returned a generator of dict items, not a list of CharName objects, but that\u2019s good enough for FastAPI and pydantic to validate my data and build the appropriate JSON response compatible with response_model=list[Ch\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 102,
+      "excerpt": "But with the addition of starred expressions, the value of unpacking iterators becomes clear. For example, here I have a generator that yields the rows of a CSV (comma-separated values) file containing all car orders from the dealership thi\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 42,
+      "excerpt": "Item 5: Prefer Multiple-Assignment Unpacking over Indexing"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 67,
+      "excerpt": "Unpacking with * in Function Calls and Sequence Literals PEP 448\u2014Additional Unpacking Generalizations introduced more flexible syntax for iterable unpacking, best summarized in \u201cWhat\u2019s New In Python 3.5\u201d. In function calls, we can use * mul\u2026"
+    }
+  ],
+  "py-02-syntax-operators": [
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 709,
+      "excerpt": "Why Languages Have Reserved Keywords Although simple, quote cannot be implemented as a function in Scheme. Its special power is to prevent the interpreter from evaluating (f 10) in the expression (quote (f 10)): the result is simply a list \u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 608,
+      "excerpt": "If the other operand is an instance of Vector (or of a Vector subclass), perform the comparison as before. Otherwise, return NotImplemented. If you run the tests in Example 16-13 with the new Vector.__eq__ from Example 16-14, what you get n\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 590,
+      "excerpt": "The issue is that in Python the expression 5 / 3 results in a number that can't be represented exactly as a float value (which is evidenced by the repeating 6 after the decimal point). The expected value passed to assertEqual, 1.667, isn\u2019t \u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 54,
+      "excerpt": "Using the walrus operator also improves the readability of splitting the definition of pieces across both parts of the if statement. It\u2019s easier to trace the pieces variable when the count definition no longer precedes the if statement: if \u2026"
+    }
+  ],
+  "py-03-syntax-control": [
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 810,
+      "excerpt": "asyncio.as_completed is a generator that yields coroutines that return the results of the coroutines passed to it in the order they are completed\u2014not the order they were submitted. It\u2019s similar to futures.as_completed, which we saw in Chapt\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 61,
+      "excerpt": "Python has supported destructuring assignments for deeply nested tuples and lists for a long time (see Item 16: \u201cPrefer Catch-All Unpacking over Slicing\u201d). The match statement extends the language to also support this unpacking-like behavio\u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 852,
+      "excerpt": "A Curio TaskGroup is an asynchronous context manager that replaces several ad hoc APIs and coding patterns in asyncio. We just saw how iterating over a TaskGroup makes the asyncio.as_completed(\u2026) function unnecessary. Another example: inste\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 63,
+      "excerpt": "clauses) is more regular, the logic is simpler and easier to follow, and the function is only seven lines of code instead of the nine lines required for the if version. This makes the match statement appear quite compelling (see Item 76: \u201cK\u2026"
+    }
+  ],
+  "py-04-syntax-functions-io": [
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 235,
+      "excerpt": "Creating objects representing the AST is straightforward, as before, but this time I can directly call the evaluate method on the tree object instead of having to use a separate helper function: tree = MultiplyNode( AddNode(IntegerNode(3), \u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 197,
+      "excerpt": "One solution is to define a lambda function in an expression to reorder the input arguments to match what\u2019s required by reduce: result = functools.reduce( lambda total, value: log_sum_alt(value, total), [10, 20, 40], 0, )"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 401,
+      "excerpt": "Formatting specifier is '0.4f'. Formatting specifier is '0.2f'. The rate part in the replacement field is not part of the formatting specifier. It determines which keyword argument of .format() goes into that replacement field. Again, the s\u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 322,
+      "excerpt": "The parameter list\u2014[ParamType1, ParamType2]\u2014can have zero or more types. Here is an example in the context of a repl function, part of a simple interactive interpreter we\u2019ll see in \u201cPattern Matching in lis.py: A Case Study\u201d on page 669:18 d\u2026"
+    }
+  ],
+  "py-05-data-model": [
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 232,
+      "excerpt": "Variables Are Not Boxes In 1997, I took a summer course on Java at MIT. The professor, Lynn Stein,1 made the point that the usual \u201cvariables as boxes\u201d metaphor actually hinders the understanding of reference variables in object-oriented lan\u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 233,
+      "excerpt": "Figure 6-1. If you imagine variables are like boxes, you can\u2019t make sense of assignment in Python; instead, think of variables as sticky notes, and Example 6-1 becomes easy to explain. Therefore, the b = a statement does not copy the conten\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 66,
+      "excerpt": "checks and destructuring behaviors with flow control. They\u2019re especially useful when processing heterogeneous object graphs and interpreting the semantic meaning of semi-structured data. \u2726 case patterns can be used effectively with built-in\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 779,
+      "excerpt": "corresponds to the parent process calling main. This vertex has no inedges and exactly one outedge. The sequence of vertices for each process ends with a vertex corresponding to a call to exit. This vertex has one inedge and no outedges. Fo\u2026"
+    }
+  ],
+  "py-06-numbers-bytes": [
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 153,
+      "excerpt": "Creating a bytes or bytearray object from any buffer-like source will always copy the bytes. In contrast, memoryview objects let you share memory between binary data structures, as we saw in \u201cMemory Views\u201d on page 62. After this basic explo\u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 147,
+      "excerpt": "Python 3 introduced a sharp distinction between strings of human text and sequences of raw bytes. Implicit conversion of byte sequences to Unicode text is a thing of the past. This chapter deals with Unicode strings, binary sequences, and t\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 69,
+      "excerpt": "Importantly, a str instance does not have an associated binary encoding, and a bytes instance does not have an associated text encoding. To convert Unicode data to binary data, you must call the encode method of str. To convert binary data \u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 74,
+      "excerpt": "Item 11: Prefer Interpolated F-Strings over C-Style Format Strings and str.format Strings are present throughout Python codebases. They\u2019re used for rendering messages in user interfaces and command-line utilities. They\u2019re used for writing d\u2026"
+    }
+  ],
+  "py-07-lists-tuples-slicing": [
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 52,
+      "excerpt": "These are the main topics this chapter will cover: \u2022 List comprehensions and the basics of generator expressions \u2022 Using tuples as records versus using tuples as immutable lists \u2022 Sequence unpacking and sequence patterns \u2022 Reading from slic\u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 100,
+      "excerpt": "Chapter Summary Mastering the standard library sequence types is a prerequisite for writing concise, effective, and idiomatic Python code. Python sequences are often categorized as mutable or immutable, but it is also useful to consider a d\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 288,
+      "excerpt": "To make the BinaryNode class act like a sequence, you can provide a custom implementation of __getitem__ (often pronounced \u201cdunder getitem\u201d as an abbreviation for \u201cdouble underscore getitem\u201d) that traverses the object tree depth-first: clas\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 39,
+      "excerpt": "The members in tuples can be accessed through numerical indexes and slices, just like in a list: item = (\"Peanut butter\", \"Jelly\") first_item = item[0] # Index first_half = item[:1] # Slice print(first_item) print(first_half) >>> Peanut but\u2026"
+    }
+  ],
+  "py-08-dicts-sets": [
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 132,
+      "excerpt": "Practical Consequences of How dict Works The hash table implementation of Python\u2019s dict is very efficient, but it\u2019s important to understand the practical effects of this design: \u2022 Keys must be hashable objects. They must implement proper __\u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 107,
+      "excerpt": "We use dictionaries in all our Python programs. If not directly in our code, then indirectly because the dict type is a fundamental part of Python\u2019s implementation. Class and instance attributes, module namespaces, and function keyword argu\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 136,
+      "excerpt": "A natural complement to lists and sequences in Python is the dictionary type, which stores lookup keys mapped to corresponding values (in what is often called an associative array or a hash table). Their versatility makes dictionaries ideal\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 285,
+      "excerpt": "The issue is that the Point class doesn\u2019t implement the __hash__ special method. Python\u2019s implementation of the dictionary type relies on the integer value returned by the __hash__ method to maintain its internal lookup table. In order for \u2026"
+    }
+  ],
+  "py-09-comprehensions-strings": [
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 209,
+      "excerpt": "Item 43: Consider Generators Instead of Returning Lists The simplest choice for a function that produces a sequence of results is to return a list of items. For example, say that I want to find the index of every word in a string. Here, I a\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 201,
+      "excerpt": "Unless you\u2019re applying a single-argument function, list comprehensions are clearer than the map built-in function for simple cases. map requires the creation of a lambda function for the computation (see Item 39: \u201cPrefer functools.partial o\u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 170,
+      "excerpt": "Keyboard drivers usually generate composed characters, so text typed by users will be in NFC by default. However, to be safe, it may be good to normalize strings with normalize('NFC', user_text) before saving. NFC is also the normalization \u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 641,
+      "excerpt": "class Sentence: def __init__(self, text): self.text = text def __repr__(self): return f'Sentence({reprlib.repr(self.text)})' def __iter__(self): for match in RE_WORD.finditer(self.text): yield match.group()"
+    }
+  ],
+  "py-10-iteration-builtins": [
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 600,
+      "excerpt": "A stack trace like this is most valuable for figuring out which particular usage of a common function or class is responsible for memory consumption in a program. For more advanced memory profiling needs there are also community packages (s\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 116,
+      "excerpt": "Although this works, having to pass a lambda function like this is clumsy. A better way to achieve the same result is to define a new container class that implements the iterator protocol. The iterator protocol is what Python for loops and \u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 552,
+      "excerpt": "While studying typeshed, I found bug report #4051: Mypy failed to warn that it is illegal to pass None as one of the arguments to the built-in max() function, or to pass an iterable that at some point yields None. In either case, you get a \u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 125,
+      "excerpt": "collections.OrderedDict Now that the built-in dict also keeps the keys ordered since Python 3.6, the most common reason to use OrderedDict is writing code that is backward compatible with earlier Python versions. Having said that, Python\u2019s \u2026"
+    }
+  ],
+  "py-11-closures-decorators": [
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 360,
+      "excerpt": "The decorate inner function is the actual decorator; note how it takes a function as an argument. Register func only if the active argument (retrieved from the closure) is True. If not active and func in registry, remove it. Because decorat\u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 366,
+      "excerpt": "Chapter Summary We covered some difficult terrain in this chapter. I tried to make the journey as smooth as possible, but we definitely entered the realm of metaprogramming. We started with a simple @register decorator without an inner func\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 195,
+      "excerpt": "The cause of this isn\u2019t hard to see. The trace function returns the wrapper defined within its body. The wrapper function is what\u2019s assigned to the fibonacci name in the containing module because of the decorator. This behavior is problemat\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 305,
+      "excerpt": "T IP : K NOW A ND U SE Y OUR T OOLS You should always learn new tools that help you write, debug, and understand computer systems. Here, we use a neat tool called a disassembler. When you run a disassembler on an executable, it shows you wh\u2026"
+    }
+  ],
+  "py-12-oop-dunders": [
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 546,
+      "excerpt": "new features in a coherent whole, without breaking backward compatibility. The new features were 100% opt-in. To use them, we just had to explicitly subclass object\u2014 directly or indirectly\u2014to create a so-called \u201cnew style class.\u201d In Python \u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 919,
+      "excerpt": "5 Gamma et al., Design Patterns: Elements of Reusable Object-Oriented Software, p. 326."
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 314,
+      "excerpt": "The metaclass has access to the name of the class, the parent classes it inherits from (bases), and all of the class attributes that were defined in the class\u2019s body. All classes inherit from object, so it\u2019s not explicitly listed in the tup\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 320,
+      "excerpt": "at the time they are defined, before objects of their type are constructed. \u2726 Be sure to call super().__init_subclass__ from within your class\u2019s"
+    }
+  ],
+  "py-13-exceptions-files": [
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 431,
+      "excerpt": "compound statement lets you run cleanup code regardless of whether exceptions were raised in the try block."
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 596,
+      "excerpt": "I use the command line python3 -m pdb -c continue <program path> to run the program under control of the pdb module. The continue command tells pdb to get the program started immediately. Once it\u2019s running, the program hits a problem and au\u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 470,
+      "excerpt": "That way you make your code more flexible, because the list() constructor handles any iterable that fits in memory. If the argument is not iterable, the call will fail fast with a very clear TypeError exception, right when the object is ini\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 907,
+      "excerpt": "9.11.1 Dereferencing Bad Pointers As we learned in Section 9.7.2, there are large holes in the virtual address space of a process that are not mapped to any meaningful data. If we attempt to dereference a pointer into one of these holes, th\u2026"
+    }
+  ],
+  "py-14-stdlib-mastery": [
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 860,
+      "excerpt": "However, the post reveals that uvloop is able to match the performance of Go under two conditions: 1. Go is configured to use a single thread. That makes the Go runtime behave similarly to asyncio: concurrency is achieved via multiple corou\u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 861,
+      "excerpt": "The project was ambitious; it had been in development for more than a year already, but it was not in production yet.21 Over time, the developers noticed that the performance of the whole system was decreasing, and they were having a hard t\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 547,
+      "excerpt": "How do you convert local time in one time zone to local time in another time zone? For example, say that I\u2019m taking a flight between San Francisco and New York, and I want to know what time it will be in San Francisco when I\u2019ve arrived in N\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 175,
+      "excerpt": "References [M65] \u201cOn Dynamic Program Relocation\u201d W.C. McGee IBM Systems Journal Volume 4, Number 3, 1965, pages 184\u2013199 This paper is a nice summary of early work on dynamic relocation, as well as some basics on static relocation. [P90] \u201cRe\u2026"
+    }
+  ],
+  "py-15-typing-pydantic": [
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 834,
+      "excerpt": "For example, in search, I returned a generator of dict items, not a list of CharName objects, but that\u2019s good enough for FastAPI and pydantic to validate my data and build the appropriate JSON response compatible with response_model=list[Ch\u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 833,
+      "excerpt": "A pydantic schema for a JSON response with char and name fields.12 Build the index and load the static HTML form, attaching both to the app.state for later use. Run init when this module is loaded by the ASGI server. Route for the /search e\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 34,
+      "excerpt": "The reason this isn\u2019t considered a static error is because it\u2019s valid for Python programs to dynamically assign local and global variables. For example, here I define a function that is valid or not depending on the input argument: def some\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 35,
+      "excerpt": "Python also won\u2019t statically detect problems with undefined methods, too many or too few supplied arguments, mismatched return types, and many more seemingly obvious issues. There are community tools that can help you detect some of these e\u2026"
+    }
+  ],
+  "py-16-generators-context": [
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 640,
+      "excerpt": "Iteration continues with a third call to next(it), advancing to the end of the body of the function. The text end. appears in the output because of the third print in the generator body. When the generator function runs to the end, the gene\u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 728,
+      "excerpt": "Process An instance of a computer program while it is running, using memory and a slice of the CPU time. Modern desktop operating systems routinely manage hundreds of processes concurrently, with each process isolated in its own private mem\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 154,
+      "excerpt": "When the pictures[path] dictionary access finds that the path key isn\u2019t present in the dictionary, the __missing__ method is called. This method must create the new default value for the key, insert it into the dictionary, and return it to \u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 306,
+      "excerpt": "Item 61: Use __getattr__, __getattribute__, and __setattr__ for Lazy Attributes Python\u2019s object base class provides hooks that make it easy to write generic code for gluing systems together. For example, say that I want to represent the rec\u2026"
+    }
+  ],
+  "py-17-async-concurrency": [
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 366,
+      "excerpt": "Item 70: Use Queue to Coordinate Work Between Threads"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 362,
+      "excerpt": "Item 70: Use Queue to Coordinate Work Between Threads"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 763,
+      "excerpt": "Besides solving these immediate problems, task queues support horizontal scalability. Producers and consumers are decoupled: a producer doesn\u2019t call a consumer, it puts a request in a queue. Consumers don\u2019t need to know anything about the p\u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 785,
+      "excerpt": "The constructor for ProcessPoolExecutor also has a max_workers parameter, which defaults to None. In that case, the executor limits the number of workers to the number returned by os.cpu_count(). Processes use more memory and take longer to\u2026"
+    }
+  ],
+  "py-18-descriptors-metaclasses": [
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 932,
+      "excerpt": "attribute creation, where the attribute names come from data you don\u2019t control (as we did in the earlier parts of this chapter), then you should be aware of this and perhaps implement some filtering or escaping of the dynamic attribute name\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 337,
+      "excerpt": "Item 66: Prefer Class Decorators over Metaclasses for Composable Class Extensions Although metaclasses allow you to customize class creation in multiple ways (see Item 62: \u201cValidate Subclasses with __init_subclass__\u201d and Item 63: \u201cRegister \u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 329,
+      "excerpt": "The solution to this problem is to use the __set_name__ special method for descriptors. This method, introduced in Python 3.6, is called on every descriptor instance when its containing class is defined. It receives as parameters the owning\u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 927,
+      "excerpt": "The obj now has an instance attribute named non_over, which shadows the namesake descriptor attribute in the Managed class. The Managed.non_over descriptor is still there, and catches this access via the class. If the non_over instance attr\u2026"
+    }
+  ],
+  "py-19-genai-rag-math": [
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 428,
+      "excerpt": "Vector Applications Beyond Three Dimensions Who needs a vector with 1,000 dimensions? N-dimensional vectors (with large values of N) are widely used in information retrieval, where documents and text queries are represented as vectors, with\u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 35,
+      "excerpt": "Python also won\u2019t catch math errors upfront. It would seem that this is clearly an error before the program executes: def bad_math(): return 1 / 0"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 609,
+      "excerpt": "source bin/activate, and disabled with deactivate. \u2726 You"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 656,
+      "excerpt": "The count and repeat functions from itertools return generators that conjure items out of nothing: neither of them takes an iterable as input. We saw iter tools.count in \u201cArithmetic Progression with itertools\u201d on page 618. The cycle generat\u2026"
+    }
+  ],
+  "py-20-langgraph-capstone": [
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 318,
+      "excerpt": "However, this approach ruins composability, which is often the purpose of class validation like this (similar to mix-ins; see Item 54: \u201cConsider Composing Functionality with Mix-in Classes\u201d). If I want to apply the color validation logic fr\u2026"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 170,
+      "excerpt": "Keyboard drivers usually generate composed characters, so text typed by users will be in NFC by default. However, to be safe, it may be good to normalize strings with normalize('NFC', user_text) before saving. NFC is also the normalization \u2026"
+    },
+    {
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 302,
+      "excerpt": "Item 60: Use Descriptors for Reusable @property Methods"
+    },
+    {
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 833,
+      "excerpt": "A pydantic schema for a JSON response with char and name fields.12 Build the index and load the static HTML form, attaching both to the app.state for later use. Run init when this module is loaded by the ASGI server. Route for the /search e\u2026"
+    }
+  ],
+  "rs-01-syntax-bindings": [
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 1351,
+      "excerpt": "join method, Path and PathBuf Methods parent method, Path and PathBuf Methods to_str method, Path and PathBuf Methods to_string_lossy method, Path and PathBuf Methods Path::new method, Path and PathBuf Methods PathBuf type, Path and PathBuf\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 1408,
+      "excerpt": "i. Deriving Common Traits for Struct Types j. Interior Mutability 11. 10. Enums and Patterns a. Enums i. Enums with Data ii. Enums in Memory iii. Rich Data Structures Using Enums iv. Generic Enums b. Patterns i. Literals, Variables, and Wil\u2026"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 183,
+      "excerpt": "By taking the name of the variable to pin to the stack, the macro ensures that the caller has the value it wants to pin somewhere on the stack already. The shadowing of $var ensures that the caller cannot drop the Pin and continue to use th\u2026"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 280,
+      "excerpt": "builds fail unexpectedly for other developers, which leads to a poor development experience. The build script can write files to a special directory supplied through the OUT_DIR environment variable. The same directory and environment varia\u2026"
+    }
+  ],
+  "rs-02-syntax-expressions": [
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 1296,
+      "excerpt": "moves and (see moves) Python versus Rust, Moves-Moves references, Assigning References in Rust, More Operations That Move-Moves and Indexed Content to a variable, More Operations That Move assignment operators, Assignment associated consts,\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 1420,
+      "excerpt": "vi. Building Async Functions from Async Blocks vii. Spawning Async Tasks on a Thread Pool viii. But Does Your Future Implement Send? ix. Long Running Computations: yield_now and spawn_blocking x. Comparing Asynchronous Designs xi. A Real As\u2026"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 166,
+      "excerpt": "Multithreading By far the most common solution to allowing concurrent execution is to use multithreading. In a multithreaded program, each thread is responsible for executing a particular independent sequence of blocking operations, and the\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 650,
+      "excerpt": "Whenever there is a miss, the cache at level k must implement some placement policy that determines where to place the block it has retrieved from level k + 1. The most flexible placement policy is to allow any block from level k + 1 to be \u2026"
+    }
+  ],
+  "rs-03-syntax-control": [
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 819,
+      "excerpt": "We describe pattern types in \u201cPatterns for Searching Text\u201d."
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 292,
+      "excerpt": "irrelevant. The loop expression is offered as a \u201csay-what-you-mean\u201d solution to this problem. Rust\u2019s type system is affected by control flow, too. Earlier we said that all branches of an if expression must have the same type. But it would b\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 827,
+      "excerpt": "if (Fork() != 0) { Fork(); printf(\"Example\\n\"); exit(0); } return;"
+    }
+  ],
+  "rs-04-syntax-functions-fmt": [
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 318,
+      "excerpt": "err.to_string() Returns an error message as a String. err.source() Returns an Option of the underlying error, if any, that caused err. For example, a networking error might cause a banking transaction to fail, which could in turn cause your\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 667,
+      "excerpt": "types that can be iterated over. Or, you can write T: IntoIterator<Item=U> to further require the iteration to produce a particular type U. For example, this function dumps values from any iterable whose items are printable with the \"{:?}\" \u2026"
+    },
+    {
+      "book": "Rust Atomics & Locks",
+      "folder": "rust",
+      "page": 60,
+      "excerpt": "The background threads now use Instant::now() and Instant::elapsed() to measure the time they spend in process_item(). An atomic add operation is used to add the number of microseconds to total_time, and an atomic max operation is used to k\u2026"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 140,
+      "excerpt": "when writing performance tests in Rust and how to mitigate them. Three particularly common pitfalls that are often overlooked are performance variance, compiler optimizations, and I/O overhead. Let\u2019s explore each of these in turn. Performan\u2026"
+    }
+  ],
+  "rs-05-ownership-moves": [
+    {
+      "book": "Rust Atomics & Locks",
+      "folder": "rust",
+      "page": 29,
+      "excerpt": "value. Both the original and cloned Rc will refer to the same allocation; they share ownership. use std::rc::Rc; let a = Rc::new([1, 2, 3]); let b = a.clone(); assert_eq!(a.as_ptr(), b.as_ptr()); // Same allocation!"
+    },
+    {
+      "book": "Rust Atomics & Locks",
+      "folder": "rust",
+      "page": 28,
+      "excerpt": "Leaking Another way to share ownership is by leaking an allocation. Using Box::leak, one can release ownership of a Box, promising to never drop it. From that point on, the Box will live forever, without an owner, allowing it to be borrowed\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 952,
+      "excerpt": "glossary after the main thread has freed it. It would be a race\u2014with undefined behavior as the prize, if the main thread should win. Rust can\u2019t allow this. It seems spawn is too open-ended to support sharing references across threads. Indee\u2026"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 75,
+      "excerpt": "performance of your interface. Luckily, these decisions very often make themselves. If the code you write needs ownership of the data, such as to call methods that take self or to move the data to another thread, it must store the owned dat\u2026"
+    }
+  ],
+  "rs-06-borrowing-slices": [
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 756,
+      "excerpt": "Rust forbids this because if i == j, then a and b would be two mut references to the same integer, in violation of Rust\u2019s safety rules. (See \u201cSharing Versus Mutation\u201d.) Rust has several methods that can borrow mut references to two or more \u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 821,
+      "excerpt": "Simple Inspection These methods get basic information from string slices:"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 41,
+      "excerpt": "Listing 1-11: A type that needs to be generic over multiple lifetimes At first glance, using two lifetimes here seems unnecessary\u2014we have no methods that need to differentiate between a borrow of different parts of the structure, as we did \u2026"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 38,
+      "excerpt": "The borrow checker is, and has to be, conservative. If it\u2019s unsure whether a borrow is valid, it rejects it, as the consequences of allowing an invalid borrow could be disastrous. The borrow checker keeps getting smarter, but there are time\u2026"
+    }
+  ],
+  "rs-07-strings-utf8": [
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 1387,
+      "excerpt": "unwrap method, Writing Image Files, Error Handling Across Threads use declarations, Paths and Imports, Making use Declarations pub user-defined types, Making Struct Fields pub usize type, Integer Types, Accessing Elements UTF-8, UTF-8-UTF-8\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 857,
+      "excerpt": "Although Unicode says these strings are both equivalent to th\u00e9, Rust\u2019s formatter doesn\u2019t know that characters like \\u{301}, combining acute accent, need special treatment. It pads the first string correctly, but assumes the second is four c\u2026"
+    }
+  ],
+  "rs-08-structs-methods": [
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 445,
+      "excerpt": "Enums can also have struct variants, which contain named fields, just like ordinary structs: enum Shape { Sphere { center: Point3d, radius: f32 }, Cuboid { corner1: Point3d, corner2: Point3d }, } let unit_sphere = Shape::Sphere { center: OR\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 464,
+      "excerpt": "Struct patterns use curly braces, just like struct expressions. They contain a subpattern for each field:"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 80,
+      "excerpt": "but some make sense only in particular situations. It is, for example, impossible to launch a rocket if it has already been launched. Similarly, it should probably not be possible to separate the fuel tank if the rocket has not yet launched\u2026"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 46,
+      "excerpt": "Another useful representation is repr(transparent), which can be used only on types with a single field and which guarantees that the layout of the outer type is exactly the same as that of the inner type. This comes in handy in combination\u2026"
+    }
+  ],
+  "rs-09-enums-patterns": [
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 273,
+      "excerpt": "THE NICHE OPTIMIZATION IN FFI In Chapter 9 we talked about the niche optimization, where the Rust compiler uses invalid bit patterns to represent enum variants that hold no data. The fact that this optimization is guaranteed leads to an int\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 1408,
+      "excerpt": "i. Deriving Common Traits for Struct Types j. Interior Mutability 11. 10. Enums and Patterns a. Enums i. Enums with Data ii. Enums in Memory iii. Rich Data Structures Using Enums iv. Generic Enums b. Patterns i. Literals, Variables, and Wil\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 89,
+      "excerpt": "Filesystems and Command-Line Tools Rust has found a significant niche in the world of command-line tools. As a modern, safe, and fast systems programming language, it gives programmers a toolbox they can use to assemble slick command-line i\u2026"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 213,
+      "excerpt": "pointee contains must remain exactly the same over its lifetime. This applies transitively, so if you have an & to a type that contains a *mut T, you are not allowed to ever mutate the T through that *mut even though you could write code to\u2026"
+    }
+  ],
+  "rs-10-lifetimes-core": [
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 36,
+      "excerpt": "Lifetimes and the Borrow Checker At the heart of Rust lifetimes is the borrow checker. Whenever a reference with some lifetime 'a is used, the borrow checker checks that 'a is still alive. It does this by tracing the path back to where 'a s\u2026"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 38,
+      "excerpt": "The borrow checker is, and has to be, conservative. If it\u2019s unsure whether a borrow is valid, it rejects it, as the consequences of allowing an invalid borrow could be disastrous. The borrow checker keeps getting smarter, but there are time\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 1040,
+      "excerpt": "will run concurrently. Once they\u2019re complete, many_requests returns the results to its caller. The previous code is almost correct, but Rust\u2019s borrow checker is worried about the lifetime of cheapo_request\u2019s future: error: `host` does not l\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 224,
+      "excerpt": "Rust tries to assign each reference type in your program a lifetime that meets the constraints imposed by how it is used. A lifetime is some stretch of your program for which a reference could be safe to use: a statement, an expression, the\u2026"
+    }
+  ],
+  "rs-11-traits-generics": [
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 73,
+      "excerpt": "generic argument with one that uses dynamic dispatch. For instance, instead of impl AsRef<str>, you could take &dyn AsRef<str>. Before you go running to do that, though, there are a few things you should consider. First, you are making this\u2026"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 53,
+      "excerpt": "Listing 2-3: A generic method using dynamic dispatch The combination of a type that implements a trait and its vtable is known as a trait object. Most traits can be turned into trait objects, but not all. For example, the Clone trait, whose\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 529,
+      "excerpt": "However, taking the overhead of dynamic dispatch and an unavoidable heap allocation every time this function is called just to avoid an ugly type signature doesn\u2019t seem like a good trade, in most cases. Rust has a feature called impl Trait \u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 540,
+      "excerpt": "Traits as a Foundation Traits are one of the main organizing features in Rust, and with good reason. There\u2019s nothing better to design a program or library around than a good interface. This chapter was a blizzard of syntax, rules, and expla\u2026"
+    }
+  ],
+  "rs-12-errors-result": [
+    {
+      "book": "Rust Atomics & Locks",
+      "folder": "rust",
+      "page": 183,
+      "excerpt": "A pthread reader-writer lock has significantly fewer properties that can be configured through its initialization function, compared to a pthread mutex. Most notably, attempting to recursively write-lock it will always result in a deadlock."
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 1005,
+      "excerpt": "Whereas a mutex has a single lock method, a read/write lock has two locking methods, read and write. The RwLock::write method is like Mutex::lock. It waits for exclusive, mut access to the protected data. The RwLock::read method provides no\u2026"
+    },
+    {
+      "book": "Rust Atomics & Locks",
+      "folder": "rust",
+      "page": 184,
+      "excerpt": "Attempts to recursively acquire additional read locks, however, are guaranteed to succeed, even if there are writers waiting. This effectively rules out any efficient implementation that prioritizes writers over readers, which is why most p\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 1361,
+      "excerpt": "key points of design, Why Results? with multiple error types, Working with Multiple Error TypesWorking with Multiple Error Types ok method, Catching Errors printing errors, Printing Errors-Printing Errors propagating errors, Propagating Err\u2026"
+    }
+  ],
+  "rs-13-collections-entries": [
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 606,
+      "excerpt": "In other words, if you can borrow an entry\u2019s key as an &Q and the resulting reference hashes and compares just the way the key itself would, then clearly &Q ought to be an acceptable key type. Since String implements Borrow<str> and Borrow<\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 783,
+      "excerpt": "map.clear() Removes all entries. A map can also be queried using square brackets: map[&key]. That is, maps implement the Index built-in trait. However, this panics if there is not already an entry for the given key, like an out-of-bounds ar\u2026"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 311,
+      "excerpt": "that introduces unnecessary overhead, and the extra bookkeeping requires you to store additional bytes per entry. You could use references, but the lifetimes become difficult if not impossible to manage because the data and the references l\u2026"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 310,
+      "excerpt": "is Vec::remove\u2019s faster twin. Vec::remove preserves the order of the vector, which means that to remove an element in the middle, it must shift all the later elements in the vector down by one. This can be very slow for large vectors. Vec::\u2026"
+    }
+  ],
+  "rs-14-iterators-closures": [
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 669,
+      "excerpt": "Starting with zero, the successors call produces a sequence of points on the complex plane by repeatedly squaring the last point and adding the parameter c. When plotting the Mandelbrot set, we want to see whether this sequence orbits near \u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 1411,
+      "excerpt": "j. TryFrom and TryInto k. ToOwned l. Borrow and ToOwned at Work: The Humble Cow 15. 14. Closures a. Capturing Variables i. Closures That Borrow ii. Closures That Steal b. Function and Closure Types c. Closure Performance d. Closures and Saf\u2026"
+    },
+    {
+      "book": "Rust Atomics & Locks",
+      "folder": "rust",
+      "page": 24,
+      "excerpt": "Here, ownership of numbers is transferred to the newly spawned thread, since we used a move closure. If we had not used the move keyword, the closure would have captured numbers by reference. This would have resulted in a compiler error, si\u2026"
+    },
+    {
+      "book": "Rust Atomics & Locks",
+      "folder": "rust",
+      "page": 59,
+      "excerpt": "we spawn four threads in a loop. This closure captures t to know which of the four threads it is, and thus whether to start at item 0, 25, 50, or 75. Without the move keyword, the closure would try to capture t by reference. That isn\u2019t allo\u2026"
+    }
+  ],
+  "rs-15-smart-pointers": [
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 263,
+      "excerpt": "One fascinating thing about Rust is that the ownership model puts a speed bump on the highway to hell. It takes a bit of effort to make a cycle in Rust\u2014two values such that each one contains a reference pointing to the other. You have to us\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 431,
+      "excerpt": "The structs for web construction, predation, venom flow control, and so forth also all have an Rc<SpiderRobot> smart pointer. Recall that Rc stands for reference counting, and a value in an Rc box is always shared and therefore always immut\u2026"
+    },
+    {
+      "book": "Rust Atomics & Locks",
+      "folder": "rust",
+      "page": 33,
+      "excerpt": "Interior Mutability The borrowing rules as introduced in the previous section are simple, but can be quite limiting\u2014especially when multiple threads are involved. Following these rules makes communication between threads extremely limited a\u2026"
+    },
+    {
+      "book": "Rust Atomics & Locks",
+      "folder": "rust",
+      "page": 132,
+      "excerpt": "be upgraded to an Arc<T> through its upgrade() method. This method returns an Option<Arc<T>>, returning None if the T has already been dropped. In an Arc-based structure, Weak can be used to break cycles. For example, child nodes in a tree \u2026"
+    }
+  ],
+  "rs-16-concurrency-channels": [
+    {
+      "book": "Rust Atomics & Locks",
+      "folder": "rust",
+      "page": 121,
+      "excerpt": "Let\u2019s test it! fn main() { let mut channel = Channel::new(); thread::scope(|s| { let (sender, receiver) = channel.split(); let t = thread::current(); s.spawn(move || { sender.send(\"hello world!\"); t.unpark(); }); while !receiver.is_ready() \u2026"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 234,
+      "excerpt": "scalable reads at the cost of making writes highly disruptive. Similarly, some concurrent hash maps aim for good all-round performance while others specifically target, say, concurrent reads where writes are rare. In general, in shared memo\u2026"
+    },
+    {
+      "book": "Rust Atomics & Locks",
+      "folder": "rust",
+      "page": 119,
+      "excerpt": "Instead of a channel() function to create a (Sender, Receiver) pair, we move back to the Channel::new we had earlier in this chapter, allowing the user to create such an object as a local variable. In addition, we need a way for the user to\u2026"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 235,
+      "excerpt": "pool finishes a range, rayon arranges for it to start working on the next unprocessed subrange. The vector is shared among all the worker threads, and the threads coordinate through a shared memory queue\u2013like data structure that supports wo\u2026"
+    }
+  ],
+  "rs-17-async-futures": [
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 1087,
+      "excerpt": "grant the lock inappropriately.) There is work underway to make Rust detect this problem at compile time and issue a warning whenever a std::sync::Mutex guard is live across an await expression. Since Outbound::send needs to hold the lock w\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 1101,
+      "excerpt": "After creating the Shared value, this spawns a thread to run the closure, store the result in the Shared\u2019s value field, and invoke the waker, if any. We can implement Future for SpawnBlocking as follows: use std::future::Future; use std::pi\u2026"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 177,
+      "excerpt": "Listing 8-7: Moving a future after polling it The try_forward function polls forward only once, to forward as many messages as possible without blocking. If the receiver may still produce more messages (that is, if it returned Poll::Pending\u2026"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 192,
+      "excerpt": "which ones can make progress (if any). It also can\u2019t await at any point, since that would prevent the other futures from making progress. You could implement your own wakers to ensure that the code polls only the futures that can make progr\u2026"
+    }
+  ],
+  "rs-18-advanced-lifetimes-types": [
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 60,
+      "excerpt": "Sometimes, you want bounds on associated types of types you\u2019re generic over. As an example, consider the iterator method flatten, which takes an iterator that produces items that in turn implement Iterator and produces an iterator of the it\u2026"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 40,
+      "excerpt": "This flipped relationship indicates that Fn(T) is contravariant in T. So why do you need to learn about variance when it comes to lifetimes? Variance becomes relevant when you consider how generic lifetime parameters interact with the borro\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 73,
+      "excerpt": "fn write_image(filename: &str, pixels: &[u8], bounds: (usiz -> Result<(), std::io::Error> { let output = File::create(filename)?; let encoder = PNGEncoder::new(output); encoder.encode(&pixels, bounds.0 as u32, bounds.1 as u32, ColorType::Gr\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 1409,
+      "excerpt": "12. 11. Traits and Generics a. Using Traits i. Trait Objects ii. Generic Functions and Type Parameters iii. Which to Use b. Defining and Implementing Traits i. Default Methods ii. Traits and Other People\u2019s Types iii. Self in Traits iv. Subt\u2026"
+    }
+  ],
+  "rs-19-macros-metaprog": [
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 156,
+      "excerpt": "Types of Procedural Macros Procedural macros come in three different flavors, each specialized to a particular common use case: Function-like macros, like the ones that macro_rules! generates Attribute macros, like #[test] Derive macros, li\u2026"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 157,
+      "excerpt": "such as by adding a prelude or epilogue to a function definition (like #[test] does) or by modifying the fields of a struct. Derive Macros The derive macro is slightly different from the other two in that it adds to, rather than replaces, t\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 1170,
+      "excerpt": "There is no IntoJson trait, but it doesn\u2019t matter: a procedural macro can use this hook to insert whatever code it wants (in this case, probably impl From<Money> for Json { ... }). What makes a procedural macro \u201cprocedural\u201d is that it\u2019s imp\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 1169,
+      "excerpt": "Beyond macro_rules! Macro patterns can parse input that\u2019s even more intricate than JSON, but we\u2019ve found that the complexity quickly gets out of hand. The Little Book of Rust Macros, by Daniel Keep et al., is an excellent handbook of advanc\u2026"
+    }
+  ],
+  "rs-20-unsafe-ffi-vm": [
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 222,
+      "excerpt": "Manage Unsafe Boundaries It\u2019s tempting to reason about unsafety locally; that is, to consider whether the code in the unsafe block you just wrote is safe without thinking too much about its interaction with the rest of the codebase. Unfortu\u2026"
+    },
+    {
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 223,
+      "excerpt": "is private, then only the current module and any submodules can add such implementations. The same rule applies to access to fields: if the safety of an unsafe block depends on certain invariants over a type\u2019s fields, then any code that can\u2026"
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 1231,
+      "excerpt": "unsafe feature it uses is followed, so none of its public methods needs to be marked unsafe. GapBuffer implements a safe interface for a feature that cannot be written efficiently in safe code."
+    },
+    {
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 1184,
+      "excerpt": "Not quite: from_bytes_unchecked meets its obligations by passing them on to its caller via its contract. The presence of this contract is what makes it correct to mark this function unsafe: despite the fact that the function itself carries \u2026"
+    }
+  ],
+  "c-01-syntax-types": [
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 210,
+      "excerpt": "In the previous discussion, we can also distinguish two syntactic variants for sizeof: with and without parentheses. Whereas the syntax for an application to objects can have both forms, the syntax for types needs parentheses: TAKEAWAY 12.8\u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 176,
+      "excerpt": "Tn C99, the <Stdint. h> header uses typedef to define names for integer types with a particular nu,nber of bits. For example, int32_t is a signed integer type with exactly 32 bits. Using these types is an effective way to make programs more\u2026"
+    },
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 31,
+      "excerpt": "Advice on Unsigned Types Avoid unnecessary complexity by minimizing your use of unsigned types. Specifically, don't use an unsigned type to represent a quantity just because it will never be negative (e.g., \"age\" or \"national_debt\"). Use a \u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 316,
+      "excerpt": "size_t. which is defined in Lhe C library, is a typedef name that represents one of C's unsigned integer types. Unless we're dealing wiLh extremely long strings, this technicality need not concern us-we can simply treat the return value of \u2026"
+    }
+  ],
+  "c-02-syntax-operators": [
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 178,
+      "excerpt": "The integral promotions are: char, short int and bit-field types (and signed or unsigned versions of these), and enumeration types, will be promoted to int if they can be represented as such. Otherwise they are promoted to unsigned int. ANS\u2026"
+    },
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 177,
+      "excerpt": "float f1, f2; double d; /* ... */ f1=f2*d; the multiplication may be executed using single-precision arithmetic if the implementation can ascertain that the result would be the same as if it were executed using double-precision arithmetic (\u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 752,
+      "excerpt": "Floating-Point Status Flags and Control Modes Section 7.2 discussed some of the basic properties of IEEE Standard 754. Section 23.4, which covered the C99 additions to the <math. h> header, gave additional detail. Some of that ctiscussion. \u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 179,
+      "excerpt": "Under what circumstances do the integral pron1otions convert a character or short integer to unsigned int? [p. 143] The in tegral promotions yield an unsigned int if the int type isn\u00b7t large enough to include aJJ possible values of the orig\u2026"
+    }
+  ],
+  "c-03-syntax-control": [
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 269,
+      "excerpt": "mtot *= 2; char* nbuf = realloc(buf, mtot); if (buf) { buf = nbuf; } else { tot = error_cleanup(ENOMEM, err); goto CLEANUP; } } memcpy(&buf[tot], sep, seplen); tot += seplen; if (tot > INT_MAX) { tot = error_cleanup(EOVERFLOW, err); goto CL\u2026"
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 178,
+      "excerpt": "A C program is a descriptive text about what is to be done. The rules for naming entities that we introduced earlier play a crucial role in making that descriptive text readable and clear. Another requirement is to have an obvious flow of c\u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 113,
+      "excerpt": "evaluated, control jumps to the case label matching the value of the switch expression. A case label is noibiog more than a marker incLicating a position within the switch. When the last statement in the case has been executed, control \"fal\u2026"
+    },
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 38,
+      "excerpt": "const int two=2; switch (i) { case 1: printf(\"case 1 \\n\"); case two: printf(\"case 2 \\n\"); **error** ^^^ integral constant expression expected case 3: printf(\"case 3 \\n\"); default: ; } the code above will produce a compilation error like the\u2026"
+    }
+  ],
+  "c-04-syntax-functions-io": [
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 120,
+      "excerpt": "Personally, I am not much of a fan of such exceptions without tangible gain; they just make arguments about programs more complicated. The library function exit has a special relationship with main. As the name indicates, a call to exit ter\u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 756,
+      "excerpt": "There are three versions of the modf function in <ma th. h>, so \\\\ hy isn't there a type-generic macro named modf? [p. 725] Let's take a look at the prototypes for the three versions of modf: 1"
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 248,
+      "excerpt": "Working with pointers Formatting input Handling extended character sets Input and output with binary streams Checking errors and cleaning up Now that we know about pointers and how they work, we will shed new light on some of the C library \u2026"
+    },
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 182,
+      "excerpt": "How to Fake Out Prototypes Try a few examples to clarify the issues here. Create the following function in a file of its own:"
+    }
+  ],
+  "c-05-pointers-memory": [
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 268,
+      "excerpt": "11.2 The Address and Indirection Operators C provides a pair of operators designed specifically for use with pointers. To find the address of a variable. we use the & (address) operator. If x i.s a variable. lhen &x is Lhe address of x in m\u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 266,
+      "excerpt": "Pointers are one of C's most important-and most often n1isunderstood-features. Because of their importance, we'll devote tl1ree chapters to pointers. ln this chapter, we'll concentrate on the basics; Chapters 12 and J 7 cover more advanced \u2026"
+    },
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 90,
+      "excerpt": "What Happens When You \"Define as Pointer/Reference as Array\" We now can see the problem that arises when an external array is defined as a pointer and referenced as an array. The indirect type of memory reference that is done for a pointer \u2026"
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 215,
+      "excerpt": "Fortunately, such an implicit conversion of a double* to unsigned char* is not allowed. We would have to make this conversion somehow explicit. We already have seen that in many places, a value of a certain type is implicitly converted to a\u2026"
+    }
+  ],
+  "c-06-arrays-arithmetic": [
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 56,
+      "excerpt": "Table 4.1 Value operators, continued type restriction Operator"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 299,
+      "excerpt": "double inner_product(const double *a, const double *b, int n) ; a and b bolh point to arrays of length n. The function should return a ( oJ * b [ OJ + a [1] * b (1) + ... +a [n-1) * b [n-1). Use pointer arithmetic-not subscripting-to visit \u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 296,
+      "excerpt": "If m :;: n, any subsequent use of p will cause undefined behavior. Variably modified types are subject to certain restrictions, just as variablelength arrays are. The most important restriction is lbat the declaration of a variably moditled\u2026"
+    },
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 232,
+      "excerpt": "About the best we can do is to give up on two-dimensional arrays and change array[x][y] into a one-dimensional array[x+1] of pointers to array[y]. This reduces the problem to one we have already solved, and we can store a null pointer in th\u2026"
+    }
+  ],
+  "c-07-strings-buffers": [
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 823,
+      "excerpt": "Standard Library Functions type wchar_t * that wcs tok modifies to keep track of its progress. If s1 is a null pointer, this object must be lhe same one used in a previous call of wcs tok; iL determines which wide string is to be searched a\u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 710,
+      "excerpt": "On many n1achines. the nun,ber 3000000000 is Loo large to represenl as a long integer, allhough it\u00b7s valid as an un~ignedlong integer. The atoi and atol functions had no way to indicate that the number represented by their argument was out \u2026"
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 134,
+      "excerpt": "C has one major state variable that tracks errors of C library functions: a dinosaur called errno. The perror function uses this state under the hood, to provide its diagnostic. If a function fails in a way that allows us to recover, we hav\u2026"
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 253,
+      "excerpt": "sprintnumbers: print a series of numbers nums in buf, using printf format form, separated by sep characters and terminated with a newline character. Returns: the number of characters printed to buf. This supposes that tot and buf are big en\u2026"
+    }
+  ],
+  "c-08-structs-alignment": [
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 67,
+      "excerpt": "A Word About unions Unions are known as the variant part of variant records in many other languages. They have a similar appearance to structs, but the memory layout has one crucial difference. Instead of each member being stored after the \u2026"
+    },
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 66,
+      "excerpt": "variables my_birthday, xmas, easter, and groundhog_day all have the identical type. Structs can also have bit fields, unnamed fields, and word-aligned fields. These are obtained by following the field declaration with a colon and a number r\u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 429,
+      "excerpt": "Using Enumerations to Declare ''Tag Fields'' Enumerations are perfect for solving a problem lhat we encountered in Section 16.4: determining whjch ,nember or a union was the last to be assigned a value. In Lhe Number structure. for example,\u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 425,
+      "excerpt": "Adding a ''T11g Field' to a Union Unions \u00b7uff ~r froin a n1ajor problen1: there's no easy v.\u00b7ay to tel1 \\\\\u00b7\u00b7hi \u00b7h rnc.:n1t er of a union VI/a. last changed and the refore contains a n1e, ningl~ul valu~. Consider thG probie1n of \\Vriting a f\u2026"
+    }
+  ],
+  "c-09-heap-ownership": [
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 157,
+      "excerpt": "Heap memory does not have to be returned in the same order in which it was acquired (it doesn't have to be returned at all), so unordered malloc/free's eventually cause heap fragmentation. The heap must keep track of different regions, and \u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 447,
+      "excerpt": "The C standard slops short of specifying exactly how realloc works. Still, we expect it to be reasonably efficient. When asked to reduce Lhe size of a memory block, realloc should shrink the block \"in place,\" without moving Lhe data stored \u2026"
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 232,
+      "excerpt": "aligned_alloc, or realloc. They must not Point to an object that has been allocated by other means (that is, a variable or a compound literal) Have been freed yet Only point to a smaller part of the allocated object. Otherwise, your program\u2026"
+    },
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 241,
+      "excerpt": "What we really want is the ability to grow a table as needed, so the only limit is the overall amount of memory. And this is indeed possible if you don't declare your arrays directly, but instead allocate them at runtime on the heap. There \u2026"
+    }
+  ],
+  "c-10-enums-typedefs-storage": [
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 485,
+      "excerpt": "- - automatic storage duration block scope int j ; .____ no linkage"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 488,
+      "excerpt": "Thjs rule prevents multiple extern declarations from initializing a variable in different ways. A variable in an extern declaration always has static storage duration. The scope of the variable depends on lhe declaration's placement. li the\u2026"
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 235,
+      "excerpt": "Table 13.1 Storage classes, scope, linkage of identifiers, and storage duration of the associated objects Tentative indicates that a definition is implied only if there is no other definition with an initializer. Induced indicates that the \u2026"
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 204,
+      "excerpt": "So technically, in terms of the abstract state machine, the pointer decay is always performed, and the function is called via a function pointer. The first, \u201cnatural\u201d call has a hidden evaluation of the f identifier that results in the func\u2026"
+    }
+  ],
+  "c-11-bitwise-endianness": [
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 544,
+      "excerpt": "Using unions to allow multiple views of data is especially useful when working with registers, which are often ruvided into smaller units. x86 processors, for exan1ple, have 16-bit registers named AX, BX, CX. and DX. Each of these registers\u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 552,
+      "excerpt": "Starting with the 386 processor, x86 CPUs have 32-bit registers named BAX, EBX, ECX, and EDX. The second half (the least significant bits) of these registers is the same as AX, BX, CX, and DX, respectively. Modify the regs union so that it \u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 387,
+      "excerpt": "A. We see here that the 16 bytes starting at address .LC1 form a mask, where the low-order 8 bytes contain all ones, except for the most significant bit, which is the sign bit of a double-precision value. When we compute the and of this mas\u2026"
+    }
+  ],
+  "c-12-fn-pointers-vtables": [
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 188,
+      "excerpt": "Every time a character is sent from the keyboard, the SIGPOLL signal will be sent to the process. The signal handler will read the character, and reset itself to be the handler. Implementing a Finite State Machine in C A finite state machin\u2026"
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 332,
+      "excerpt": "17.6 Signal handlers As we have seen, setjmp/longjmp can be used to handle exceptional conditions that we detect ourselves during the execution of our code. A signal handler is a tool that handles exceptional conditions that arise different\u2026"
+    },
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 266,
+      "excerpt": "% CC fruits.cpp % a.out peeling an apple Exactly as desired. So far, this could all have been achieved at compile time, but polymorphism is a runtime effect. It refers to the process of C++ objects deciding at runtime which function should \u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 659,
+      "excerpt": "C99 changes the signaJ-handling process in a few minor ways. When a signal is raised, an implementation may choose to disable not just that signal but others as weU. If a signal-handling function returns fi\u00b7om handling a SIGILL or SIGSEGV s\u2026"
+    }
+  ],
+  "c-13-preprocessor-linkage": [
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 294,
+      "excerpt": "that refers to X and Y. Similarly, BYTECOPY also has two parameters T and S and replacement text starting with memcpy. These macros fulfill our requirements about function-like macros: they evaluate each argument only once,[Exs 3] parenthes\u2026"
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 312,
+      "excerpt": "Find the two reasons why this occurrence of fabs in the macro expansion is not itself expanded. Extend the fabs macro to cover complex floating-point types."
+    },
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 101,
+      "excerpt": "One Purpose of Dynamic Linking Is the ABI A major purpose of dynamic linking is to decouple programs from the particular library versions they use. Instead, we have the convention that the system provides an interface to programs, and that \u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 366,
+      "excerpt": "The _ Pragma operator Jets us work around a lin1itation of the preprocessor: the facl that a preprocess.ing directive can't generate anoLher directive. _Pragma. however, is an operator, not a directive, and can therefore appear in a macro d\u2026"
+    }
+  ],
+  "c-14-stdio-posix-io": [
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 574,
+      "excerpt": "Transferring data to or from a disk drive is a relatively slow operation. As a result, it isn't feasible for a program to access a disk file directly each time iL wants lo read or write a byte. Tbe secret Lo achieving acceptable performance\u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 575,
+      "excerpt": "\u2022 _IOFBF (full buffering). Data is read from the stream when the buffer is e111pty or written to the stream when it's full. \u2022 _ IOLBF (line buffering). Data is read fron1 the strea1n or written to the strean1 one line al a Lime. \u2022 _ IONBF (\u2026"
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 142,
+      "excerpt": "Text IO Output to text streams is usually bufferedC : that is, to make more efficient use of its resources, the IO system can delay the physical write of to a stream. If we close the stream with fclose, all buffers are guaranteed to be flus\u2026"
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 148,
+      "excerpt": "char* fgets_manually(char s[restrict], int n, FILE*restrict stream) { if (!stream) return 0; if (!n) return s; /* Reads at most n-1 characters */ for (size_t pos = 0; pos < n-1; ++pos) { int val = fgetc(stream); switch (val) { /* EOF signal\u2026"
+    }
+  ],
+  "c-15-processes-pipes-signals": [
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 1001,
+      "excerpt": "Although the basic functions of a Web server are quite simple, we don\u2019t want to give you the false impression that writing a real Web server is easy. Building a robust Web server that runs for extended periods without crashing is a difficul\u2026"
+    }
+  ],
+  "c-16-pthreads-atomics": [
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 368,
+      "excerpt": "critical sections protected by mut are visible. One of these known effects is always the advancement of the point of execution. In particular, on return from mtx_unlock, the execution point is outside the critical section, and this effect i\u2026"
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 357,
+      "excerpt": "The coupling between a condition variable and the mutex in the wait call should be handled with care. TAKEAWAY 18.22 A condition variable can only be used simultaneously with one mutex."
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 663,
+      "excerpt": "That one's a bit harder. The answer involves a type named sig_atomic_t that's declared in the <signal. h> header. sig_atomic_t is an integer type that can be accessed \u00b7\u00b7as an atomic entity;' according to the C standard. In other words, the \u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 371,
+      "excerpt": "The Single Buffer Producer/Consumer Solution The solution here is once again a small one: use two condition variables, instead of one, in order to properly signal which type of thread should wake up when the state of the system changes. Fig\u2026"
+    }
+  ],
+  "c-17-ub-sanitizers": [
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 92,
+      "excerpt": "When done that way, signed integer arithmetic will again behave more or less nicely. Unfortunately, there is a pitfall that makes the outcome of signed arithmetic difficult to predict: overflow. Where unsigned values are forced to wrap arou\u2026"
+    },
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 19,
+      "excerpt": "Undefined Behavior Causes CPU Meltdown in IBM PC's! The suggestion of undefined software behavior causing CPU meltdown isn't as farfetched as it first appears."
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 135,
+      "excerpt": "Platform preconditions An important goal of programming with a standardized language such as C is portability. We should make as few assumptions about the execution platform as possible and leave it to the C compiler and library to fill in \u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 285,
+      "excerpt": "Perfon11ing arithmetic on a pointer that doesn't point to a11 array element causes undefined behavior. Furtl1ermore, the effect of subtracting one pointer fron1 another is undefined unless both point to elements of the sarne array."
+    }
+  ],
+  "c-18-binary-protocols-mmap": [
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 189,
+      "excerpt": "Review the \"decoder ring\" diagram, Figure 3-3 on page 76. This is a simple state machine diagram! Program it this way, perhaps by modifying the cdecl program you wrote back in Chapter 3. (You did write it, didn't you?)"
+    },
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 71,
+      "excerpt": "Unscrambling C Declarations by Diagram In this section we present a diagram with numbered steps (see Figure 3-3). If you proceed in steps, starting at one and following the guide arrows, a C declaration of arbitrary complexity can quickly b\u2026"
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 382,
+      "excerpt": "is entered, and it ends when that scope is left. 13.23 Initializers of automatic variables and compound literals are evaluated each time the definition is met. 13.24 For a VLA, lifetime starts when the definition is encountered and ends whe\u2026"
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 265,
+      "excerpt": "Since this works with internal representations of objects, it is only portable between platforms and program executions that use that same representation: the same endian-ness. Different platforms, operating systems, and even program execut\u2026"
+    }
+  ],
+  "c-19-custom-allocators": [
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 157,
+      "excerpt": "Heap memory does not have to be returned in the same order in which it was acquired (it doesn't have to be returned at all), so unordered malloc/free's eventually cause heap fragmentation. The heap must keep track of different regions, and \u2026"
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 232,
+      "excerpt": "13.1.2 Ensuring consistency of dynamic allocations As in both our code examples, calls to allocation functions such as malloc, realloc, and free should always come in pairs. This mustn\u2019t necessarily be inside the same function, but in most \u2026"
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 223,
+      "excerpt": "For programs that have to handle growing collections of data, the types of objects that we have seen so far are too restrictive. To handle varying user input, web queries, large interaction graphs and other irregular data, big matrices, and\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 201,
+      "excerpt": "Segregated Lists One interesting approach that has been around for some time is the use of segregated lists. The basic idea is simple: if a particular application has one (or a few) popular-sized request that it makes, keep a separate list \u2026"
+    }
+  ],
+  "c-20-systems-capstone": [
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 801,
+      "excerpt": "If s is a null pointer, returns a nonzero or zero value. depending on whether or nor multibyte characLers have state-dependent encodings. [f s points to a null character, returns zero. Otherwise, returns Lbe number of byles in the muJtibyte\u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 613,
+      "excerpt": "Modify lhe fcopy. c program of Section 22.4 so lhaL it uses fread and fwrite to copy lhe file in blocks of 512 bytes. (The lasl bJock may contain fewer than 512 bytes, of course.)"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 221,
+      "excerpt": "in memory, to a register destination. Instructions in the movz class fill out the remaining bytes of the destination with zeros, while those in the movs class fill them out by sign extension, replicating copies of the most significant bit o\u2026"
+    }
+  ],
+  "cpp-01-syntax-init": [
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 374,
+      "excerpt": "big three, the, Item 17: Understand special member function generation. bitfield arguments, Bitfields boolean flags and event communication, Item 39: Consider void futures for one-shot event communication. Boost.TypeIndex, Runtime Output-Ru\u2026"
+    },
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 373,
+      "excerpt": "explicitly typed initializer idiom when auto deduces undesired types. refactoring and, Item 5: Prefer auto to explicit type declarations. reference collapsing and, Item 28: Understand reference collapsing. return type deduction and braced i\u2026"
+    },
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 299,
+      "excerpt": "coroutine 211 cos() 188 cosh() 188 cost of copy 70 of range checking 142 count() 156 count_if() 155\u2013156 cout, output 3 <cstdlib> 110 C-style error handling 188 string 13"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 405,
+      "excerpt": "The program has the following output: last: [\"Turner\", \"Bond\", \"Holmes\"] first: [\"Tina\", \"James\", \"Sherlock\"] fm1: {\"Bond\": \"James\", \"Holmes\": \"Sherlock\", \"Turner\": \"Tina\"} fm2: {\"Bond\": \"James\", \"Holmes\": \"Sherlock\", \"Turner\": \"Tina\"} fm3:\u2026"
+    }
+  ],
+  "cpp-02-syntax-control": [
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 298,
+      "excerpt": "int main() { std::vector<int> coll{6, 8, 44, 9, 8, 2, 7}; // check whether the range contains a sub-sequence of three elements that are greater than 10:"
+    },
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 202,
+      "excerpt": "Merge two sorted sequences [b:e) and [b2:e2) into [out:p using f as the comparison) These algorithms, and many more (e.g., \u00a714.3), can be applied to elements of containers, strings, and built-in arrays. Some algorithms, such as replace() an\u2026"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 156,
+      "excerpt": "The coroutine generateRandom() generates an endless sequence of integral random values between 1 and 100 (both included). co_yield is the place where the coroutine is always suspended with the next generated value. In main() the range-based\u2026"
+    },
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 296,
+      "excerpt": "checking, cost of range 142 chrono, namespace 179 <chrono> 109, 179, 200 class 48 concrete 48 scope 9 template 79 class"
+    }
+  ],
+  "cpp-03-syntax-functions": [
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 229,
+      "excerpt": "overloading. So if we don\u2019t give up overloading and we don\u2019t give up universal references, how can we avoid overloading on universal references? It\u2019s actually not that hard. Calls to overloaded functions are resolved by looking at all the p\u2026"
+    },
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 121,
+      "excerpt": "For some functions, being noexcept is so important, they\u2019re that way by default. In C++98, it was considered bad style to permit the memory deallocation functions (i.e., operator delete and operator delete[]) and destructors to emit excepti\u2026"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 76,
+      "excerpt": "The usual rules for overload resolution apply. For example, templates fit better than type conversions: std::cout << x[\"truth\", 42, 0.0] << '\\n'; // \u201dmany\u201d The usual rules for parameters of member functions apply. For example, you can have \u2026"
+    },
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 126,
+      "excerpt": "Like other overloading, this is a compile-time mechanism implying no runtime cost, and where the compiler does not find a best choice, it gives an ambiguity error. The rules for concept-based overloading are far simpler than the rules for g\u2026"
+    }
+  ],
+  "cpp-04-syntax-classes": [
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 93,
+      "excerpt": "Now z1, z2, and z3 have the same value because both the assignment and the initialization copied both members. When we design a class, we must always consider if and how an object might be copied. For simple concrete types, memberwise copy \u2026"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 474,
+      "excerpt": "When using the new feature of deducing this as an explicit object parameter, the generated code looks the same: class SquareFO { public: int operator() (this const SquareFO&, int x); };"
+    },
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 138,
+      "excerpt": "But you already know these things. Yes, yes, ancient history: Mesopotamia, the Shang dynasty, FORTRAN, C++98. But times have changed, and the rules for special member function generation in C++ have changed with them. It\u2019s important to be a\u2026"
+    },
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 137,
+      "excerpt": "Item 17: Understand special member function generation. In official C++ parlance, the special member functions are the ones that C++ is willing to generate on its own. C++98 has four such functions: the default constructor, the destructor, \u2026"
+    }
+  ],
+  "cpp-05-raii-smart-ptrs": [
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 431,
+      "excerpt": "polymorphic function objects, Item 34: Prefer lambdas to std::bind. private and undefined functions, vs. deleted functions, Item 11: Prefer deleted functions to private undefined ones. proxy class, Item 6: Use the explicitly typed initializ\u2026"
+    },
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 313,
+      "excerpt": "off the end of the scope as well as jumping out via a return, continue, break, goto or exception. That can be a lot of paths. Any time you want to perform some action along every path out of a block, the normal approach is to put that actio\u2026"
+    },
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 99,
+      "excerpt": "In very much the same way that new and delete disappear from application code, we can make pointers disappear into resource handles. In both cases, the result is simpler and more maintainable code, without added overhead. In particular, we \u2026"
+    },
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 317,
+      "excerpt": "container 151 type, void 3 returning results from task 198 return-type deduction 44 return-values, multiple 44 riemanzeta() 188 rule Max Munch 118 of zero 67 run-time check 40 error 35 rvalue reference 72 reference && 71"
+    }
+  ],
+  "cpp-06-vector-array-memory": [
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 220,
+      "excerpt": "operations. valarray requires its elements to be numbers and to provide numerical operations. All of these containers can be seen as providing specialized services needed by large communities of programmers. No single container could serve \u2026"
+    },
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 219,
+      "excerpt": "(all elements are of the same type). array, vector, and tuple elements are contiguously allocated; forward_list and map are linked structures. bitset and vector<bool> hold bits and access them through proxy objects; all other standard-libra\u2026"
+    },
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 448,
+      "excerpt": "for arrays, Item 18: Use std::unique_ptr for exclusive-ownership resource management. size of, Item 18: Use std::unique_ptr for exclusive-ownership resource management. std::vector, Item 3: Understand decltype., Item 24: Distinguish univers\u2026"
+    },
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 362,
+      "excerpt": "The value being added is constructed into the container, not assigned. The example that opened this Item (adding a std::string with the value \"xyzzy\" to a std::vector vs) showed the value being added to the end of vs\u2014to a place where no obj\u2026"
+    }
+  ],
+  "cpp-07-views-span-stringview": [
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 148,
+      "excerpt": "We are returning a pointer to characters of a string that will be destroyed before we can use them. One significant restriction of string_view is that it is a read-only view of its characters. For example, you cannot use a string_view to pa\u2026"
+    },
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 217,
+      "excerpt": "A span gives access to a contiguous sequence of elements. The elements can be stored in many ways, including in vectors and built-in arrays. Like a pointer, a span does not own the characters it points to. In that, it resembles a string_vie\u2026"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 455,
+      "excerpt": "C++23 provides some updates for string types. These updates apply to basic string types (type std::basic_string<> with its instantiations, such as std::string) as well as to string view types (std::basic_string_view<> with its instantiation\u2026"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 389,
+      "excerpt": "constexpr int len = 33; char buf[len+1]{}; for (int i = 0; i < len; ++i) buf[i] = '?'; std::println(\"buf: {:?}\", buf); // create a span stream to the whole static char buffer:"
+    }
+  ],
+  "cpp-08-associative-containers": [
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 186,
+      "excerpt": "11.5 unordered_map The cost of a map lookup is O(log(n)) where n is the number of elements in the map. That\u2019s pretty good. For example, for a map with 1,000,000 elements, we perform only about 20 comparisons and indirections to find an elem\u2026"
+    },
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 188,
+      "excerpt": "Note the differences between a map and an unordered_map: A map requires an ordering function (the default is <) and yields an ordered sequence. A unordered_map requires a hash function and does not maintain an order among its elements. Give\u2026"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 436,
+      "excerpt": "auto sizeLt5 = [] (const auto& elem) { return elem.first.size() < 5; }; std::erase_if(fm, sizeLt5); Due to argument-dependent lookup you can usually skip the qualification of erase_if with std::."
+    },
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 67,
+      "excerpt": "but this obscures the fact that you\u2019re intentionally converting the double on the right to an int. The explicitly typed initializer idiom makes things transparent: auto index = static_cast<int>(d * c.size());"
+    }
+  ],
+  "cpp-09-lambdas-closures": [
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 280,
+      "excerpt": "initialize that data member with the result of applying std::move to the local variable pw.\u201d As usual, code in the body of the lambda is in the scope of the closure class, so uses of pw there refer to the closure class data member. The comm\u2026"
+    },
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 282,
+      "excerpt": "Like lambda expressions, std::bind produces function objects. I call function objects returned by std::bind bind objects. The first argument to std::bind is a callable object. Subsequent arguments represent values to be passed to that objec\u2026"
+    },
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 114,
+      "excerpt": "6.3.3 Lambda Expressions In \u00a76.3.2, we defined Less_than separately from its use. That can be inconvenient. Consequently, there is a notation for implicitly generating function objects: Click here to view code image void f(const Vector<int>\u2026"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 471,
+      "excerpt": "auto capturedDataInto = [dat] (this auto&& self, auto& coll) { coll.push_back(std::forward_like<decltype(self)>(dat)); }; Again, we can copy or move the captured value (which is a local copy of dat then and therefore would have a different \u2026"
+    }
+  ],
+  "cpp-10-algorithms-ranges": [
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 208,
+      "excerpt": "12.10 Advice [1] An STL algorithm operates on one or more sequences; \u00a712.1. [2] An input sequence is half-open and defined by a pair of iterators; \u00a712.1. [3] When searching, an algorithm usually returns the end of the input sequence to indi\u2026"
+    },
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 266,
+      "excerpt": "Acquisition Is Initialization\u201d (RAII) general resource-management idiom. 1997 The C++ Programming Language, Third Edition [Stroustrup,1997] introduced ISO C++, including namespaces, dynamic_cast, and many refinements of templates. The stand\u2026"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 495,
+      "excerpt": "Index F empty() 396 end() 397 equal_range() 396 erase() 399 erase_if() 399 example 376 exception handling 388 extract() 401 find() 396 insert_range() 398 iterators 397 key_comp() 396 lower_bound() 396 max_size() 396 PMR 390 rbegin() 397 ref\u2026"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 430,
+      "excerpt": "Chapter 21: Flat Containers std::flat_set and std::flat_map"
+    }
+  ],
+  "cpp-11-oop-vtables": [
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 142,
+      "excerpt": "This approach is often useful in polymorphic base classes, i.e., classes defining interfaces through which derived class objects are manipulated. Polymorphic base classes normally have virtual destructors, because if they don\u2019t, some operat\u2026"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 91,
+      "excerpt": "Knowing the derived type of an object at compile time is the key approach for the CRTP pattern (Curiously Recurring Template Pattern). This pattern is used to implement a kind of static polymorphism: the ability to call the right non-virtua\u2026"
+    },
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 233,
+      "excerpt": "A keystone of tag dispatch is the existence of a single (unoverloaded) function as the client API. This single function dispatches the work to be done to the implementation functions. Creating an unoverloaded dispatch function is usually ea\u2026"
+    },
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 268,
+      "excerpt": "Soon after, \u201cnew function\u2019 and \u201cdelete function\u2019 were renamed \u201cconstructor\u201d and \u201cdestructor.\u201d Here is the root of C++\u2019s strategies for resource management (causing a demand for exceptions) and the key to many techniques for making user code\u2026"
+    }
+  ],
+  "cpp-12-move-forwarding": [
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 448,
+      "excerpt": "for arrays, Item 18: Use std::unique_ptr for exclusive-ownership resource management. size of, Item 18: Use std::unique_ptr for exclusive-ownership resource management. std::vector, Item 3: Understand decltype., Item 24: Distinguish univers\u2026"
+    },
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 318,
+      "excerpt": "But where is the callee\u2019s result stored? The callee could finish before the caller invokes get on a corresponding future, so the result can\u2019t be stored in the callee\u2019s std::promise. That object, being local to the callee, would be destroyed\u2026"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 486,
+      "excerpt": "X xvalue A value category of expressions that produce a location for a stored object that can be assumed to be no longer needed. Examples are: \u2013 Values marked with std::move() \u2013 Returned rvalue references \u2013 Casts of objects (not of function\u2026"
+    },
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 306,
+      "excerpt": "instantiation 81 instruction, machine 16 int 5 output bits of 172 lntegral 158 interface declaration 29 inheritance 60 invariant 37 and constructor 37 lnvocable 159 lnvocableRegular 159 I/O, iterator and 154 <ios> 109 <iostream> 3, 109 iota\u2026"
+    }
+  ],
+  "cpp-13-templates-concepts": [
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 130,
+      "excerpt": "A string is another example of a regular type. Like int, string is also StrictTotallyOrdered (\u00a712.7). That is, two strings can be compared using <, <=, >, and >= with the appropriate semantics. A concept is not just a syntactic notion, it i\u2026"
+    },
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 122,
+      "excerpt": "7 Concepts and Generic Programming Programming: you have to start with interesting algorithms. \u2013 Alex Stepanov"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 450,
+      "excerpt": "Replacing std::is_constant_evaluated() C++20 introduced a similar feature in the standard library, std::is_constant_evaluated(). However, it turned out that this function could not be used or did not work well for the use-cases above: \u2022 std\u2026"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 295,
+      "excerpt": "Chapter 16 New Algorithms This chapter documents the new algorithms introduced with C++23. These algorithms include a couple of new algorithms as well as new std::ranges versions of existing algorithms. All algorithms described here support\u2026"
+    }
+  ],
+  "cpp-14-optional-variant-errors": [
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 87,
+      "excerpt": "[2] A concrete type is the simplest kind of class. Where applicable, prefer a concrete type over more complicated classes and over plain data structures; \u00a74.2; [CG: C.10]. [3] Use concrete classes to represent simple concepts; \u00a74.2. [4] Pre\u2026"
+    },
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 448,
+      "excerpt": "for arrays, Item 18: Use std::unique_ptr for exclusive-ownership resource management. size of, Item 18: Use std::unique_ptr for exclusive-ownership resource management. std::vector, Item 3: Understand decltype., Item 24: Distinguish univers\u2026"
+    },
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 413,
+      "excerpt": "explicitly typed initializer idiom, Item 6: Use the explicitly typed initializer idiom when auto deduces undesired types.-Item 6: Use the explicitly typed initializer idiom when auto deduces undesired types. F Facebook, Item 42: Consider em\u2026"
+    },
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 187,
+      "excerpt": "Designing good hash functions is an art and sometimes requires knowledge of the data to which it will be applied. Creating a new hash function by combining existing hash functions using exclusive-or (^) is simple and often very effective. W\u2026"
+    }
+  ],
+  "cpp-15-concurrency-jthread": [
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 60,
+      "excerpt": "There are other paths through which information can be passed between functions, such as global variables (\u00a71.5), pointer and reference parameters (\u00a73.6.1), and shared state in a class object (Chapter 4). Global variables are strongly disco\u2026"
+    },
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 343,
+      "excerpt": "This is a simplification. What matters isn\u2019t the future on which get or wait is invoked, it\u2019s the shared state to which the future refers. (Item 38 discusses the relationship between futures and shared states.) Because std::futures support \u2026"
+    },
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 268,
+      "excerpt": "Chapter 6. Lambda Expressions Lambda expressions\u2014lambdas\u2014are a game changer in C++ programming. That\u2019s somewhat surprising, because they bring no new expressive power to the language. Everything a lambda can do is something you can do by ha\u2026"
+    },
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 210,
+      "excerpt": "Introduction Resource Management unique_ptr and shared_ptr; move() and forward() Range Checking: span Specialized Containers array; bitset; pair and tuple Alternatives variant; optional; any Time Function Adaption Lambdas as Adaptors; mem_f\u2026"
+    }
+  ],
+  "cpp-16-perf-soa-simd": [
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 403,
+      "excerpt": "The internal layout of a flat map using vectors as underlying containers looks like shown in Figure 21.2. Over the whole lifetime of flat containers all elements are always sorted (and duplicates are removed). When new elements are inserted\u2026"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 368,
+      "excerpt": "std::layout_right::mapping layout{std::extents{4, 3}}; MemoryAccessor<int> acc{layout.required_span_size()}; // initialize an mdspan with the accessor:"
+    },
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 129,
+      "excerpt": "7.3 Generic Programming The form of generic programming supported by C++ centers around the idea of abstracting from concrete, efficient algorithms to obtain generic algorithms that can be combined with different data representations to pro\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 523,
+      "excerpt": "Figure 41.3: FFS: Standard Versus Parameterized Placement You might observe that this process is inefficient, requiring a lot of extra work for the file system (in particular, a lot of extra I/O to perform the copy). And you\u2019d be right agai\u2026"
+    }
+  ],
+  "cpp-17-variadic-metaprog": [
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 133,
+      "excerpt": "I used a compile-time if (\u00a76.4.3), rather than a plain run-time if to avoid a final, never called, call print() from being generated. The strength of variadic templates (sometimes just called variadics) is that they can accept any arguments\u2026"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 495,
+      "excerpt": "473 characters 23 elements 29 extensions 23 format() 9 locale 11 print() 14 println() 14 range_formatter 38 stacktrace 40 stacktrace<> 119 stacktrace_entry 120 thousands separator 11 thread id 40 user-defined types 13 formatting 9 char 23 c\u2026"
+    },
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 224,
+      "excerpt": "Both p1 and p2 are of type pair<vector<string>::iterator,int>. If you need more than two elements (or less), you can use tuple (from <utility>). A tuple is a heterogeneous sequence of elements; for example: Click here to view code image tup\u2026"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 304,
+      "excerpt": "The program has the following output: coll: [1, 2, 3, 4] sum from left with init: 110 (at end(): true) sum from left (no init): 10 (at end(): true) Instead of passing ranges as a whole, you could also pass iterators and sentinels. For examp\u2026"
+    }
+  ],
+  "cpp-18-coroutines-modules": [
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 329,
+      "excerpt": "18.3 Memory Management of std::generator<> Coroutines long a = 1; long b = 1; co_yield a; co_yield b;"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 334,
+      "excerpt": "// coroutine using passed memory resource to hold its state:"
+    },
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 311,
+      "excerpt": "I\u2019ll also remark that setting t\u2019s priority after it has started running is a bit like closing the proverbial barn door after the equally proverbial horse has bolted. A better design would be to start t in a suspended state (thus making it p\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 277,
+      "excerpt": "stack frame. Figure 3.25 shows the overall structure of the run-time stack, including its partitioning into stack frames, in its most general form. The frame for the currently executing procedure is always at the top of the stack. When proc\u2026"
+    }
+  ],
+  "cpp-19-custom-allocators-pmr": [
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 166,
+      "excerpt": "By now, you may only dimly recall that our discussion of control blocks was motivated by a desire to understand the costs associated with std::shared_ptrs. Now that we understand how to avoid creating too many control blocks, let\u2019s return t\u2026"
+    },
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 283,
+      "excerpt": "Because a bind object stores copies of all the arguments passed to std::bind, the bind object in our example contains a copy of the closure produced by the lambda that is its first argument. The lifetime of the closure is therefore the same\u2026"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 478,
+      "excerpt": "C++20 introduced some clarification about the lifetime of an object. This is important because using an object is formally undefined behavior when it happens outside its lifetime. According to this clarification, the lifetime of an object s\u2026"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 312,
+      "excerpt": "One thread executes the code by switching between main() and the coroutine fibonacci() (see Figure 17.1)."
+    }
+  ],
+  "cpp-20-capstone-lru": [
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 304,
+      "excerpt": "G garbage collection 73 generic programming 93, 210 get<>()"
+    },
+    {
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 171,
+      "excerpt": "This implementation employs one of C++11\u2019s hash table containers (std::unordered_map), though it doesn\u2019t show the WidgetID hashing and equality-comparison functions that would also have to be present. The implementation of fastLoadWidget ig\u2026"
+    },
+    {
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 187,
+      "excerpt": "The standard library provides a default hash function for strings as well as for other built-in and standard-library types. If necessary, you can provide your own (\u00a75.4.6). Possibly, the most common need for a \u201ccustom\u201d hash function comes w\u2026"
+    },
+    {
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 175,
+      "excerpt": "Because both thread t1 and the calling thread might call begin() for collEven concurrently by printing the collection, we have undefined behavior. Of course, concurrent use of function might happen way more indirectly. As a consequence, you\u2026"
+    }
+  ],
+  "js-01-refs-coercion": [
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 224,
+      "excerpt": "Figure 19.3: TLB Control Flow Algorithm (OS Handled) More modern architectures (e.g., MIPS R10k [H93] or Sun\u2019s SPARC v9 [WG00], both RISC or reduced-instruction set computers) have what is known as a software-managed TLB. On a TLB miss, the\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 764,
+      "excerpt": "Figure 8.6 Trap handling. The trap handler returns control to the next instruction in the application program\u2019s control flow."
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 85,
+      "excerpt": "M ECHANISM : L IMITED D IRECT E XECUTION OS @ boot (kernel mode) initialize trap table"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 310,
+      "excerpt": "3.9.3 Data Alignment Many computer systems place restrictions on the allowable addresses for the primitive data types, requiring that the address for some objects must be a multiple of some value K (typically 2, 4, or 8). Such alignment res\u2026"
+    }
+  ],
+  "js-02-closures-scope": [
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 820,
+      "excerpt": "The setjmp function saves the current calling environment in the env buffer, for later use by longjmp, and returns 0. The calling environment includes the program counter, stack pointer, and general-purpose registers. For subtle reasons bey\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 555,
+      "excerpt": "5.7.1 Overall Operation Figure 5.11 shows a very simplified view of a modern microprocessor. Our hypothetical processor design is based loosely on the structure of recent Intel processors. These processors are described in the industry as b\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 175,
+      "excerpt": "References [M65] \u201cOn Dynamic Program Relocation\u201d W.C. McGee IBM Systems Journal Volume 4, Number 3, 1965, pages 184\u2013199 This paper is a nice summary of early work on dynamic relocation, as well as some basics on static relocation. [P90] \u201cRe\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 68,
+      "excerpt": "A SIDE : D ATA S TRUCTURE \u2013 T HE P ROCESS L IST Operating systems are replete with various important data structures that we will discuss in these notes. The process list is the first such structure. It is one of the simpler ones, but certa\u2026"
+    }
+  ],
+  "js-03-prototypes-this": [
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 714,
+      "excerpt": "Figure 7.4 ELF symbol table entry. The type and binding fields are 4 bits each."
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 179,
+      "excerpt": "2.93 \u25c6\u25c6 Following the bit-level floating-point coding rules, implement the function with the following prototype: /* Compute |f|. If f is NaN, then return f. */ float_bits float_absval(float_bits f);"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 600,
+      "excerpt": "Figure 48.4: The NFS Protocol: Examples We briefly highlight the important components of the protocol. First, the LOOKUP protocol message is used to obtain a file handle, which is then subsequently used to access file data. The client passe\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 426,
+      "excerpt": "Figure 36.1: Prototypical System Architecture formance components are further away. The benefits of placing disks and other slow devices on a peripheral bus are manifold; in particular, you can place a large number of devices on it."
+    }
+  ],
+  "js-04-collections-pipelines": [
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 542,
+      "excerpt": "Figure 5.3 Vector abstract data type. A vector is represented by header information plus an array of designated length."
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 661,
+      "excerpt": "For example, instead of defining x to be float x[8], we define it to be float x[12]. Assuming y starts immediately after x in memory, we have the following mapping of array elements to sets: Element"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 554,
+      "excerpt": "L OG - STRUCTURED F ILE S YSTEMS Fortunately, directory structure is basically identical to classic U NIX file systems, in that a directory is just a collection of (name, inode number) mappings. For example, when creating a file on disk, LF\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 213,
+      "excerpt": "The code, if you know a little x86, is actually quite easy to understand. The first instruction moves the value zero (shown as $0x0) into the virtual memory address of the location of the array; this address is computed by taking the conten\u2026"
+    }
+  ],
+  "js-05-iterators-generators": [
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 725,
+      "excerpt": "Since the program doesn\u2019t reference any symbols defined by multvec.o, the linker does not copy this module into the executable. The linker also copies the printf.o module from libc.a, along with a number of other modules from the C run-time\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 712,
+      "excerpt": ".symtab A symbol table with information about functions and global variables that are defined and referenced in the program. Some programmers mistakenly believe that a program must be compiled with the -g option to get symbol table informat\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 524,
+      "excerpt": "T IP : M AKE T HE S YSTEM U SABLE Probably the most basic lesson from FFS is that not only did it introduce the conceptually good idea of disk-aware layout, but it also added a number of features that simply made the system more usable. Lon\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 491,
+      "excerpt": "Finally, because of the way symbolic links are created, they leave the possibility for what is known as a dangling reference: prompt> echo hello > file prompt> ln -s file file2 prompt> cat file2 hello prompt> rm file prompt> cat file2 cat: \u2026"
+    }
+  ],
+  "js-06-event-loop": [
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 412,
+      "excerpt": "Figure 33.1: Simple Code using select() work sockets to which the server is paying attention. Finally, the server calls select() to see which of the connections have data available upon them. By then using FD ISSET() in a loop, the event se\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 416,
+      "excerpt": "Another Problem: State Management Another issue with the event-based approach is that such code is generally more complicated to write than traditional thread-based code. The reason is as follows: when an event handler issues an asynchronou\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 763,
+      "excerpt": "was executing when the event occurred) or the next instruction (the instruction that would have executed after the current instruction had the event not occurred). ."
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 1017,
+      "excerpt": "12.2.1 A Concurrent Event-Driven Server Based on I/O Multiplexing I/O multiplexing can be used as the basis for concurrent event-driven programs, where flows make progress as a result of certain events. The general idea is to model logical \u2026"
+    }
+  ],
+  "js-07-promises-async": [
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 60,
+      "excerpt": "Practice Problem 1.2 (solution page 64) A car manufacturing company has promised their customers that the next release of a new engine will show a 4\u00d7 performance improvement. You have been assigned the task of delivering on that promise. Yo\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 39,
+      "excerpt": "computer system consists of hardware and systems software that work together to run application programs. Specific implementations of systems change over time, but the underlying concepts do not. All computer systems have similar hardware a\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 406,
+      "excerpt": "Summary In this chapter, we have studied the types of bugs that occur in concurrent programs. The first type, non-deadlock bugs, are surprisingly common, but often are easier to fix. They include atomicity violations, in which a sequence of\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 547,
+      "excerpt": "In the early 90\u2019s, a group at Berkeley led by Professor John Ousterhout and graduate student Mendel Rosenblum developed a new file system known as the log-structured file system [RO91]. Their motivation to do so was based on the following o\u2026"
+    }
+  ],
+  "js-08-modules-runtime": [
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 581,
+      "excerpt": "// client code int main(int argc, char *argv[]) { int sd = UDP_Open(20000); struct sockaddr_in addr, addr2; int rc = UDP_FillSockAddr(&addr, \"machine.cs.wisc.edu\", 10000); char message[BUFFER_SIZE]; sprintf(message, \"hello world\"); rc = UDP\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 414,
+      "excerpt": "E VENT- BASED C ONCURRENCY (A DVANCED ) the struct aiocb or AIO control block in common terminology. A simplified version of the structure looks like this (see the manual pages for more information): struct aiocb { int off_t volatile void s\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 307,
+      "excerpt": "then every node requires 32 bytes, with half the bytes wasted for each type of node. On the other hand, if we declare a node as union node_u { struct { union node_u *left; union node_u *right; } internal; double data[2]; };"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 621,
+      "excerpt": "Memory Modules DRAM chips are packaged in memory modules that plug into expansion slots on the main system board (motherboard). Core i7 systems use the 240-pin dual inline memory module (DIMM),which transfers data to and from the memory con\u2026"
+    }
+  ],
+  "js-09-proxy-errors": [
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 989,
+      "excerpt": "The version field describes the HTTP version that the response conforms to. The status-code is a three-digit positive integer that indicates the disposition of the request. The status-message gives the English equivalent of the error code. \u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 1072,
+      "excerpt": "A. In the first part of the lab, you will set up the proxy to accept requests, parse the HTTP, forward the requests to the server, and return the results to the browser. Your proxy should log the URLs of all requests in a log file on disk, \u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 554,
+      "excerpt": "L OG - STRUCTURED F ILE S YSTEMS Fortunately, directory structure is basically identical to classic U NIX file systems, in that a directory is just a collection of (name, inode number) mappings. For example, when creating a file on disk, LF\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 309,
+      "excerpt": "Summary: Why in OS Class? Before wrapping up, one question that you might have is: why are we studying this in OS class? \u201cHistory\u201d is the one-word answer; the OS was the first concurrent program, and many techniques were created for use wit\u2026"
+    }
+  ],
+  "js-10-capstone-signals": [
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 183,
+      "excerpt": "Fine-grained vs. Coarse-grained Segmentation Most of our examples thus far have focused on systems with just a few segments (i.e., code, stack, heap); we can think of this segmentation as coarse-grained, as it chops up the address space int\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 328,
+      "excerpt": "You might also notice here that the POSIX version passes a variable to lock and unlock, as we may be using different locks to protect different variables. Doing so can increase concurrency: instead of one big lock that is used any time any \u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 29,
+      "excerpt": "processes, signals, performance optimization, virtual memory, I/O, and network and concurrent programming. This approach allowed us to teach the ICS course in a way that is practical, concrete, hands-on, and exciting for the students. The r\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 411,
+      "excerpt": "This code simply defines the bit-level (denoted by data type bool) signal eq as a function of inputs a and b. As this example shows, HCL uses C-style syntax, with \u2018=\u2019 associating a signal name with an expression. Unlike C, however, we do no\u2026"
+    }
+  ],
+  "asm-01-syscalls": [
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 767,
+      "excerpt": "creating a new process. Figure 8.10 lists some popular Linux system calls. Each system call has a unique integer number that corresponds to an offset in a jump table in the kernel. (Notice that this jump table is not the same as the excepti\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 85,
+      "excerpt": "Table 6.2: Limited Direction Execution Protocol instruction. Once the hardware is informed, it remembers the location of these handlers until the machine is next rebooted, and thus the hardware knows what to do (i.e., what code to jump to) \u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 216,
+      "excerpt": "3.4 Accessing Information An x86-64 central processing unit (CPU) contains a set of 16 general-purpose registers storing 64-bit values. These registers are used to store integer data as well as pointers. Figure 3.2 diagrams the 16 registers\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 89,
+      "excerpt": "Table 6.3: Limited Direction Execution Protocol (Timer Interrupt) call to the switch code in the context of one process (the one that was interrupted) and returns in the context of another (the soon-to-be-executing one). When the OS then fi\u2026"
+    }
+  ],
+  "asm-02-mov-lea-memory": [
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 279,
+      "excerpt": "In this code, we can see that the call instruction with address 0x400563 in main calls function multstore. This status is shown in Figure 3.26(a), with the indicated values for the stack pointer %rsp and the program counter %rip. The effect\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 280,
+      "excerpt": "(a) Disassembled code for demonstrating procedure calls and returns Disassembly of leaf(long y) y in %rdi"
+    },
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 144,
+      "excerpt": "Intel and Microsoft have effectively become the new IBM, reaping undeserved windfall profits from their closed proprietary systems. IBM is trying desperately to regain its former position by using the PowerPC to challenge Intel's hardware m\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 213,
+      "excerpt": "The code, if you know a little x86, is actually quite easy to understand. The first instruction moves the value zero (shown as $0x0) into the virtual memory address of the location of the array; this address is computed by taking the conten\u2026"
+    }
+  ],
+  "asm-03-alu-flags": [
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 423,
+      "excerpt": "(indicated by the assignment operation \u2018\u2190\u2019). These should be read as if they were evaluated in sequence from top to bottom. When we later map the computations to hardware, we will find that we do not need to perform these evaluations in str\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 445,
+      "excerpt": "Execute Stage The execute stage includes the arithmetic/logic unit (ALU). This unit performs the operation add, subtract, and, or exclusive-or on inputs aluA and aluB based on the setting of the alufun signal. These data and control signals\u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 389,
+      "excerpt": "i 1g rbe Ll \"e of getchar in Lhe read_ char function_ Fir~t getc]1ar r turn~ an irl value in. ie;1d nr ~1 c l7 ., - v:1[11rw\u00b7 th:11 \\Vhv lhe V'L L b1e ch in r \u00b7ead cl1ar i declared to h.av~ ta p int and \"vhT the return type o \u00b7 read_char is\u2026"
+    },
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 47,
+      "excerpt": "'And' and 'AND' or 'Or' or 'OR' From decvax!harpo!npoiv!alice!research!dmr Date: Fri Oct 22 01:04:10 1982 Subject: Operator precedence Newsgroups: net.lang.c The priorities of && || vs. == etc. came about in the following way. Early C had n\u2026"
+    }
+  ],
+  "asm-04-jumps-loops": [
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 254,
+      "excerpt": "This code contains two code sequences\u2014one evaluating then-expr and one evaluating else-expr. A combination of conditional and unconditional jumps is used to ensure that just one of the sequences is evaluated. For the code based on a conditi\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 241,
+      "excerpt": "Consider the sete, or \u201cset when equal,\u201d instruction. When a = b, we will have t = 0, and hence the zero flag indicates equality. Similarly, consider testing for signed comparison with the setl, or \u201cset when less,\u201d instruction. When no overf\u2026"
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 60,
+      "excerpt": "Boolean context Several operators yield a value 0 or 1, depending on whether some condition is verified; see table 4.1. They can be grouped in two categories: comparisons and logical evaluation."
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 330,
+      "excerpt": "pression of conditionals. So it can be used directly in a switch statement, as in our example, and it can be tested for ==, <, and so on, but the return value of setjmp may not be used in an assignment. This guarantees that the setjmp value\u2026"
+    }
+  ],
+  "asm-05-stack-sysv-abi": [
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 227,
+      "excerpt": "end of the array. This end is called the top of the stack. With x86-64, the program stack is stored in some region of memory. As illustrated in Figure 3.9, the stack grows downward such that the top element of the stack has the lowest addre\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 226,
+      "excerpt": "3.4.4 Pushing and Popping Stack Data The final two data movement operations are used to push data onto and pop data from the program stack, as documented in Figure 3.8. As we will see, the stack plays a vital role in the handling of procedu\u2026"
+    },
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 126,
+      "excerpt": "The Stack Segment The stack segment contains a single data structure, the stack. A classic computer science object, the stack is a dynamic area of memory that implements a last-in-first-out queue, somewhat similar to a stack of plates in a \u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 527,
+      "excerpt": "An alternative is to have lhe push and pop functions return a bool value to indicate whether or not they succeeded. push currently has a void return type, so it would be easy to modify it to return true if Uie push operation succeeds a11d f\u2026"
+    }
+  ],
+  "asm-06-syscalls-io": [
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 767,
+      "excerpt": "creating a new process. Figure 8.10 lists some popular Linux system calls. Each system call has a unique integer number that corresponds to an offset in a jump table in the kernel. (Notice that this jump table is not the same as the excepti\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 1016,
+      "excerpt": "while (1) { ready_set = read_set; Select(listenfd+1, &ready_set, NULL, NULL, NULL); if (FD_ISSET(STDIN_FILENO, &ready_set)) command(); /* Read command line from stdin */ if (FD_ISSET(listenfd, &ready_set)) { clientlen = sizeof(struct sockad\u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 353,
+      "excerpt": "Creating Longer Macros The con1ma operator can be useful for creating more sophisticated macros by allowing us to make the replacement list a series of expressions. For example, the following macro will read a_ string and then print it: #de\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 480,
+      "excerpt": "Reading and Writing Files Once we have some files, of course we might like to read or write them. Let\u2019s start by reading an existing file. If we were typing at a command line, we might just use the program cat to dump the contents of the fi\u2026"
+    }
+  ],
+  "asm-07-memory-strings": [
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 592,
+      "excerpt": "5.12.2 Store Performance In all of our examples thus far, we analyzed only functions that reference memory mostly with load operations, reading from a memory location into a register. Its counterpart, the store operation, writes a register \u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 681,
+      "excerpt": "Figure 6.45 summarizes the results of our inner-loop analysis. Notice that the six versions pair up into three equivalence classes, which we denote by the pair of matrices that are accessed in the inner loop. For example, versions ij k and \u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 222,
+      "excerpt": "PAGING : FASTER T RANSLATIONS (TLB S ) For the sake of simplicity, we will pretend that the only memory accesses the loop generates are to the array (ignoring the variables i and sum, as well as the instructions themselves). When the first \u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 446,
+      "excerpt": "calloc allocates space for an array with nmemb elements, each of which is size bytes long: it returns a null pointer if the requested space isn ' t available. After allocating the metnory. calloc initializes it by setting aU bits to 0. For \u2026"
+    }
+  ],
+  "asm-08-bithacks-hex": [
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 175,
+      "excerpt": "Hex: The four hexadecimal digits describing the encoded form. M: The value of the significand. This should be a number of the form x or xy , where x is an integer and y is an integral power of 2. Examples include 0, 67 1 64 , and 256 . E: T\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 185,
+      "excerpt": "In general, working through examples for very small word sizes is a very good way to understand computer arithmetic. The unsigned values correspond to those in Figure 2.2. For the two\u2019scomplement values, hex digits 0 through 7 have a most s\u2026"
+    },
+    {
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 251,
+      "excerpt": "Questions \u2022 With a linear page table, you need a single register to locate the page table, assuming that hardware does the lookup upon a TLB miss. How many registers do you need to locate a two-level page table? A three-level table? \u2022 Use t\u2026"
+    },
+    {
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 144,
+      "excerpt": "If, on the other hand, you are interested in a bit pattern, use the hexadecimal format over octal. It better corresponds to modern architectures that have 8-bit character types. TAKEAWAY 8.16 Use the \u201d%x\u201d format to print bit patterns."
+    }
+  ],
+  "asm-09-simd-sse": [
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 331,
+      "excerpt": "To understand the x86-64 floating-point architecture, it is helpful to have a brief historical perspective. Since the introduction of the Pentium/MMX in 1997, both Intel and AMD have incorporated successive generations of media instructions\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 583,
+      "excerpt": "As described in Section 3.1, Intel introduced the SSE instructions in 1999, where SSE is the acronym for \u201cstreaming SIMD extensions\u201d and, in turn, SIMD (pronounced \u201csim-dee\u201d) is the acronym for \u201csingle instruction, multiple data.\u201d The SSE c\u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 782,
+      "excerpt": "void exit(int status); Calls all functions registered with atexit, nushes all output buffers, closes all open streams, ren1oves any files created by tmpf ile. and terminates Lhe program. The value of status indicates whether lhe progran1 te\u2026"
+    },
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 625,
+      "excerpt": "Errors For the n1ost pat1, the C99 version of <math. h> deals with errors in the same way as Lhe C89 version. However, there are n few twists that we'll need to discuss. First, C99 provides several macros that give impletnentations a choice\u2026"
+    }
+  ],
+  "asm-10-capstone-itoa": [
+    {
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 510,
+      "excerpt": "ular person. Tean, members can lhen work largely independentl y of one another. \u2022 Reusability. Any module that provides services is potenLially reusable in other programs. Our stack module, for example. is reusable. Since it's often hard to\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 711,
+      "excerpt": "Figure 7.3 shows the format of a typical ELF relocatable object file. The ELF header begins with a 16-byte sequence that describes the word size and byte ordering of the system that generated the file. The rest of the ELF header contains in\u2026"
+    },
+    {
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 732,
+      "excerpt": "7.8 Executable Object Files We have seen how the linker merges multiple object files into a single executable object file. Our example C program, which began life as a collection of ASCII text files, has been transformed into a single binar\u2026"
+    },
+    {
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 121,
+      "excerpt": "#define FS_MAGIC 0x011954 That strange-looking number isn't wholly random. It's Kirk McKusick's birthday. Kirk, the implementor of the Berkeley fast file system, wrote this code in the late 1970's, but magic numbers are so useful that this \u2026"
+    }
+  ]
+}

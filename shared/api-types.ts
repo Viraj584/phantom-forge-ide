@@ -215,8 +215,10 @@ export interface CustomDrill {
   provider: "ollama" | "openai" | "fallback"
 }
 export interface BookEntry {
+  title?: string
   filename: string
   folder: string
+  pages?: number
   chunks: number
   chars: number
 }
@@ -224,7 +226,27 @@ export interface LibraryStatus {
   library_dir: string
   book_count: number
   total_chunks: number
+  total_pages?: number
   books: BookEntry[]
+}
+export interface BookSearchHit {
+  title: string
+  folder: string
+  page: number
+  snippet: string
+}
+export interface BookPageData {
+  title: string
+  folder: string
+  page: number
+  total_pages: number
+  content: string
+}
+export interface BookRef {
+  book: string
+  folder: string
+  page: number
+  excerpt: string
 }
 export interface Lesson {
   id: string
@@ -427,6 +449,9 @@ export interface Api {
   "POST /api/ai/custom-drill": Endpoint<{ language: Language }, CustomDrill>
   "GET /api/library": Endpoint<void, LibraryStatus>
   "POST /api/library/reindex": Endpoint<Record<string, never>, LibraryStatus>
+  "GET /api/library/search": Endpoint<{ q: string; folder?: string; limit?: number }, { query: string; hits: BookSearchHit[] }>
+  "GET /api/library/page": Endpoint<{ book: string; page: number }, BookPageData>
+  "GET /api/library/refs": Endpoint<{ lesson_id: string }, { lesson_id: string; refs: BookRef[] }>
   "GET /api/ai/status": Endpoint<void, AiStatus>
   "POST /api/ai/config": Endpoint<AiConfigRequest, AiStatus>
   "POST /api/sensei": Endpoint<SenseiRequest, SenseiResult>

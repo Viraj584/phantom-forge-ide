@@ -63,6 +63,7 @@ import { TracewisePanel } from "./Tracewise";
 import { CommandPalette } from "./CommandPalette";
 import { SyntaxSheet } from "./SyntaxSheet";
 import { DailyQueue } from "./DailyQueue";
+import { BookSearchModal, BookRefsStrip } from "./BookSearch";
 import "@fontsource/barlow-condensed/latin-800-italic.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "./style.css";
@@ -114,6 +115,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
     [popQuizOpen, setPopQuizOpen] = useState(false),
     [paletteOpen, setPaletteOpen] = useState(false),
     [syntaxOpen, setSyntaxOpen] = useState(false),
+    [booksModal, setBooksModal] = useState<{ open: boolean; book?: string; page?: number }>({ open: false }),
     [dailyRecall, setDailyRecall] = useState(false),
     [strictMode, setStrictMode] = useState(true),
     [predictMode, setPredictMode] = useState(false),
@@ -351,6 +353,11 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
         setSyntaxOpen((v) => !v);
         return;
       }
+      if (e.altKey && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        setBooksModal((v) => ({ open: !v.open }));
+        return;
+      }
       if (e.altKey && e.key.toLowerCase() === "r") {
         e.preventDefault();
         navigate("Learn");
@@ -510,6 +517,10 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
       {lessonItem && (
         <>
           <BuiltinsTable builtins={lessonItem.builtins} />
+          <BookRefsStrip
+            lessonId={lessonItem.id}
+            onOpenPage={(book, page) => setBooksModal({ open: true, book, page })}
+          />
           <SyntaxDrillSection
             lessonId={lessonItem.id}
             language={lessonItem.language}
@@ -771,6 +782,13 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
               title="Syntax Cheat-Sheet & 4-Language Rosetta Bridge (Alt+S)"
             >
               <BookMarked /> Syntax
+            </button>
+            <button
+              className="ghost"
+              onClick={() => setBooksModal({ open: true })}
+              title="Search & Read Your 13 Uploaded Books (Alt+B)"
+            >
+              <BookOpen /> Books
             </button>
             {learn && !recallView && (
               <button
@@ -1147,6 +1165,18 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
         />
       )}
 
+      {booksModal.open && (
+        <BookSearchModal
+          initialBook={booksModal.book}
+          initialPage={booksModal.page}
+          defaultFolder={
+            ["python", "rust", "c", "cpp"].includes(language) ? language : "all"
+          }
+          close={() => setBooksModal({ open: false })}
+          onAskAi={(quote) => askAboutHighlight(quote)}
+        />
+      )}
+
       <CommandPalette
         open={paletteOpen}
         close={() => setPaletteOpen(false)}
@@ -1162,6 +1192,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
         onAction={(act) => {
           if (act === "pop-quiz") setPopQuizOpen(true);
           else if (act === "syntax") setSyntaxOpen(true);
+          else if (act === "books") setBooksModal({ open: true });
           else if (act === "daily-recall") { navigate("Learn"); setLab(false); setDailyRecall(true); }
           else if (act === "strict") setStrictMode((v) => !v);
           else if (act === "predict") setPredictMode((v) => !v);

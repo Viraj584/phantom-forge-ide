@@ -60,6 +60,7 @@ struct App {
     root: fs::File,
     workspace_dir: PathBuf,
     state_dir: PathBuf,
+    content_dir: PathBuf,
     writes: Mutex<()>,
     db: Mutex<Connection>,
     catalog: V,
@@ -244,7 +245,11 @@ async fn dispatch(a: &App, op: &str, q: V, req: Request) -> R<Response> {
         "POST sensei" => learning::sensei(a, &v).await?,
         "POST ai/custom-drill" => learning::custom_drill(a, &v).await?,
         "GET ai/status" | "POST ai/config" => learning::ai_route(a, op, &v).await?,
-        "GET library" | "POST library/reindex" => learning::library_route(a, op, &v).await?,
+        "GET library"
+        | "POST library/reindex"
+        | "GET library/search"
+        | "GET library/page"
+        | "GET library/refs" => learning::library_route(a, op, &v).await?,
         "GET tracewise/status"
         | "POST tracewise/config"
         | "GET tracewise/export"
@@ -323,6 +328,7 @@ async fn main() {
         root: fs::File::open(&root).unwrap(),
         workspace_dir: root,
         state_dir: state,
+        content_dir: content,
         writes: Mutex::new(()),
         db: Mutex::new(db),
         catalog,

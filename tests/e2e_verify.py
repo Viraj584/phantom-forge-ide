@@ -562,6 +562,12 @@ def test_v5_learning_accelerator():
     else:
         fail(f"v5:library-status: unexpected {lib!r}")
 
+    status, refs, _, _ = request("GET", "/api/library/refs?lesson_id=py-05-data-model")
+    if expect_status("v5:library-refs", status, {200}) and len(refs.get("refs", [])) >= 3:
+        ok(f"v5:library-refs: {len(refs['refs'])} mapped book pages for py-05-data-model (top: {refs['refs'][0]['book']} p.{refs['refs'][0]['page']})")
+    else:
+        fail(f"v5:library-refs: unexpected {refs!r}")
+
 
 TESTS = [
     test_health,

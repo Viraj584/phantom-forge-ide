@@ -8,7 +8,7 @@ export interface PaletteProps {
   lessons: Lesson[];
   languages: LanguageInfo[];
   onPickLesson: (lesson: Lesson) => void;
-  onAction: (action: "pop-quiz" | "ai" | "tracewise" | "focus" | "syntax" | "daily-recall" | "strict" | "predict" | "sprint-2d" | "sprint-3d" | "sprint-5d" | "mode-code" | "mode-practice" | "mode-projects") => void;
+  onAction: (action: "pop-quiz" | "ai" | "tracewise" | "focus" | "syntax" | "books" | "daily-recall" | "strict" | "predict" | "sprint-2d" | "sprint-3d" | "sprint-5d" | "mode-code" | "mode-practice" | "mode-projects") => void;
 }
 
 export function CommandPalette({
@@ -39,6 +39,7 @@ export function CommandPalette({
   const items = useMemo(() => {
     const query = q.trim().toLowerCase();
     const actions: { id: string; group: string; label: string; meta: string; icon: "zap" | "flame" | "ai" | "tw" | "focus" | "book"; run: () => void }[] = [
+      { id: "act-books", group: "Quick Actions", label: "Search Your 13 Uploaded Books — 8,179 Pages (Alt+B)", meta: "Books FTS5", icon: "book", run: () => onAction("books") },
       { id: "act-recall", group: "Quick Actions", label: "Open FSRS Daily Recall Katas & Port-This (Alt+R)", meta: "FSRS", icon: "zap", run: () => onAction("daily-recall") },
       { id: "act-syntax", group: "Quick Actions", label: "Open Syntax Cheat-Sheet & 4-Lang Rosetta (Alt+S)", meta: "Rosetta", icon: "book", run: () => onAction("syntax") },
       { id: "act-strict", group: "Quick Actions", label: "Toggle Strict Coach Mode (ASan / UBSan / Clippy / AST Lint)", meta: "Coach", icon: "flame", run: () => onAction("strict") },

@@ -1656,8 +1656,16 @@ main.obsidian .inline-run-out {
     display: none;
   }
   .toolbar {
-    gap: 4px;
-    padding: 0 10px;
+    gap: 2px;
+    padding: 0 8px;
+  }
+  .toolbar .ghost,
+  .toolbar .ghost-select {
+    padding: 4px 5px;
+    font-size: 11.5px;
+  }
+  .toolbar .sep-v {
+    margin: 0 1px;
   }
   .code-actions {
     gap: 4px;
@@ -1667,4 +1675,105 @@ main.obsidian .inline-run-out {
     padding: 2px 4px;
     font-size: 11px;
   }
+}
+
+/* ─── 13-Book FTS5 Library & Chapter Deep Reading Strip (Unboxed) ─────── */
+.book-refs-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--hairline);
+}
+.book-ref-row {
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  padding: 10px 4px;
+  cursor: pointer;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: background 120ms ease;
+}
+.book-ref-row:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+.book-ref-title {
+  font-size: 13px;
+}
+.book-ref-excerpt {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.book-modal {
+  height: min(86vh, 820px);
+  display: flex;
+  flex-direction: column;
+}
+.book-split {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  min-height: 0;
+}
+.book-results {
+  border-right: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+}
+.book-hit {
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  padding: 10px 12px;
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.book-hit:hover,
+.book-hit.active {
+  background: rgba(230, 0, 18, 0.09);
+}
+.book-snippet {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.book-mark {
+  background: rgba(255, 200, 61, 0.22);
+  color: var(--gold);
+  padding: 0 2px;
+}
+.book-reader {
+  min-height: 0;
+}
+.book-page-text {
+  margin: 0;
+  padding: 18px 22px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.62;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ink);
+  flex: 1;
+}
+.book-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 32px;
+  gap: 12px;
+  color: var(--muted);
+  max-width: 480px;
+  margin: 0 auto;
 }
