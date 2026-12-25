@@ -86,5 +86,16 @@ CREATE TABLE IF NOT EXISTS study_log (
     minutes INTEGER NOT NULL CHECK (minutes >= 0)
 ) STRICT, WITHOUT ROWID;
 
-PRAGMA user_version = 2;
+CREATE TABLE IF NOT EXISTS weak_spots (
+    question_id TEXT PRIMARY KEY,
+    lesson_id TEXT NOT NULL,
+    language TEXT NOT NULL,
+    topic TEXT NOT NULL,
+    misses INTEGER NOT NULL CHECK (misses >= 0),
+    streak INTEGER NOT NULL CHECK (streak >= 0),
+    updated_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX IF NOT EXISTS weak_spots_lang ON weak_spots(language, streak, misses DESC);
+
+PRAGMA user_version = 3;
 COMMIT;

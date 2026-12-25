@@ -99,7 +99,7 @@ fn sanitize_quiz(arr: &[V]) -> Vec<V> {
 
 fn public(key: &str, v: &V) -> V {
     let keys = match key {
-        "curriculum" => "id title language body_md starter order module day sprint_minutes summary builtins",
+        "curriculum" => "id title language body_md starter order module phase phase_title day sprint_minutes summary builtins syntax_drill",
         "projects" => "id title language description_md milestones",
         _ => "id title prompt_md languages starter examples difficulty time_limit_minutes",
     };
@@ -146,10 +146,35 @@ pub fn open(state: &Path, c: &V) -> R<Connection> {
                  day_key TEXT PRIMARY KEY,
                  minutes INTEGER NOT NULL CHECK (minutes >= 0)
              ) STRICT, WITHOUT ROWID;
-             PRAGMA user_version = 2;
+             CREATE TABLE IF NOT EXISTS weak_spots (
+                 question_id TEXT PRIMARY KEY,
+                 lesson_id TEXT NOT NULL,
+                 language TEXT NOT NULL,
+                 topic TEXT NOT NULL,
+                 misses INTEGER NOT NULL CHECK (misses >= 0),
+                 streak INTEGER NOT NULL CHECK (streak >= 0),
+                 updated_at INTEGER NOT NULL
+             ) STRICT;
+             CREATE INDEX IF NOT EXISTS weak_spots_lang ON weak_spots(language, streak, misses DESC);
+             PRAGMA user_version = 3;
              COMMIT;",
         )?,
-        2 => (),
+        2 => db.execute_batch(
+            "BEGIN IMMEDIATE;
+             CREATE TABLE IF NOT EXISTS weak_spots (
+                 question_id TEXT PRIMARY KEY,
+                 lesson_id TEXT NOT NULL,
+                 language TEXT NOT NULL,
+                 topic TEXT NOT NULL,
+                 misses INTEGER NOT NULL CHECK (misses >= 0),
+                 streak INTEGER NOT NULL CHECK (streak >= 0),
+                 updated_at INTEGER NOT NULL
+             ) STRICT;
+             CREATE INDEX IF NOT EXISTS weak_spots_lang ON weak_spots(language, streak, misses DESC);
+             PRAGMA user_version = 3;
+             COMMIT;",
+        )?,
+        3 => (),
         _ => return Err(E(500, "Unsupported schema")),
     }
     let tx = db.transaction_with_behavior(Immediate)?;
@@ -254,6 +279,10 @@ fn progress(db: &Connection) -> R {
     let completed=rows(db,"SELECT json_object('kind',kind,'id',id,'completed_at',completed_at) FROM targets WHERE completed_at IS NOT NULL ORDER BY kind,id")?;
     let reviews=rows(db,"SELECT json_object('practice_id',practice_id,'streak',streak,'interval_days',interval_days,'due_at',due_at) FROM reviews ORDER BY due_at,practice_id")?;
     let projects=rows(db,"SELECT json_object('project_id',project_id,'path',path,'instance_id',instance_id,'verified_milestones',(SELECT json_group_array(milestone_id) FROM milestone_passes m WHERE m.instance_id=p.instance_id)) FROM project_instances p ORDER BY instance_id")?;
+    let weak_spots = rows(
+        db,
+        "SELECT json_object('question_id',question_id,'lesson_id',lesson_id,'language',language,'topic',topic,'misses',misses,'streak',streak) FROM weak_spots WHERE streak < 3 ORDER BY misses DESC, updated_at DESC LIMIT 50",
+    )?;
     let mins: i64 = db
         .query_row(
             "SELECT minutes FROM study_log WHERE day_key=?",
@@ -271,6 +300,7 @@ fn progress(db: &Connection) -> R {
         "projects": projects,
         "deadlines": deadlines(db)?,
         "quiz_scores": quiz_scores(db)?,
+        "weak_spots": weak_spots,
         "study_minutes_today": mins,
         "active_sprint": active_sprint
     }))
@@ -502,11 +532,16 @@ fn pop_quiz(a: &App, q: &V) -> R {
         .and_then(|v| v.as_str().and_then(|s| s.parse::<usize>().ok()).or_else(|| v.as_u64().map(|n| n as usize)))
         .unwrap_or(5)
         .clamp(1, 15);
-    let completed_lessons: std::collections::HashSet<String> = {
+    let (completed_lessons, weak_qids): (
+        std::collections::HashSet<String>,
+        std::collections::HashSet<String>,
+    ) = {
         let db = a.db.lock().unwrap();
-        let mut stmt = db.prepare("SELECT id FROM targets WHERE kind='lesson' AND completed_at IS NOT NULL")?;
-        let iter = stmt.query_map([], |r| r.get::<_, String>(0))?;
-        iter.filter_map(Result::ok).collect()
+        let mut s1 = db.prepare("SELECT id FROM targets WHERE kind='lesson' AND completed_at IS NOT NULL")?;
+        let cset = s1.query_map([], |r| r.get::<_, String>(0))?.filter_map(Result::ok).collect();
+        let mut s2 = db.prepare("SELECT question_id FROM weak_spots WHERE language=? AND streak < 3")?;
+        let wset = s2.query_map([lang], |r| r.get::<_, String>(0))?.filter_map(Result::ok).collect();
+        (cset, wset)
     };
     let mut pool: Vec<(u8, u64, V)> = vec![];
     let seed = Utc::now().timestamp_nanos_opt().unwrap_or(42) as u64;
@@ -517,9 +552,11 @@ fn pop_quiz(a: &App, q: &V) -> R {
         let lid = lesson["id"].as_str().unwrap_or("");
         let ltitle = lesson["title"].as_str().unwrap_or("");
         let module = lesson["module"].as_u64().unwrap_or(1);
-        let priority = if completed_lessons.contains(lid) { 1u8 } else { 0u8 };
+        let base_prio = if completed_lessons.contains(lid) { 2u8 } else { 1u8 };
         if let Some(arr) = lesson["quiz"].as_array() {
             for (idx, qitem) in arr.iter().enumerate() {
+                let qid = qitem["id"].as_str().unwrap_or("");
+                let priority = if weak_qids.contains(qid) { 0u8 } else { base_prio };
                 let mut sanitized = sanitize_quiz(std::slice::from_ref(qitem)).pop().unwrap();
                 sanitized["lesson_id"] = json!(lid);
                 sanitized["lesson_title"] = json!(ltitle);
@@ -545,31 +582,34 @@ async fn grade_quiz(a: &App, v: &V) -> R {
         return Err(BAD);
     }
     // Index every quiz question for this language (or specific lesson)
-    let mut lookup = std::collections::HashMap::<String, (String, &V)>::new();
+    let mut lookup = std::collections::HashMap::<String, (String, String, &V)>::new();
     for lesson in a.catalog["curriculum"].as_array().unwrap() {
         if lesson["language"].as_str() != Some(lang) {
             continue;
         }
         let lid = lesson["id"].as_str().unwrap_or("").to_owned();
+        let ltitle = lesson["title"].as_str().unwrap_or("").to_owned();
         if let Some(arr) = lesson["quiz"].as_array() {
             for q in arr {
                 if let Some(qid) = q["id"].as_str() {
-                    lookup.insert(qid.to_owned(), (lid.clone(), q));
+                    lookup.insert(qid.to_owned(), (lid.clone(), ltitle.clone(), q));
                 }
             }
         }
     }
     let mut score = 0usize;
     let mut results = vec![];
+    let mut ws_updates: Vec<(String, String, String, bool)> = vec![];
     for ans in answers {
         let qid = field(ans, "question_id")?;
         let selected = ans["selected"].as_u64().ok_or(BAD)? as usize;
-        let (_, q) = lookup.get(qid).ok_or(MISSING)?;
+        let (lid, ltitle, q) = lookup.get(qid).ok_or(MISSING)?;
         let expected = q["answer"].as_u64().ok_or(BAD)? as usize;
         let correct = selected == expected;
         if correct {
             score += 1;
         }
+        ws_updates.push((qid.to_owned(), lid.clone(), ltitle.clone(), correct));
         results.push(json!({
             "question_id": qid,
             "correct": correct,
@@ -589,6 +629,20 @@ async fn grade_quiz(a: &App, v: &V) -> R {
             "INSERT INTO quiz_attempts VALUES(?,?,?,?,?,?)",
             params![id(), target_lesson, lang, score, total, now],
         )?;
+        for (qid, lid, topic, correct) in &ws_updates {
+            if *correct {
+                tx.execute(
+                    "UPDATE weak_spots SET streak = streak + 1, updated_at = ? WHERE question_id = ?",
+                    params![now, qid],
+                )?;
+            } else {
+                tx.execute(
+                    "INSERT INTO weak_spots(question_id,lesson_id,language,topic,misses,streak,updated_at) VALUES(?,?,?,?,1,0,?)
+                     ON CONFLICT(question_id) DO UPDATE SET misses = misses + 1, streak = 0, updated_at = excluded.updated_at",
+                    params![qid, lid, lang, topic, now],
+                )?;
+            }
+        }
         log_study(&tx, 5)?;
         if passed {
             if let Some(lid) = lesson_id {
@@ -619,7 +673,7 @@ async fn grade_quiz(a: &App, v: &V) -> R {
 async fn start_sprint(a: &App, v: &V) -> R {
     let lang = field(v, "language")?;
     let days = v["days"].as_u64().ok_or(BAD)?;
-    if days != 2 && days != 3 {
+    if !matches!(days, 2 | 3 | 5) {
         return Err(BAD);
     }
     let sync_desktop = v["sync_desktop"].as_bool().unwrap_or(true);
@@ -648,23 +702,37 @@ async fn start_sprint(a: &App, v: &V) -> R {
 
     let now = Utc::now().timestamp_millis();
     let hr = 3600_000i64;
+    let pick = |idx: usize| {
+        lang_lessons
+            .get(idx.min(lang_lessons.len().saturating_sub(1)))
+            .map(|id| ("lesson", id.clone()))
+    };
     let plan: Vec<(i64, String, Option<(&str, String)>)> = if days == 2 {
         vec![
-            (6, format!("[48h BLITZ] {label} · Day 1 AM: M1–M2 + Quizzes"), lang_lessons.get(1).map(|id| ("lesson", id.clone()))),
-            (14, format!("[48h BLITZ] {label} · Day 1 PM: M3–M5 + Drills"), lang_lessons.get(4).map(|id| ("lesson", id.clone()))),
-            (24, format!("[48h BLITZ] {label} · Day 1 HARD CUTOFF (50%)"), lang_lessons.get(4).map(|id| ("lesson", id.clone()))),
-            (34, format!("[48h BLITZ] {label} · Day 2 AM: M6–M8 + Quizzes"), lang_lessons.get(7).map(|id| ("lesson", id.clone()))),
-            (44, format!("[48h BLITZ] {label} · Day 2 PM: M9–M10 Capstone"), lang_lessons.get(9).map(|id| ("lesson", id.clone()))),
+            (6, format!("[48h BLITZ] {label} · Phase 0: Complete Syntax Bootcamp"), pick(3)),
+            (14, format!("[48h BLITZ] {label} · Phase 1: Data Model & Memory"), pick(7)),
+            (24, format!("[48h BLITZ] {label} · Day 1 HARD CUTOFF (50%)"), pick(9)),
+            (34, format!("[48h BLITZ] {label} · Phase 2: Collections & Stdlib"), pick(13)),
+            (44, format!("[48h BLITZ] {label} · Phase 3: Concurrency & Drills"), pick(16)),
             (48, format!("[48h BLITZ] {label} · FINAL BOSS EXAM"), boss_id.map(|id| ("boss_exam", id))),
+        ]
+    } else if days == 3 {
+        vec![
+            (10, format!("[72h MASTERY] {label} · Phase 0: Syntax Bootcamp"), pick(3)),
+            (22, format!("[72h MASTERY] {label} · Day 1 Cutoff: Phase 1 Core"), pick(7)),
+            (38, format!("[72h MASTERY] {label} · Phase 2: Stdlib & Abstractions"), pick(12)),
+            (48, format!("[72h MASTERY] {label} · Day 2 Cutoff: Phase 3 Async/Perf"), pick(15)),
+            (64, format!("[72h MASTERY] {label} · Phase 4: Expert Internals"), pick(19)),
+            (72, format!("[72h MASTERY] {label} · FINAL BOSS EXAM"), boss_id.map(|id| ("boss_exam", id))),
         ]
     } else {
         vec![
-            (8, format!("[72h MASTERY] {label} · Day 1 AM: M1–M2 + Quizzes"), lang_lessons.get(1).map(|id| ("lesson", id.clone()))),
-            (20, format!("[72h MASTERY] {label} · Day 1 Cutoff: M3–M4 + Drills"), lang_lessons.get(3).map(|id| ("lesson", id.clone()))),
-            (36, format!("[72h MASTERY] {label} · Day 2 AM: M5–M6 + Quizzes"), lang_lessons.get(5).map(|id| ("lesson", id.clone()))),
-            (48, format!("[72h MASTERY] {label} · Day 2 Cutoff: M7 + Drills"), lang_lessons.get(6).map(|id| ("lesson", id.clone()))),
-            (62, format!("[72h MASTERY] {label} · Day 3 AM: M8–M10 Capstone"), lang_lessons.get(9).map(|id| ("lesson", id.clone()))),
-            (72, format!("[72h MASTERY] {label} · FINAL BOSS EXAM"), boss_id.map(|id| ("boss_exam", id))),
+            (16, format!("[5d COMPLETE] {label} · Day 1: Phase 0 Syntax Bootcamp"), pick(3)),
+            (40, format!("[5d COMPLETE] {label} · Day 2: Phase 1 Memory & Data Model"), pick(8)),
+            (68, format!("[5d COMPLETE] {label} · Day 3: Phase 2 Stdlib & Idioms"), pick(13)),
+            (92, format!("[5d COMPLETE] {label} · Day 4: Phase 3 Concurrency & Perf"), pick(16)),
+            (112, format!("[5d COMPLETE] {label} · Day 5: Phase 4 Expert & Capstone"), pick(19)),
+            (120, format!("[5d COMPLETE] {label} · FINAL BOSS EXAM"), boss_id.map(|id| ("boss_exam", id))),
         ]
     };
 
@@ -678,12 +746,12 @@ async fn start_sprint(a: &App, v: &V) -> R {
     let (created, all_deadlines) = {
         let mut db = a.db.lock().unwrap();
         let tx = db.transaction_with_behavior(Immediate)?;
-        // Remove previous uncompleted sprint deadlines for this same language so sprints stay crisp
         let like_blitz = format!("[48h BLITZ] {label}%");
         let like_mastery = format!("[72h MASTERY] {label}%");
+        let like_complete = format!("[5d COMPLETE] {label}%");
         tx.execute(
-            "DELETE FROM deadlines WHERE title LIKE ? OR title LIKE ?",
-            params![like_blitz, like_mastery],
+            "DELETE FROM deadlines WHERE title LIKE ? OR title LIKE ? OR title LIKE ?",
+            params![like_blitz, like_mastery, like_complete],
         )?;
         for (hours, title, target) in &plan {
             let (tk, ti) = match target {
@@ -743,6 +811,29 @@ pub async fn handle(a: &App, op: &str, v: &V, status: &mut u16) -> R {
             };
             bridge::maybe_auto_sync(a).await;
             Ok(json!({"completed_at": stamp(ts)}))
+        }
+        "POST progress/import-python-notes" => {
+            // Marks Python chapters up to Module 2B (Phases 0 & 1 foundations already completed in conversation_export.md)
+            let py_done: Vec<String> = a.catalog["curriculum"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|l| l["language"].as_str() == Some("python"))
+                .filter(|l| l["module"].as_u64().unwrap_or(99) <= 8)
+                .filter_map(|l| l["id"].as_str().map(str::to_owned))
+                .collect();
+            let imported = {
+                let mut db = a.db.lock().unwrap();
+                let tx = db.transaction_with_behavior(Immediate)?;
+                for lid in &py_done {
+                    let _ = complete(&tx, "lesson", lid, now);
+                }
+                log_study(&tx, 30)?;
+                tx.commit()?;
+                py_done.len()
+            };
+            bridge::maybe_auto_sync(a).await;
+            Ok(json!({ "imported": imported }))
         }
         "POST practice/grade" | "POST boss-exams/grade" => {
             grade(a, v, op == "POST practice/grade").await

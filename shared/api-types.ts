@@ -150,6 +150,19 @@ export interface QuizGradeResult {
     explanation: string
   }[]
 }
+export interface SyntaxDrill {
+  prompt: string
+  broken_code: string
+  expected_stdout: string
+}
+export interface WeakSpot {
+  question_id: string
+  lesson_id: string
+  language: Language
+  topic: string
+  misses: number
+  streak: number
+}
 export interface Lesson {
   id: string
   title: string
@@ -158,10 +171,13 @@ export interface Lesson {
   starter: string
   order: number
   module?: number
-  day?: 1 | 2 | 3
+  phase?: number
+  phase_title?: string
+  day?: 1 | 2 | 3 | 4 | 5
   sprint_minutes?: number
   summary?: string
   builtins?: BuiltinRef[]
+  syntax_drill?: SyntaxDrill
   quiz?: QuizQuestion[]
 }
 export interface Challenge {
@@ -212,7 +228,7 @@ export interface Deadline extends DeadlineInput {
 }
 export interface ActiveSprint {
   language: Language
-  days: 2 | 3
+  days: 2 | 3 | 5
   started_at: Timestamp
   ends_at: Timestamp
 }
@@ -222,17 +238,18 @@ export interface Progress {
   projects: (ProjectInstance & { verified_milestones: string[] })[]
   deadlines: Deadline[]
   quiz_scores?: Record<string, { best: number; total: number; attempts: number }>
+  weak_spots?: WeakSpot[]
   study_minutes_today?: number
   active_sprint?: ActiveSprint | null
 }
 export interface SprintStartRequest {
   language: Language
-  days: 2 | 3
+  days: 2 | 3 | 5
   sync_desktop?: boolean
 }
 export interface SprintStartResult {
   language: Language
-  days: 2 | 3
+  days: 2 | 3 | 5
   created: number
   deadlines: Deadline[]
   desktop_synced: boolean
@@ -327,6 +344,7 @@ export interface Api {
   "POST /api/boss-exams/grade": Endpoint<Submission & { exam_id: string }, Grade>
   "GET /api/progress": Endpoint<void, Progress>
   "POST /api/progress": Endpoint<{ lesson_id: string }, { completed_at: Timestamp }>
+  "POST /api/progress/import-python-notes": Endpoint<Record<string, never>, { imported: number }>
   "POST /api/deadlines": Endpoint<DeadlineInput, Deadline>
   "DELETE /api/deadlines": Endpoint<{ id?: string; all?: boolean }, void>
   "POST /api/deadlines/sync-desktop": Endpoint<Record<string, never>, {
