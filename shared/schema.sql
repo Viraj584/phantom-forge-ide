@@ -66,5 +66,25 @@ CREATE TABLE IF NOT EXISTS deadlines (
 CREATE INDEX IF NOT EXISTS deadlines_due ON deadlines(due_at, id);
 CREATE INDEX IF NOT EXISTS deadlines_target ON deadlines(target_kind, target_id);
 
-PRAGMA user_version = 1;
+CREATE TABLE IF NOT EXISTS quiz_attempts (
+    id TEXT PRIMARY KEY,
+    lesson_id TEXT NOT NULL,
+    language TEXT NOT NULL,
+    score INTEGER NOT NULL CHECK (score >= 0),
+    total INTEGER NOT NULL CHECK (total > 0),
+    graded_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX IF NOT EXISTS quiz_attempts_lesson ON quiz_attempts(lesson_id, graded_at DESC);
+
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS study_log (
+    day_key TEXT PRIMARY KEY,
+    minutes INTEGER NOT NULL CHECK (minutes >= 0)
+) STRICT, WITHOUT ROWID;
+
+PRAGMA user_version = 2;
 COMMIT;

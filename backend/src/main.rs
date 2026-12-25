@@ -233,7 +233,13 @@ async fn dispatch(a: &App, op: &str, q: V, req: Request) -> R<Response> {
         "GET languages" => json!({"languages":a.langs}),
         "POST pipeline" => pipeline::run(field(&v, "source")?)?,
         "POST run" | "POST xray" | "POST debug/step" => engine::run(op, &v).await?,
-        "POST sensei" => learning::sensei(&v).await?,
+        "POST sensei" => learning::sensei(a, &v).await?,
+        "GET ai/status" | "POST ai/config" => learning::ai_route(a, op, &v).await?,
+        "GET tracewise/status"
+        | "POST tracewise/config"
+        | "GET tracewise/export"
+        | "POST tracewise/sync"
+        | "POST tracewise/pull" => learning::tracewise_route(a, op, &v).await?,
         "GET files" | "GET file" | "PUT file" | "DELETE file" => {
             files::handle(a, op, &v, &mut status)?
         }

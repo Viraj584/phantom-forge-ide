@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Generate verified 6-language curriculum, close-deadline practice drills, 24 project blueprints & 6 Boss Exams."""
+"""Generate verified 6-language 60-module curriculum (180 checkpoint quizzes), 24 practice drills, 24 project blueprints & 6 Boss Exams."""
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from curriculum import python_track, c_track, cpp_track, rust_track, js_track, asm_track
 
 ROOT = Path("/home/chivda/projects/phantom-ide/content")
 for sub in ("lessons", "practice", "projects", "boss-exams"):
@@ -47,173 +51,15 @@ ASM_ADD = (
     "    syscall\n"
 )
 
-# ═══════════════ 1. 24 INTERACTIVE LESSONS (4 PER LANGUAGE) ═══════════════
-lessons = [
-    # C (4)
-    {
-        "id": "c-01-pointers", "order": 1, "language": "c",
-        "title": "C-01 · Stack Memory & Pointers (10m Sprint)",
-        "body_md": "## Stack Memory & Pointers\nEvery local variable lives at an address on the stack. `&x` takes its address; `*p` dereferences it.\n\n**Sprint Goal (10m):** Modify `*p` to double `hp` from `50` to `100`, then open **X-Ray** to see the exact `mov` instructions `gcc` emits.",
-        "starter": "#include <stdio.h>\nint main(void) {\n    int hp = 50;\n    int *p = &hp;\n    *p = *p * 2;\n    printf(\"HP=%d\\n\", hp);\n    return 0;\n}\n",
-    },
-    {
-        "id": "c-02-structs", "order": 2, "language": "c",
-        "title": "C-02 · Struct Layout & Alignment (10m Sprint)",
-        "body_md": "## Struct Layout & Padding\nCompilers align struct fields to word boundaries. Reordering fields from largest to smallest shrinks memory footprint.\n\n**Sprint Goal:** Inspect `sizeof(struct Packet)` and try reordering fields.",
-        "starter": "#include <stdio.h>\nstruct Packet { char tag; int id; char flags; };\nstruct Packed { int id; char tag; char flags; };\nint main(void) {\n    printf(\"Packet=%zu Packed=%zu\\n\", sizeof(struct Packet), sizeof(struct Packed));\n    return 0;\n}\n",
-    },
-    {
-        "id": "c-03-dynamic-mem", "order": 3, "language": "c",
-        "title": "C-03 · Heap Allocation & Ownership (12m Sprint)",
-        "body_md": "## Dynamic Arrays with malloc/free\nAlways check `malloc` for `NULL` and match every allocation with `free`.\n\n**Sprint Goal:** Allocate 5 integers, compute their sum, and free cleanly.",
-        "starter": "#include <stdio.h>\n#include <stdlib.h>\nint main(void) {\n    int n = 5;\n    int *arr = malloc((size_t)n * sizeof(int));\n    if (!arr) return 1;\n    int sum = 0;\n    for (int i = 0; i < n; i++) { arr[i] = (i + 1) * 10; sum += arr[i]; }\n    printf(\"sum=%d\\n\", sum);\n    free(arr);\n    return 0;\n}\n",
-    },
-    {
-        "id": "c-04-bitmasks", "order": 4, "language": "c",
-        "title": "C-04 · Bitwise Flags & CPU Registers (15m Sprint)",
-        "body_md": "## Bitwise Operations\nBitmasks pack 32 booleans into a single register. Step through this with **CPU Stepper (GDB)** to watch `RAX` change bit-by-bit!",
-        "starter": "#include <stdio.h>\nenum { FLAG_READ = 1 << 0, FLAG_WRITE = 1 << 1, FLAG_EXEC = 1 << 2 };\nint main(void) {\n    unsigned perms = FLAG_READ | FLAG_EXEC;\n    perms |= FLAG_WRITE;\n    perms &= ~FLAG_EXEC;\n    printf(\"perms=0x%x\\n\", perms);\n    return 0;\n}\n",
-    },
-    # C++ (4)
-    {
-        "id": "cpp-01-raii", "order": 5, "language": "cpp",
-        "title": "C++-01 · RAII & Smart Pointers (10m Sprint)",
-        "body_md": "## Deterministic Cleanup with RAII\n`std::unique_ptr` owns heap memory with zero runtime overhead vs raw pointers.\n\n**Sprint Goal:** Compare `-O0` vs `-O2` in **X-Ray** to see `unique_ptr` optimize down to raw instructions.",
-        "starter": "#include <iostream>\n#include <memory>\nint main() {\n    auto score = std::make_unique<int>(9001);\n    std::cout << \"Score: \" << *score << \"\\n\";\n    return 0;\n}\n",
-    },
-    {
-        "id": "cpp-02-stl-algo", "order": 6, "language": "cpp",
-        "title": "C++-02 · Ranges, Lambdas & Vector (10m Sprint)",
-        "body_md": "## Modern C++20 Algorithms\nCombine `std::vector`, `std::sort`, and lambdas for expressive, fast native code.",
-        "starter": "#include <algorithm>\n#include <iostream>\n#include <vector>\nint main() {\n    std::vector<int> v{42, 7, 19, 3, 25};\n    std::sort(v.begin(), v.end(), [](int a, int b) { return a > b; });\n    for (int x : v) std::cout << x << ' ';\n    std::cout << \"\\n\";\n}\n",
-    },
-    {
-        "id": "cpp-03-templates", "order": 7, "language": "cpp",
-        "title": "C++-03 · Zero-Cost Templates & Concepts (12m Sprint)",
-        "body_md": "## Compile-Time Polymorphism\nC++ templates monomorphize per type at compile time — inspect the generated symbols in **X-Ray**.",
-        "starter": "#include <concepts>\n#include <iostream>\ntemplate <std::integral T>\nT clamp_val(T x, T lo, T hi) { return x < lo ? lo : (x > hi ? hi : x); }\nint main() {\n    std::cout << clamp_val(120, 0, 100) << \" \" << clamp_val(-5, 0, 100) << \"\\n\";\n}\n",
-    },
-    {
-        "id": "cpp-04-move", "order": 8, "language": "cpp",
-        "title": "C++-04 · Move Semantics & Value Categories (15m Sprint)",
-        "body_md": "## Eliminating Hidden Copies\n`std::move` transfers ownership of internal buffers in O(1) instead of deep-copying.",
-        "starter": "#include <iostream>\n#include <string>\n#include <utility>\nint main() {\n    std::string card = \"TAKE YOUR HEART\";\n    std::string moved = std::move(card);\n    std::cout << moved << \" (old len=\" << card.size() << \")\\n\";\n}\n",
-    },
-    # Rust (4)
-    {
-        "id": "rust-01-ownership", "order": 9, "language": "rust",
-        "title": "RS-01 · Ownership & Borrowing (10m Sprint)",
-        "body_md": "## Ownership Without a Garbage Collector\nIn Rust, each value has one owner; borrowing (`&T`, `&mut T`) lets functions inspect or mutate safely at compile time.",
-        "starter": "fn boost(hp: &mut i32, delta: i32) { *hp += delta; }\nfn main() {\n    let mut hp = 75;\n    boost(&mut hp, 25);\n    println!(\"HP={hp}\");\n}\n",
-    },
-    {
-        "id": "rust-02-enums", "order": 10, "language": "rust",
-        "title": "RS-02 · Algebraic Enums & Pattern Matching (10m Sprint)",
-        "body_md": "## Exhaustive `match`\nRust enums carry typed payloads and the compiler proves every branch is handled.",
-        "starter": "enum Action { Attack(i32), Heal(i32), Guard }\nfn describe(a: Action) -> String {\n    match a {\n        Action::Attack(dmg) => format!(\"Deal {dmg} dmg\"),\n        Action::Heal(hp) => format!(\"Restore {hp} HP\"),\n        Action::Guard => \"Block incoming hit\".into(),\n    }\n}\nfn main() {\n    println!(\"{}\", describe(Action::Attack(42)));\n}\n",
-    },
-    {
-        "id": "rust-03-iterators", "order": 11, "language": "rust",
-        "title": "RS-03 · Zero-Cost Iterators & Closures (12m Sprint)",
-        "body_md": "## Iterator Fusion\nChained `.filter().map().sum()` compiles into a single tight SIMD-friendly loop under `-O2` (verify in **X-Ray**!).",
-        "starter": "fn main() {\n    let sum: i64 = (1..=100).filter(|x| x % 2 == 0).map(|x| x * x).sum();\n    println!(\"even_sq_sum={sum}\");\n}\n",
-    },
-    {
-        "id": "rust-04-result", "order": 12, "language": "rust",
-        "title": "RS-04 · Error Handling with Result & ? (15m Sprint)",
-        "body_md": "## Explicit Recoverable Errors\nUse `Result<T, E>` and the `?` operator instead of unchecked exceptions.",
-        "starter": "fn parse_port(s: &str) -> Result<u16, String> {\n    let p: u16 = s.trim().parse().map_err(|e| format!(\"bad port: {e}\"))?;\n    if p < 1024 { return Err(\"privileged port\".into()); }\n    Ok(p)\n}\nfn main() {\n    println!(\"{:?}\", parse_port(\"4317\"));\n}\n",
-    },
-    # Python (4)
-    {
-        "id": "py-01-comprehensions", "order": 13, "language": "python",
-        "title": "PY-01 · Comprehensions & Generators (8m Sprint)",
-        "body_md": "## Lazy Pipelines in Python\nGenerator expressions compute values on demand without allocating huge intermediate lists.",
-        "starter": "nums = range(1, 21)\nsquares = [n * n for n in nums if n % 3 == 0]\nprint(\"squares:\", squares)\nprint(\"sum:\", sum(n * n for n in nums if n % 3 == 0))\n",
-    },
-    {
-        "id": "py-02-dataclasses", "order": 14, "language": "python",
-        "title": "PY-02 · Dataclasses & Type Hints (10m Sprint)",
-        "body_md": "## Clean Domain Models\n`@dataclass(frozen=True)` gives immutable value objects with automatic `__repr__` and equality.",
-        "starter": "from dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass Confidant:\n    name: str\n    arcana: str\n    rank: int\n\nparty = [Confidant(\"Ann\", \"Lovers\", 10), Confidant(\"Ryuji\", \"Chariot\", 9)]\nfor c in party:\n    print(f\"{c.name} [{c.arcana}] Rank {c.rank}\")\n",
-    },
-    {
-        "id": "py-03-decorators", "order": 15, "language": "python",
-        "title": "PY-03 · Decorators & Memoization (12m Sprint)",
-        "body_md": "## Higher-Order Functions\nUse `functools.lru_cache` to turn exponential recursion into O(n) instant evaluation.",
-        "starter": "from functools import lru_cache\n\n@lru_cache(maxsize=None)\ndef fib(n: int) -> int:\n    return n if n < 2 else fib(n - 1) + fib(n - 2)\n\nprint([fib(i) for i in range(12)])\n",
-    },
-    {
-        "id": "py-04-parsers", "order": 16, "language": "python",
-        "title": "PY-04 · Building a Tiny Tokenizer (15m Sprint)",
-        "body_md": "## Lexing Source Code\nBefore compiling or interpreting, every language splits text into typed tokens using regex groups.",
-        "starter": "import re\nTOKEN_RE = re.compile(r\"\\s*(?:(?P<NUM>\\d+)|(?P<ID>[a-zA-Z_]+)|(?P<OP>[+\\-*/=]))\")\nsrc = \"score = 10 + 25 * 2\"\nprint([(m.lastgroup, m.group(0).strip()) for m in TOKEN_RE.finditer(src)])\n",
-    },
-    # JavaScript (4)
-    {
-        "id": "js-01-closures", "order": 17, "language": "javascript",
-        "title": "JS-01 · Closures & Lexical Scope (8m Sprint)",
-        "body_md": "## Stateful Functions Without Classes\nA closure captures variables from its enclosing lexical environment.",
-        "starter": "function makeCounter(start = 0) {\n  let n = start;\n  return () => ++n;\n}\nconst next = makeCounter(10);\nconsole.log(next(), next(), next());\n",
-    },
-    {
-        "id": "js-02-async", "order": 18, "language": "javascript",
-        "title": "JS-02 · Event Loop & Async/Await (10m Sprint)",
-        "body_md": "## Microtasks vs Macrotasks\nPromises run on the microtask queue before `setTimeout` callbacks.",
-        "starter": "async function run() {\n  const vals = await Promise.all([Promise.resolve(10), Promise.resolve(32)]);\n  console.log('Total:', vals.reduce((a, b) => a + b, 0));\n}\nrun();\n",
-    },
-    {
-        "id": "js-03-map-reduce", "order": 19, "language": "javascript",
-        "title": "JS-03 · Functional Data Pipelines (10m Sprint)",
-        "body_md": "## Declarative Transformations\nCompose `filter`, `map`, and `reduce` to transform JSON payloads cleanly.",
-        "starter": "const tasks = [{name:'lex',ms:12},{name:'parse',ms:28},{name:'emit',ms:9}];\nconst total = tasks.filter(t => t.ms >= 10).reduce((s, t) => s + t.ms, 0);\nconsole.log('Heavy stages ms:', total);\n",
-    },
-    {
-        "id": "js-04-ast-eval", "order": 20, "language": "javascript",
-        "title": "JS-04 · Tree-Walking Expression Evaluator (15m Sprint)",
-        "body_md": "## Recursive AST Evaluation\nInterpreters evaluate syntax trees recursively by switching on node `op`.",
-        "starter": "const ast = { op: '+', l: { val: 2 }, r: { op: '*', l: { val: 3 }, r: { val: 4 } } };\nfunction evalNode(n) {\n  if ('val' in n) return n.val;\n  const a = evalNode(n.l), b = evalNode(n.r);\n  return n.op === '+' ? a + b : a * b;\n}\nconsole.log('Result:', evalNode(ast));\n",
-    },
-    # x86-64 Assembly (4)
-    {
-        "id": "asm-01-syscalls", "order": 21, "language": "asm_x86_64",
-        "title": "ASM-01 · Linux x86-64 Syscalls (10m Sprint)",
-        "body_md": "## Direct Kernel Syscalls\nOn Linux x86-64, `sys_write` is `rax=1`, `rdi=fd(1)`, `rsi=ptr`, `rdx=len`; `sys_exit` is `rax=60`, `rdi=code`.\n\n**Sprint Goal:** Run this and then step instruction-by-instruction in **CPU Stepper**!",
-        "starter": ASM_HELLO,
-    },
-    {
-        "id": "asm-02-registers", "order": 22, "language": "asm_x86_64",
-        "title": "ASM-02 · General Purpose Registers & ALU (12m Sprint)",
-        "body_md": "## Register Arithmetic\nWatch `rax` load `3`, add `4` -> `7`, convert to ASCII `'7'` (`+ 48`), and write it to stdout.",
-        "starter": ASM_ADD,
-    },
-    {
-        "id": "asm-03-loops", "order": 23, "language": "asm_x86_64",
-        "title": "ASM-03 · Flags, Comparisons & Loops (15m Sprint)",
-        "body_md": "## Branching via RFLAGS\n`dec rcx` updates the Zero Flag (`ZF`); `jnz` loops until `rcx == 0`.",
-        "starter": (
-            ".intel_syntax noprefix\n.global _start\n.section .bss\nout: .skip 6\n.section .text\n_start:\n"
-            "    lea rbx, [rip + out]\n    mov rcx, 5\n    mov al, '1'\n"
-            "loop_top:\n    mov byte ptr [rbx], al\n    inc rbx\n    inc al\n    dec rcx\n    jnz loop_top\n"
-            "    mov byte ptr [rbx], 10\n"
-            "    mov rax, 1\n    mov rdi, 1\n    lea rsi, [rip + out]\n    mov rdx, 6\n    syscall\n"
-            "    mov rax, 60\n    xor rdi, rdi\n    syscall\n"
-        ),
-    },
-    {
-        "id": "asm-04-stack", "order": 24, "language": "asm_x86_64",
-        "title": "ASM-04 · The Stack (`push` / `pop` / `call`) (15m Sprint)",
-        "body_md": "## Stack Frames & Calling Conventions\n`push` decrements `RSP` by 8 bytes and stores a quadword. Step this in **CPU Stepper** to watch the **Stack Memory** panel update live!",
-        "starter": (
-            ".intel_syntax noprefix\n.global _start\n.section .text\n"
-            "add_two:\n    mov rax, rdi\n    add rax, rsi\n    ret\n"
-            "_start:\n    mov rdi, 4\n    mov rsi, 5\n    call add_two\n    add al, '0'\n"
-            "    sub rsp, 16\n    mov byte ptr [rsp], al\n    mov byte ptr [rsp + 1], 10\n"
-            "    mov rax, 1\n    mov rdi, 1\n    mov rsi, rsp\n    mov rdx, 2\n    syscall\n"
-            "    add rsp, 16\n    mov rax, 60\n    xor rdi, rdi\n    syscall\n"
-        ),
-    },
-]
+# ═══════════════ 1. 60 INTERACTIVE MODULES (10 PER LANGUAGE, 180 CHECKPOINT QUIZZES) ═══════════════
+lessons = (
+    python_track.lessons()
+    + c_track.lessons()
+    + cpp_track.lessons()
+    + rust_track.lessons()
+    + js_track.lessons()
+    + asm_track.lessons()
+)
 
 # ═══════════════ 2. 24 TIMED CLOSE-DEADLINE PRACTICE DRILLS (4 PER LANGUAGE) ═══════════════
 drills = [

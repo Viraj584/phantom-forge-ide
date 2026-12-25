@@ -1,7 +1,8 @@
 use super::*;
 use rusqlite::{params, OptionalExtension, TransactionBehavior::Immediate};
 mod bridge;
-pub use bridge::sensei;
+pub use bridge::{ai_route, sensei, tracewise_route};
+
 fn load(path: &Path, key: &str, out: &mut Vec<V>) {
     if path.is_symlink() {
         return;
@@ -40,6 +41,7 @@ fn load(path: &Path, key: &str, out: &mut Vec<V>) {
         }
     }
 }
+
 pub fn catalog(dir: &Path) -> V {
     let mut catalog = json!({});
     let exercise = json!({"id":"hello","title":"Hello","languages":["python","c","cpp","rust","javascript","asm_x86_64"],"prompt_md":"Print Hello followed by a newline.","examples":[{"stdin":"","stdout":"Hello\n"}],"starter":{"python":"print('Hello')\n"},"difficulty":"easy"});
@@ -77,9 +79,27 @@ pub fn catalog(dir: &Path) -> V {
     }
     catalog
 }
+
+fn sanitize_quiz(arr: &[V]) -> Vec<V> {
+    arr.iter()
+        .map(|q| {
+            let mut o = json!({
+                "id": q["id"],
+                "kind": q["kind"],
+                "question": q["question"],
+                "options": q["options"],
+            });
+            if q["code"].is_string() {
+                o["code"] = q["code"].clone();
+            }
+            o
+        })
+        .collect()
+}
+
 fn public(key: &str, v: &V) -> V {
     let keys = match key {
-        "curriculum" => "id title language body_md starter order",
+        "curriculum" => "id title language body_md starter order module day sprint_minutes summary builtins",
         "projects" => "id title language description_md milestones",
         _ => "id title prompt_md languages starter examples difficulty time_limit_minutes",
     };
@@ -89,6 +109,11 @@ fn public(key: &str, v: &V) -> V {
             out[k] = v[k].clone()
         }
     }
+    if key == "curriculum" {
+        if let Some(quiz) = v["quiz"].as_array() {
+            out["quiz"] = V::Array(sanitize_quiz(quiz));
+        }
+    }
     if let Some(arr) = out["milestones"].as_array_mut() {
         for m in arr {
             *m = json!({"id":m["id"],"title":m["title"],"instructions_md":m["instructions_md"]})
@@ -96,12 +121,35 @@ fn public(key: &str, v: &V) -> V {
     }
     out
 }
+
 pub fn open(state: &Path, c: &V) -> R<Connection> {
     let mut db = Connection::open(state.join("progress.sqlite3"))?;
     db.execute_batch("PRAGMA foreign_keys=ON; PRAGMA busy_timeout=2000;")?;
     match db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))? {
         0 => db.execute_batch(include_str!("../../shared/schema.sql"))?,
-        1 => (),
+        1 => db.execute_batch(
+            "BEGIN IMMEDIATE;
+             CREATE TABLE IF NOT EXISTS quiz_attempts (
+                 id TEXT PRIMARY KEY,
+                 lesson_id TEXT NOT NULL,
+                 language TEXT NOT NULL,
+                 score INTEGER NOT NULL CHECK (score >= 0),
+                 total INTEGER NOT NULL CHECK (total > 0),
+                 graded_at INTEGER NOT NULL
+             ) STRICT;
+             CREATE INDEX IF NOT EXISTS quiz_attempts_lesson ON quiz_attempts(lesson_id, graded_at DESC);
+             CREATE TABLE IF NOT EXISTS settings (
+                 key TEXT PRIMARY KEY,
+                 value TEXT NOT NULL
+             ) STRICT, WITHOUT ROWID;
+             CREATE TABLE IF NOT EXISTS study_log (
+                 day_key TEXT PRIMARY KEY,
+                 minutes INTEGER NOT NULL CHECK (minutes >= 0)
+             ) STRICT, WITHOUT ROWID;
+             PRAGMA user_version = 2;
+             COMMIT;",
+        )?,
+        2 => (),
         _ => return Err(E(500, "Unsupported schema")),
     }
     let tx = db.transaction_with_behavior(Immediate)?;
@@ -120,6 +168,35 @@ pub fn open(state: &Path, c: &V) -> R<Connection> {
     tx.commit()?;
     Ok(db)
 }
+
+pub(crate) fn setting_get(db: &Connection, key: &str) -> Option<String> {
+    db.query_row("SELECT value FROM settings WHERE key=?", [key], |r| r.get(0))
+        .optional()
+        .ok()
+        .flatten()
+}
+
+pub(crate) fn setting_set(db: &Connection, key: &str, value: &str) -> R<()> {
+    db.execute(
+        "INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        params![key, value],
+    )?;
+    Ok(())
+}
+
+pub(crate) fn today_key() -> String {
+    Utc::now().format("%Y-%m-%d").to_string()
+}
+
+pub(crate) fn log_study(db: &Connection, add_minutes: i64) -> R<()> {
+    let day = today_key();
+    db.execute(
+        "INSERT INTO study_log(day_key,minutes) VALUES(?,?) ON CONFLICT(day_key) DO UPDATE SET minutes=min(960, minutes + excluded.minutes)",
+        params![day, add_minutes.max(1)],
+    )?;
+    Ok(())
+}
+
 fn get<'a>(a: &'a App, key: &str, id: &str) -> R<&'a V> {
     a.catalog[key]
         .as_array()
@@ -128,6 +205,7 @@ fn get<'a>(a: &'a App, key: &str, id: &str) -> R<&'a V> {
         .find(|v| v["id"] == id)
         .ok_or(MISSING)
 }
+
 fn rows(db: &Connection, sql: &str) -> R<Vec<V>> {
     let mut stmt = db.prepare(sql)?;
     let mut out = vec![];
@@ -145,20 +223,63 @@ fn rows(db: &Connection, sql: &str) -> R<Vec<V>> {
     }
     Ok(out)
 }
+
 fn deadlines(db: &Connection) -> R<Vec<V>> {
     rows(db,"SELECT json_object('id',d.id,'title',title,'due_at',due_at,'completed_at',completed_at,'target',CASE WHEN target_kind IS NOT NULL THEN json_object('kind',target_kind,'id',target_id) END) FROM deadlines d LEFT JOIN targets t ON t.kind=target_kind AND t.id=target_id ORDER BY due_at,d.id")
 }
+
+fn quiz_scores(db: &Connection) -> R<V> {
+    let mut stmt = db.prepare(
+        "SELECT lesson_id, MAX(score), MAX(total), COUNT(*) FROM quiz_attempts GROUP BY lesson_id",
+    )?;
+    let mut map = serde_json::Map::new();
+    for r in stmt.query_map([], |row| {
+        Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, i64>(1)?,
+            row.get::<_, i64>(2)?,
+            row.get::<_, i64>(3)?,
+        ))
+    })? {
+        let (lid, best, total, attempts) = r?;
+        map.insert(
+            lid,
+            json!({"best": best, "total": total, "attempts": attempts}),
+        );
+    }
+    Ok(V::Object(map))
+}
+
 fn progress(db: &Connection) -> R {
     let completed=rows(db,"SELECT json_object('kind',kind,'id',id,'completed_at',completed_at) FROM targets WHERE completed_at IS NOT NULL ORDER BY kind,id")?;
     let reviews=rows(db,"SELECT json_object('practice_id',practice_id,'streak',streak,'interval_days',interval_days,'due_at',due_at) FROM reviews ORDER BY due_at,practice_id")?;
     let projects=rows(db,"SELECT json_object('project_id',project_id,'path',path,'instance_id',instance_id,'verified_milestones',(SELECT json_group_array(milestone_id) FROM milestone_passes m WHERE m.instance_id=p.instance_id)) FROM project_instances p ORDER BY instance_id")?;
-    Ok(
-        json!({"completed":completed,"reviews":reviews,"projects":projects,"deadlines":deadlines(db)?}),
-    )
+    let mins: i64 = db
+        .query_row(
+            "SELECT minutes FROM study_log WHERE day_key=?",
+            [today_key()],
+            |r| r.get(0),
+        )
+        .optional()?
+        .unwrap_or(0);
+    let active_sprint = setting_get(db, "active_sprint")
+        .and_then(|s| serde_json::from_str::<V>(&s).ok())
+        .unwrap_or(V::Null);
+    Ok(json!({
+        "completed": completed,
+        "reviews": reviews,
+        "projects": projects,
+        "deadlines": deadlines(db)?,
+        "quiz_scores": quiz_scores(db)?,
+        "study_minutes_today": mins,
+        "active_sprint": active_sprint
+    }))
 }
-fn complete(db: &Connection, kind: &str, key: &str, now: i64) -> R<i64> {
+
+pub(crate) fn complete(db: &Connection, kind: &str, key: &str, now: i64) -> R<i64> {
     Ok(db.query_row("UPDATE targets SET completed_at=coalesce(completed_at,?) WHERE kind=? AND id=? RETURNING completed_at",params![now,kind,key],|r|r.get(0))?)
 }
+
 fn cases(item: &V) -> Vec<&V> {
     let mut tests = vec![];
     for key in [
@@ -186,6 +307,7 @@ fn cases(item: &V) -> Vec<&V> {
     }
     tests
 }
+
 async fn check(submission: &V, test: &V) -> R<(bool, bool, V)> {
     let expected = test["stdout"]
         .as_str()
@@ -209,6 +331,7 @@ async fn check(submission: &V, test: &V) -> R<(bool, bool, V)> {
         },
     ))
 }
+
 async fn grade(a: &App, v: &V, practice: bool) -> R {
     let (key, kind, param) = if practice {
         ("practice", "practice", "practice_id")
@@ -243,38 +366,46 @@ async fn grade(a: &App, v: &V, practice: bool) -> R {
     let passed = count == total;
     let now = Utc::now().timestamp_millis();
     let attempt = id();
-    let mut db = a.db.lock().unwrap();
-    let tx = db.transaction_with_behavior(Immediate)?;
-    tx.execute(
-        "INSERT INTO attempts VALUES(?,?,?,?,?,?,?)",
-        params![attempt, kind, target, language, count, total, now],
-    )?;
+    let result = {
+        let mut db = a.db.lock().unwrap();
+        let tx = db.transaction_with_behavior(Immediate)?;
+        tx.execute(
+            "INSERT INTO attempts VALUES(?,?,?,?,?,?,?)",
+            params![attempt, kind, target, language, count, total, now],
+        )?;
+        log_study(&tx, if practice { 5 } else { 15 })?;
+        if passed {
+            complete(&tx, kind, target, now)?;
+        }
+        let mut res = json!({"attempt_id":attempt,"passed":passed,"passed_tests":count,"total_tests":total,"feedback":if passed{"All tests passed."}else{"Check compilation, boundary cases and exact output including newlines."},"diagnostics":diag});
+        if practice {
+            let streak = if passed {
+                tx.query_row(
+                    "SELECT streak FROM reviews WHERE practice_id=?",
+                    [target],
+                    |r| r.get::<_, usize>(0),
+                )
+                .optional()?
+                .unwrap_or(0)
+                    + 1
+            } else {
+                0
+            };
+            let days = [1i64, 1, 3, 7, 14, 30][streak.min(5)];
+            let due = now + days * 86400000;
+            tx.execute("INSERT INTO reviews(practice_id,streak,interval_days,due_at) VALUES(?,?,?,?) ON CONFLICT(practice_id) DO UPDATE SET streak=excluded.streak,interval_days=excluded.interval_days,due_at=excluded.due_at",params![target,streak,days,due])?;
+            res["review"] =
+                json!({"practice_id":target,"streak":streak,"interval_days":days,"due_at":stamp(due)});
+        }
+        tx.commit()?;
+        res
+    };
     if passed {
-        complete(&tx, kind, target, now)?;
+        bridge::maybe_auto_sync(a).await;
     }
-    let mut result = json!({"attempt_id":attempt,"passed":passed,"passed_tests":count,"total_tests":total,"feedback":if passed{"All tests passed."}else{"Check compilation, boundary cases and exact output including newlines."},"diagnostics":diag});
-    if practice {
-        let streak = if passed {
-            tx.query_row(
-                "SELECT streak FROM reviews WHERE practice_id=?",
-                [target],
-                |r| r.get::<_, usize>(0),
-            )
-            .optional()?
-            .unwrap_or(0)
-                + 1
-        } else {
-            0
-        };
-        let days = [1i64, 1, 3, 7, 14, 30][streak.min(5)];
-        let due = now + days * 86400000;
-        tx.execute("INSERT INTO reviews(practice_id,streak,interval_days,due_at) VALUES(?,?,?,?) ON CONFLICT(practice_id) DO UPDATE SET streak=excluded.streak,interval_days=excluded.interval_days,due_at=excluded.due_at",params![target,streak,days,due])?;
-        result["review"] =
-            json!({"practice_id":target,"streak":streak,"interval_days":days,"due_at":stamp(due)});
-    }
-    tx.commit()?;
     Ok(result)
 }
+
 fn instance(db: &Connection, key: &str) -> R<(String, String)> {
     db.query_row(
         "SELECT project_id,path FROM project_instances WHERE instance_id=?",
@@ -284,6 +415,7 @@ fn instance(db: &Connection, key: &str) -> R<(String, String)> {
     .optional()?
     .ok_or(MISSING)
 }
+
 async fn verify(a: &App, v: &V) -> R {
     let key = field(v, "instance_id")?;
     let mid = field(v, "milestone_id")?;
@@ -337,27 +469,253 @@ async fn verify(a: &App, v: &V) -> R {
         }
     }
     if passed {
-        let mut db = a.db.lock().unwrap();
-        let tx = db.transaction_with_behavior(Immediate)?;
-        let now = Utc::now().timestamp_millis();
-        tx.execute(
-            "INSERT INTO milestone_passes VALUES(?,?,?) ON CONFLICT DO NOTHING",
-            params![key, mid, now],
-        )?;
-        if tx.query_row(
-            "SELECT count(*) FROM milestone_passes WHERE instance_id=?",
-            [key],
-            |r| r.get::<_, usize>(0),
-        )? == milestones.len()
         {
-            complete(&tx, "project", key, now)?;
+            let mut db = a.db.lock().unwrap();
+            let tx = db.transaction_with_behavior(Immediate)?;
+            let now = Utc::now().timestamp_millis();
+            tx.execute(
+                "INSERT INTO milestone_passes VALUES(?,?,?) ON CONFLICT DO NOTHING",
+                params![key, mid, now],
+            )?;
+            log_study(&tx, 10)?;
+            if tx.query_row(
+                "SELECT count(*) FROM milestone_passes WHERE instance_id=?",
+                [key],
+                |r| r.get::<_, usize>(0),
+            )? == milestones.len()
+            {
+                complete(&tx, "project", key, now)?;
+            }
+            tx.commit()?;
         }
-        tx.commit()?;
+        bridge::maybe_auto_sync(a).await;
     }
     Ok(
         json!({"passed":passed,"feedback":if passed{"Milestone verified."}else{"Review the milestone requirements and try again."}}),
     )
 }
+
+fn pop_quiz(a: &App, q: &V) -> R {
+    let lang = field(q, "language")?;
+    let count = q
+        .get("count")
+        .and_then(|v| v.as_str().and_then(|s| s.parse::<usize>().ok()).or_else(|| v.as_u64().map(|n| n as usize)))
+        .unwrap_or(5)
+        .clamp(1, 15);
+    let completed_lessons: std::collections::HashSet<String> = {
+        let db = a.db.lock().unwrap();
+        let mut stmt = db.prepare("SELECT id FROM targets WHERE kind='lesson' AND completed_at IS NOT NULL")?;
+        let iter = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        iter.filter_map(Result::ok).collect()
+    };
+    let mut pool: Vec<(u8, u64, V)> = vec![];
+    let seed = Utc::now().timestamp_nanos_opt().unwrap_or(42) as u64;
+    for lesson in a.catalog["curriculum"].as_array().unwrap() {
+        if lesson["language"].as_str() != Some(lang) {
+            continue;
+        }
+        let lid = lesson["id"].as_str().unwrap_or("");
+        let ltitle = lesson["title"].as_str().unwrap_or("");
+        let module = lesson["module"].as_u64().unwrap_or(1);
+        let priority = if completed_lessons.contains(lid) { 1u8 } else { 0u8 };
+        if let Some(arr) = lesson["quiz"].as_array() {
+            for (idx, qitem) in arr.iter().enumerate() {
+                let mut sanitized = sanitize_quiz(std::slice::from_ref(qitem)).pop().unwrap();
+                sanitized["lesson_id"] = json!(lid);
+                sanitized["lesson_title"] = json!(ltitle);
+                sanitized["module"] = json!(module);
+                let mut h = seed.wrapping_add((module * 131) + idx as u64);
+                h ^= h >> 12;
+                h ^= h << 25;
+                h ^= h >> 27;
+                pool.push((priority, h.wrapping_mul(0x2545F4914F6CDD1D), sanitized));
+            }
+        }
+    }
+    pool.sort_by_key(|(prio, h, _)| (*prio, *h));
+    let questions: Vec<V> = pool.into_iter().take(count).map(|(_, _, q)| q).collect();
+    Ok(json!({ "questions": questions }))
+}
+
+async fn grade_quiz(a: &App, v: &V) -> R {
+    let lang = field(v, "language")?;
+    let lesson_id = v["lesson_id"].as_str();
+    let answers = v["answers"].as_array().ok_or(BAD)?;
+    if answers.is_empty() || answers.len() > 30 {
+        return Err(BAD);
+    }
+    // Index every quiz question for this language (or specific lesson)
+    let mut lookup = std::collections::HashMap::<String, (String, &V)>::new();
+    for lesson in a.catalog["curriculum"].as_array().unwrap() {
+        if lesson["language"].as_str() != Some(lang) {
+            continue;
+        }
+        let lid = lesson["id"].as_str().unwrap_or("").to_owned();
+        if let Some(arr) = lesson["quiz"].as_array() {
+            for q in arr {
+                if let Some(qid) = q["id"].as_str() {
+                    lookup.insert(qid.to_owned(), (lid.clone(), q));
+                }
+            }
+        }
+    }
+    let mut score = 0usize;
+    let mut results = vec![];
+    for ans in answers {
+        let qid = field(ans, "question_id")?;
+        let selected = ans["selected"].as_u64().ok_or(BAD)? as usize;
+        let (_, q) = lookup.get(qid).ok_or(MISSING)?;
+        let expected = q["answer"].as_u64().ok_or(BAD)? as usize;
+        let correct = selected == expected;
+        if correct {
+            score += 1;
+        }
+        results.push(json!({
+            "question_id": qid,
+            "correct": correct,
+            "expected": expected,
+            "explanation": q["explanation"].as_str().unwrap_or("")
+        }));
+    }
+    let total = answers.len();
+    let passed = score * 3 >= total * 2; // >= 67% pass threshold
+    let now = Utc::now().timestamp_millis();
+    let mut lesson_completed = false;
+    {
+        let mut db = a.db.lock().unwrap();
+        let tx = db.transaction_with_behavior(Immediate)?;
+        let target_lesson = lesson_id.unwrap_or("pop-quiz");
+        tx.execute(
+            "INSERT INTO quiz_attempts VALUES(?,?,?,?,?,?)",
+            params![id(), target_lesson, lang, score, total, now],
+        )?;
+        log_study(&tx, 5)?;
+        if passed {
+            if let Some(lid) = lesson_id {
+                if tx.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM targets WHERE kind='lesson' AND id=?)",
+                    [lid],
+                    |r| r.get::<_, bool>(0),
+                )? {
+                    complete(&tx, "lesson", lid, now)?;
+                    lesson_completed = true;
+                }
+            }
+        }
+        tx.commit()?;
+    }
+    if passed {
+        bridge::maybe_auto_sync(a).await;
+    }
+    Ok(json!({
+        "score": score,
+        "total": total,
+        "passed": passed,
+        "lesson_completed": lesson_completed,
+        "results": results
+    }))
+}
+
+async fn start_sprint(a: &App, v: &V) -> R {
+    let lang = field(v, "language")?;
+    let days = v["days"].as_u64().ok_or(BAD)?;
+    if days != 2 && days != 3 {
+        return Err(BAD);
+    }
+    let sync_desktop = v["sync_desktop"].as_bool().unwrap_or(true);
+    let label = match lang {
+        "python" => "PYTHON",
+        "c" => "C17",
+        "cpp" => "C++20",
+        "rust" => "RUST",
+        "javascript" => "JS",
+        "asm_x86_64" => "x86-64 ASM",
+        _ => return Err(BAD),
+    };
+    let lang_lessons: Vec<String> = a.catalog["curriculum"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|l| l["language"].as_str() == Some(lang))
+        .filter_map(|l| l["id"].as_str().map(str::to_owned))
+        .collect();
+    let boss_id = a.catalog["boss-exams"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|b| b["languages"].as_array().is_some_and(|arr| arr.iter().any(|x| x.as_str() == Some(lang))))
+        .and_then(|b| b["id"].as_str().map(str::to_owned));
+
+    let now = Utc::now().timestamp_millis();
+    let hr = 3600_000i64;
+    let plan: Vec<(i64, String, Option<(&str, String)>)> = if days == 2 {
+        vec![
+            (6, format!("[48h BLITZ] {label} · Day 1 AM: M1–M2 + Quizzes"), lang_lessons.get(1).map(|id| ("lesson", id.clone()))),
+            (14, format!("[48h BLITZ] {label} · Day 1 PM: M3–M5 + Drills"), lang_lessons.get(4).map(|id| ("lesson", id.clone()))),
+            (24, format!("[48h BLITZ] {label} · Day 1 HARD CUTOFF (50%)"), lang_lessons.get(4).map(|id| ("lesson", id.clone()))),
+            (34, format!("[48h BLITZ] {label} · Day 2 AM: M6–M8 + Quizzes"), lang_lessons.get(7).map(|id| ("lesson", id.clone()))),
+            (44, format!("[48h BLITZ] {label} · Day 2 PM: M9–M10 Capstone"), lang_lessons.get(9).map(|id| ("lesson", id.clone()))),
+            (48, format!("[48h BLITZ] {label} · FINAL BOSS EXAM"), boss_id.map(|id| ("boss_exam", id))),
+        ]
+    } else {
+        vec![
+            (8, format!("[72h MASTERY] {label} · Day 1 AM: M1–M2 + Quizzes"), lang_lessons.get(1).map(|id| ("lesson", id.clone()))),
+            (20, format!("[72h MASTERY] {label} · Day 1 Cutoff: M3–M4 + Drills"), lang_lessons.get(3).map(|id| ("lesson", id.clone()))),
+            (36, format!("[72h MASTERY] {label} · Day 2 AM: M5–M6 + Quizzes"), lang_lessons.get(5).map(|id| ("lesson", id.clone()))),
+            (48, format!("[72h MASTERY] {label} · Day 2 Cutoff: M7 + Drills"), lang_lessons.get(6).map(|id| ("lesson", id.clone()))),
+            (62, format!("[72h MASTERY] {label} · Day 3 AM: M8–M10 Capstone"), lang_lessons.get(9).map(|id| ("lesson", id.clone()))),
+            (72, format!("[72h MASTERY] {label} · FINAL BOSS EXAM"), boss_id.map(|id| ("boss_exam", id))),
+        ]
+    };
+
+    let active_sprint = json!({
+        "language": lang,
+        "days": days,
+        "started_at": stamp(now),
+        "ends_at": stamp(now + (days as i64) * 24 * hr),
+    });
+
+    let (created, all_deadlines) = {
+        let mut db = a.db.lock().unwrap();
+        let tx = db.transaction_with_behavior(Immediate)?;
+        // Remove previous uncompleted sprint deadlines for this same language so sprints stay crisp
+        let like_blitz = format!("[48h BLITZ] {label}%");
+        let like_mastery = format!("[72h MASTERY] {label}%");
+        tx.execute(
+            "DELETE FROM deadlines WHERE title LIKE ? OR title LIKE ?",
+            params![like_blitz, like_mastery],
+        )?;
+        for (hours, title, target) in &plan {
+            let (tk, ti) = match target {
+                Some((k, i)) => (Some(*k), Some(i.as_str())),
+                None => (None, None),
+            };
+            tx.execute(
+                "INSERT INTO deadlines VALUES(?,?,?,?,?,?)",
+                params![id(), title, now + hours * hr, now, tk, ti],
+            )?;
+        }
+        setting_set(&tx, "active_sprint", &active_sprint.to_string())?;
+        tx.commit()?;
+        (plan.len(), deadlines(&db)?)
+    };
+
+    let desktop_synced = if sync_desktop {
+        bridge::sync(a).await.is_ok()
+    } else {
+        false
+    };
+
+    Ok(json!({
+        "language": lang,
+        "days": days,
+        "created": created,
+        "deadlines": all_deadlines,
+        "desktop_synced": desktop_synced,
+        "active_sprint": active_sprint
+    }))
+}
+
 pub async fn handle(a: &App, op: &str, v: &V, status: &mut u16) -> R {
     let now = Utc::now().timestamp_millis();
     match op {
@@ -378,10 +736,22 @@ pub async fn handle(a: &App, op: &str, v: &V, status: &mut u16) -> R {
         "POST progress" => {
             let key = field(v, "lesson_id")?;
             get(a, "curriculum", key)?;
-            Ok(json!({"completed_at":stamp(complete(&a.db.lock().unwrap(),"lesson",key,now)?)}))
+            let ts = {
+                let db = a.db.lock().unwrap();
+                log_study(&db, 10)?;
+                complete(&db, "lesson", key, now)?
+            };
+            bridge::maybe_auto_sync(a).await;
+            Ok(json!({"completed_at": stamp(ts)}))
         }
         "POST practice/grade" | "POST boss-exams/grade" => {
             grade(a, v, op == "POST practice/grade").await
+        }
+        "GET quiz/pop" => pop_quiz(a, v),
+        "POST quiz/grade" => grade_quiz(a, v).await,
+        "POST sprints/start" => {
+            *status = 201;
+            start_sprint(a, v).await
         }
         "POST projects/scaffold" => {
             let pid = field(v, "project_id")?;
@@ -434,6 +804,18 @@ pub async fn handle(a: &App, op: &str, v: &V, status: &mut u16) -> R {
                 .into_iter()
                 .find(|v| v["id"] == key)
                 .ok_or(MISSING)
+        }
+        "DELETE deadlines" => {
+            let db = a.db.lock().unwrap();
+            if v.get("all").and_then(|x| x.as_str()) == Some("true") {
+                db.execute("DELETE FROM deadlines", [])?;
+            } else if let Some(did) = v.get("id").and_then(|x| x.as_str()) {
+                db.execute("DELETE FROM deadlines WHERE id=?", [did])?;
+            } else {
+                return Err(BAD);
+            }
+            *status = 204;
+            Ok(V::Null)
         }
         "POST deadlines/sync-desktop" => bridge::sync(a).await,
         _ => Err(MISSING),

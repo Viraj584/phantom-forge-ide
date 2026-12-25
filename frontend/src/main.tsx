@@ -17,10 +17,13 @@ import {
   MessageSquareCode,
   FileCode2,
   Swords,
+  Zap,
+  GitBranch,
 } from "lucide-react";
 import type {
   Language,
   LanguageInfo,
+  Lesson,
   OptLevel,
   Grade,
   RunResult,
@@ -30,18 +33,32 @@ import { api, client, refresh, usePages } from "./api";
 import { Editor } from "./Editor";
 import { Files } from "./Files";
 import { Stepper, useXray } from "./Inspect";
-import { Reader, Pipeline, Clock, Sensei, useNow, Deadlines } from "./Learning";
+import {
+  Reader,
+  BuiltinsTable,
+  CheckpointQuiz,
+  PopQuizModal,
+  SprintLauncher,
+  Pipeline,
+  Clock,
+  Sensei,
+  useNow,
+  Deadlines,
+} from "./Learning";
 import { Projects } from "./Projects";
+import { TracewisePanel } from "./Tracewise";
 import "@fontsource/barlow-condensed/latin-800-italic.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "./style.css";
 import { Console } from "./Console";
+
 const modes = {
   Learn: BookOpen,
   Code: Code2,
   Practice: Crosshair,
   Projects: Layers,
 };
+
 function App() {
   const registry = useQuery({
     queryKey: ["languages"],
@@ -63,15 +80,18 @@ function App() {
     );
   return <Studio languages={registry.data.languages} />;
 }
+
 function Studio({ languages }: { languages: LanguageInfo[] }) {
-  const [mode, navigate] = useState<keyof typeof modes>("Code"),
+  const [mode, navigate] = useState<keyof typeof modes>("Learn"),
     [lab, setLab] = useState(false),
     [boss, setBoss] = useState(false);
   const [skin, theme] = useState(localStorage.getItem("skin") || "P5R Phantom");
   const [sensei, show] = useState(false),
-    [language, pick] = useState<Language>(
-      languages.find((l) => l.id === "c")?.id ?? languages[0].id,
-    );
+    [tracewiseOpen, setTracewiseOpen] = useState(false),
+    [popQuizOpen, setPopQuizOpen] = useState(false);
+  const [language, pick] = useState<Language>(
+    languages.find((l) => l.id === "python")?.id ?? languages[0].id,
+  );
   const [file, opened] = useState<WorkspaceFile>(),
     [drafts, update] = useState<Record<string, string>>({});
   const [selected, choose] = useState<Record<string, string>>({}),
@@ -83,6 +103,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
     [line, hover] = useState<number | null>(null);
   const [terminal, panel] = useState<"output" | "shell" | "stdin">("output");
   const now = useNow();
+
   const health = useQuery({
     queryKey: ["health"],
     queryFn: ({ signal }) => api("GET /api/health", undefined, signal),
@@ -94,6 +115,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
   const lessons = usePages("GET /api/curriculum"),
     practice = usePages("GET /api/practice"),
     exams = usePages("GET /api/boss-exams");
+
   const code = mode === "Code",
     learn = mode === "Learn",
     projects = mode === "Projects",
@@ -113,6 +135,8 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
     code || gallery || pipeline
       ? undefined
       : (list?.find((i) => i.id === selected[slot]) ?? list?.[0]);
+  const lessonItem: Lesson | undefined =
+    item && "body_md" in item ? item : undefined;
   const challenge = item && "prompt_md" in item ? item : undefined;
   const key = JSON.stringify([
     gallery || pipeline ? "Code" : mode,
@@ -123,11 +147,11 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
     drafts[key] ??
     (code || gallery || pipeline
       ? (file?.content ?? info.example)
-      : (challenge?.starter[language] ??
-        (item && "body_md" in item ? item.starter : "")));
+      : (challenge?.starter[language] ?? lessonItem?.starter ?? ""));
   const end = timers[key],
     locked = exam && (!end || end <= now);
   const opt_level = info.opt_levels.includes(opt) ? opt : "-O0";
+
   const output = useMutation({
     mutationFn: async (request: {
       key: string;
@@ -159,6 +183,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
       return result;
     },
   });
+
   const current =
     output.variables?.key === key &&
     output.variables.source === source &&
@@ -166,6 +191,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
     output.variables.opt_level === opt_level &&
     output.variables.stdin === stdin;
   const result = current ? output.data : undefined;
+
   function run(grade = false) {
     panel("output");
     output.mutate({ key, source, language, grade, opt_level, stdin });
@@ -173,6 +199,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
   function edit(text: string) {
     update((old) => ({ ...old, [key]: text }));
   }
+
   const scanning = code && ray && info.xray;
   const scan = useXray(scanning, { source, language, edit }, opt_level);
   const draft = {
@@ -183,10 +210,12 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
       result?.diagnostics ?? (scanning ? scan.data?.diagnostics : undefined),
     stderr: result && ("stderr" in result ? result.stderr : result.feedback),
   };
+
   const task = useMutation({
     mutationFn: (fn: () => Promise<string>) => fn(),
     onSuccess: refresh,
   });
+
   function activate(next: WorkspaceFile) {
     opened(next);
     name("");
@@ -217,9 +246,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
       }
       const saved = await api("PUT /api/file", { path, content });
       if (create || !file) activate(saved);
-      else {
-        opened(saved);
-      }
+      else opened(saved);
       if (!create) {
         update((old) => {
           if (old[key] !== saved.content) return old;
@@ -231,6 +258,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
       return "Saved " + path;
     });
   }
+
   const dirty = !!file && file.content !== source;
   useEffect(() => {
     if (!Object.keys(drafts).length) return;
@@ -241,6 +269,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
     window.addEventListener("beforeunload", protect);
     return () => window.removeEventListener("beforeunload", protect);
   }, [drafts]);
+
   const [removePath, remove] = useState("");
   const [saveAs, name] = useState("");
   const nextDeadline = progress.data?.deadlines.find(
@@ -251,6 +280,15 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
     pick(lang);
     choose({ ...selected, [mode + lang]: id });
   }
+
+  const langCompletedCount = learn
+    ? (list?.filter((entry) =>
+        progress.data?.completed.some(
+          (c) => c.kind === "lesson" && c.id === entry.id,
+        ),
+      ).length ?? 0)
+    : 0;
+
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
       if (!(e.ctrlKey || e.metaKey) || !code) return;
@@ -264,6 +302,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   });
+
   return (
     <main className={skin === "P5R Phantom" ? "phantom" : "obsidian"}>
       <header>
@@ -306,8 +345,26 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
           <option>P5R Phantom</option>
           <option>Obsidian Precision</option>
         </select>
-        <button aria-pressed={sensei} onClick={() => show(!sensei)}>
-          <MessageSquareCode /> AI Sensei
+        <button
+          aria-pressed={tracewiseOpen}
+          onClick={() => {
+            setTracewiseOpen(!tracewiseOpen);
+            if (!tracewiseOpen) show(false);
+          }}
+        >
+          <GitBranch /> Tracewise
+          {progress.data?.completed.length ? (
+            <span className="pill">{progress.data.completed.length}</span>
+          ) : null}
+        </button>
+        <button
+          aria-pressed={sensei}
+          onClick={() => {
+            show(!sensei);
+            if (!sensei) setTracewiseOpen(false);
+          }}
+        >
+          <MessageSquareCode /> Local AI
         </button>
       </header>
       {(task.error || task.data || progress.error || task.isPending) && (
@@ -354,7 +411,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
         {learn && (
           <>
             <button aria-pressed={!lab} onClick={() => setLab(false)}>
-              Lessons
+              10-Module Track
             </button>
             <button aria-pressed={lab} onClick={() => setLab(true)}>
               Pipeline Lab
@@ -384,6 +441,14 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                 </option>
               ))}
             </select>
+            {(learn || mode === "Practice") && (
+              <button
+                onClick={() => setPopQuizOpen(true)}
+                title="Timed 5-question rapid-fire quiz across all 10 modules"
+              >
+                <Zap /> Rapid Test Me
+              </button>
+            )}
             {code && (
               <>
                 <select
@@ -420,20 +485,23 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
             {!code && (
               <Clock
                 now={now}
-                minutes={challenge?.time_limit_minutes ?? (exam ? 30 : 7)}
+                minutes={
+                  challenge?.time_limit_minutes ??
+                  lessonItem?.sprint_minutes ??
+                  (exam ? 30 : 7)
+                }
                 exam={exam}
                 end={end}
                 start={(value) => start({ ...timers, [key]: value })}
               />
             )}
             <span className="fill" />
-            {code && nextDeadline && (
+            {nextDeadline && (
               <button
                 className="calling"
                 title={nextDeadline.title}
                 onClick={() => {
-                  navigate("Projects");
-                  setBoss(false);
+                  navigate("Practice");
                   panel("output");
                 }}
               >
@@ -492,45 +560,102 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
             ) : (
               <aside>
                 <div className="bar">
-                  <h3>
+                  <h3 className="fill">
                     {learn
-                      ? "Lessons"
+                      ? `${info.name} · ${langCompletedCount}/${list?.length ?? 0}`
                       : exam
                         ? "Boss Fight"
                         : "Practice drills"}
                   </h3>
                 </div>
+                {learn && (
+                  <SprintLauncher
+                    language={language}
+                    languageName={info.name}
+                    progress={progress.data}
+                    now={now}
+                  />
+                )}
                 {catalog.error?.message}
                 {catalog.isPending
                   ? "Loading…"
                   : !list?.length && "No entries for this language"}
-                {list?.map((entry, i) => (
-                  <button
-                    key={entry.id}
-                    className="entry"
-                    aria-pressed={item?.id === entry.id}
-                    onClick={() => selectItem(entry.id)}
-                  >
-                    <small>
-                      {progress.data?.completed.some(
-                        (c) =>
-                          c.id === entry.id &&
-                          c.kind ===
-                            (learn
-                              ? "lesson"
-                              : exam
-                                ? "boss_exam"
-                                : "practice"),
-                      )
-                        ? "✓"
-                        : String(i + 1).padStart(2, "0")}
-                    </small>
-                    {entry.title}
-                  </button>
-                ))}
+                {learn
+                  ? ([1, 2, 3] as const).map((dayNum) => {
+                      const dayLessons = (list as Lesson[] | undefined)?.filter(
+                        (l) => (l.day ?? 1) === dayNum,
+                      );
+                      if (!dayLessons?.length) return null;
+                      return (
+                        <div key={dayNum}>
+                          <div className="day-head">
+                            DAY {dayNum} ·{" "}
+                            {dayNum === 1
+                              ? "FOUNDATIONS"
+                              : dayNum === 2
+                                ? "INTERMEDIATE"
+                                : "MASTERY & CAPSTONE"}
+                          </div>
+                          {dayLessons.map((entry, idx) => {
+                            const done = progress.data?.completed.some(
+                              (c) => c.id === entry.id && c.kind === "lesson",
+                            );
+                            const qScore = progress.data?.quiz_scores?.[entry.id];
+                            return (
+                              <button
+                                key={entry.id}
+                                className="entry"
+                                aria-pressed={item?.id === entry.id}
+                                onClick={() => selectItem(entry.id)}
+                              >
+                                <small>
+                                  {done
+                                    ? "✓"
+                                    : String(entry.module ?? idx + 1).padStart(
+                                        2,
+                                        "0",
+                                      )}
+                                </small>
+                                <span className="fill">{entry.title}</span>
+                                {qScore && (
+                                  <span className="pill">
+                                    {qScore.best}/{qScore.total}
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      );
+                    })
+                  : list?.map((entry, i) => (
+                      <button
+                        key={entry.id}
+                        className="entry"
+                        aria-pressed={item?.id === entry.id}
+                        onClick={() => selectItem(entry.id)}
+                      >
+                        <small>
+                          {progress.data?.completed.some(
+                            (c) =>
+                              c.id === entry.id &&
+                              c.kind === (exam ? "boss_exam" : "practice"),
+                          )
+                            ? "✓"
+                            : String(i + 1).padStart(2, "0")}
+                        </small>
+                        {entry.title}
+                      </button>
+                    ))}
                 {mode === "Practice" && (
-                  <div className="pad">
-                    <h3>Due reviews / {due?.length}</h3>
+                  <div className="pad col-gap">
+                    <SprintLauncher
+                      language={language}
+                      languageName={info.name}
+                      progress={progress.data}
+                      now={now}
+                    />
+                    <h3>Due reviews / {due?.length ?? 0}</h3>
                     {due?.map((r) => {
                       const ch = practice.data?.find(
                         (c) => c.id === r.practice_id,
@@ -553,7 +678,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                         )
                       );
                     })}
-                    <h3>Deadlines</h3>
+                    <h3>Hardcore Deadlines</h3>
                     <Deadlines progress={progress.data} now={now} />
                   </div>
                 )}
@@ -561,10 +686,63 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
             )}
             {item && (
               <section className="reader scroll pad">
+                {lessonItem && (
+                  <div className="row gap-sm wrap lecture-meta">
+                    <span className="pill">
+                      MODULE {lessonItem.module ?? 1}
+                    </span>
+                    <span className="pill">DAY {lessonItem.day ?? 1}</span>
+                    {lessonItem.sprint_minutes && (
+                      <span className="pill">
+                        {lessonItem.sprint_minutes}m SPRINT
+                      </span>
+                    )}
+                    <button
+                      onClick={() => {
+                        setTracewiseOpen(false);
+                        show(true);
+                      }}
+                    >
+                      <MessageSquareCode /> Ask Local AI about this lecture
+                    </button>
+                  </div>
+                )}
                 <h1>{item.title}</h1>
+                {lessonItem?.summary && (
+                  <p className="lecture-summary">{lessonItem.summary}</p>
+                )}
                 <Reader
                   text={"body_md" in item ? item.body_md : item.prompt_md}
                 />
+                {lessonItem && (
+                  <>
+                    <BuiltinsTable builtins={lessonItem.builtins} />
+                    <CheckpointQuiz
+                      lessonId={lessonItem.id}
+                      language={lessonItem.language}
+                      questions={lessonItem.quiz}
+                    />
+                    <div className="row gap-sm pad-top">
+                      <button
+                        className="primary"
+                        disabled={task.isPending}
+                        onClick={() =>
+                          task.mutate(async () => {
+                            await api("POST /api/progress", {
+                              lesson_id: item.id,
+                            });
+                            return "Lesson complete · Synced";
+                          })
+                        }
+                      >
+                        Mark Complete
+                      </button>
+                      <button onClick={() => setPopQuizOpen(true)}>
+                        <Zap /> Keep Testing Me (Pop-Quiz)
+                      </button>
+                    </div>
+                  </>
+                )}
                 {challenge && (
                   <>
                     <b>{challenge.difficulty}</b>
@@ -576,22 +754,15 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                         <pre>{ex.stdout}</pre>
                       </div>
                     ))}
-                    <button onClick={() => show(true)}>Socratic hints</button>
+                    <button
+                      onClick={() => {
+                        setTracewiseOpen(false);
+                        show(true);
+                      }}
+                    >
+                      Socratic hints / Local AI
+                    </button>
                   </>
-                )}
-                {learn && (
-                  <button
-                    className="primary"
-                    disabled={task.isPending}
-                    onClick={() =>
-                      task.mutate(async () => {
-                        await api("POST /api/progress", { lesson_id: item.id });
-                        return "Lesson complete";
-                      })
-                    }
-                  >
-                    Mark Complete
-                  </button>
                 )}
               </section>
             )}
@@ -695,20 +866,36 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
             key={key}
             draft={draft}
             prompt={challenge?.prompt_md}
+            lectureTitle={lessonItem?.title}
+            lectureMd={lessonItem?.body_md}
             close={() => show(false)}
           />
         )}
+        {tracewiseOpen && (
+          <TracewisePanel close={() => setTracewiseOpen(false)} />
+        )}
       </div>
+      {popQuizOpen && (
+        <PopQuizModal
+          language={language}
+          languageName={info.name}
+          close={() => setPopQuizOpen(false)}
+        />
+      )}
       <footer>
         <strong>{mode}</strong>
         {(gallery || pipeline) && "Code draft · "}
         {info.name}　/　{source.split("\n").length} lines
+        {progress.data?.study_minutes_today ? (
+          <>　·　{progress.data.study_minutes_today}m studied today</>
+        ) : null}
         <span className="fill" />
         {health.data?.status ?? health.error?.message}　 UTF-8　 LF
       </footer>
     </main>
   );
 }
+
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={client}>
     <App />

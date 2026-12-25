@@ -329,6 +329,102 @@ def test_deadlines_sync():
         fail("sync-desktop: missing written/triggered")
 
 
+def test_v2_curriculum_quizzes_sprints_ai_tracewise():
+    print("== V2: 60-Module Curriculum, Quizzes, Hardcore Sprints, Local AI & Tracewise ==")
+    # 1. Curriculum has 60 modules (10 per language), rich builtins, sanitized quizzes (no answer leaked)
+    status, body, _, _ = request("GET", "/api/curriculum?limit=100")
+    if expect_status("v2:curriculum-100", status, {200}):
+        items = body.get("items", [])
+        if len(items) == 60:
+            ok("v2:curriculum: 60 total modules (10 per language)")
+        else:
+            fail(f"v2:curriculum: expected 60 modules, got {len(items)}")
+        first = items[0]
+        if first.get("builtins") and first.get("quiz") and "answer" not in first["quiz"][0]:
+            ok("v2:curriculum: builtins present and quiz answers stripped")
+        else:
+            fail("v2:curriculum: missing builtins/quiz or leaked answer")
+
+    # 2. Pop-Quiz generator
+    status, pop, _, _ = request("GET", "/api/quiz/pop?language=python&count=5")
+    if expect_status("v2:quiz-pop", status, {200}) and len(pop.get("questions", [])) == 5:
+        ok("v2:quiz-pop: returned 5 randomized python questions")
+    else:
+        fail("v2:quiz-pop: unexpected response")
+
+    # 3. Grade Checkpoint Quiz & verify lesson auto-completion
+    status, graded, _, _ = request("POST", "/api/quiz/grade", {
+        "lesson_id": "py-m01-data-model",
+        "language": "python",
+        "answers": [
+            {"question_id": "py-m01-q1", "selected": 1},
+            {"question_id": "py-m01-q2", "selected": 0},
+            {"question_id": "py-m01-q3", "selected": 2},
+        ],
+    })
+    if expect_status("v2:quiz-grade", status, {200}) and graded.get("score") == 3 and graded.get("lesson_completed"):
+        ok("v2:quiz-grade: 3/3 scored and lesson auto-completed")
+    else:
+        fail(f"v2:quiz-grade: unexpected {graded!r}")
+
+    # 4. Hardcore 2-day Sprint Deadline Engine + delete
+    status, sp, _, _ = request("POST", "/api/sprints/start", {
+        "language": "python", "days": 2, "sync_desktop": False
+    })
+    if expect_status("v2:sprint-2d", status, {201}) and sp.get("created") == 6:
+        ok("v2:sprint-2d: created 6 hardcore 48h deadlines")
+        first_dl_id = sp["deadlines"][0]["id"]
+        d_status, _, _, _ = request("DELETE", "/api/deadlines?" + urllib.parse.urlencode({"id": first_dl_id}))
+        expect_status("v2:deadline-delete", d_status, {204})
+    else:
+        fail(f"v2:sprint-2d: unexpected {sp!r}")
+
+    # 5. Local AI status, config validation (rejects non-loopback!), and lecture Q&A chat
+    status, ai, _, _ = request("GET", "/api/ai/status")
+    if expect_status("v2:ai-status", status, {200}) and "connected" in ai and "endpoint" in ai:
+        ok(f"v2:ai-status: provider={ai['provider']} connected={ai['connected']}")
+    else:
+        fail("v2:ai-status: invalid payload")
+
+    bad_st, _, _, _ = request("POST", "/api/ai/config", {
+        "provider": "openai", "endpoint": "https://evil.example.com/v1", "model": "x"
+    })
+    if bad_st == 403:
+        ok("v2:ai-config: rejected non-loopback endpoint (HTTP 403)")
+    else:
+        fail(f"v2:ai-config: expected 403 for non-loopback, got {bad_st}")
+
+    status, chat, _, _ = request("POST", "/api/sensei", {
+        "language": "python",
+        "source": "a = [1, 2]; b = a; b.append(3)",
+        "mode": "chat",
+        "question": "Why did a change when I appended to b?",
+        "lecture_title": "M1 · Data Model",
+        "lecture_md": "Variables are sticky notes. Mutable lists edit in place when you call .append().",
+        "history": [],
+    })
+    if expect_status("v2:sensei-chat", status, {200}) and chat.get("answer"):
+        ok(f"v2:sensei-chat: answered via {chat.get('provider')}")
+    else:
+        fail("v2:sensei-chat: missing answer")
+
+    # 6. Tracewise status & v3 backup export schema
+    status, tw, _, _ = request("GET", "/api/tracewise/status")
+    if expect_status("v2:tracewise-status", status, {200}) and tw.get("mapped_pads", 0) >= 1:
+        ok(f"v2:tracewise-status: mapped_pads={tw['mapped_pads']} gh_user={tw.get('gh_user')}")
+    else:
+        fail(f"v2:tracewise-status: unexpected {tw!r}")
+
+    status, exp, _, _ = request("GET", "/api/tracewise/export")
+    if (expect_status("v2:tracewise-export", status, {200})
+            and exp.get("app") == "tracewise"
+            and exp.get("version") == 3
+            and "lang:python:s0:py-m01-data-model" in exp.get("done", {})):
+        ok("v2:tracewise-export: valid Tracewise v3 JSON with mapped Python M1 pad!")
+    else:
+        fail(f"v2:tracewise-export: unexpected export {exp!r}")
+
+
 TESTS = [
     test_health,
     test_languages,
@@ -341,6 +437,7 @@ TESTS = [
     test_catalogs,
     test_sensei,
     test_deadlines_sync,
+    test_v2_curriculum_quizzes_sprints_ai_tracewise,
 ]
 
 

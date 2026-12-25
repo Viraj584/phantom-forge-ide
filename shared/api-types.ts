@@ -1,4 +1,4 @@
-// Phantom Forge v1. JSON wire types. Optional fields may be omitted.
+// Phantom Forge v2. JSON wire types. Optional fields may be omitted.
 export type Language = "c" | "cpp" | "rust" | "python" | "javascript" | "asm_x86_64"
 export type OptLevel = "-O0" | "-O2" | "-O3"
 export type Timestamp = string // RFC 3339 UTC with milliseconds
@@ -116,6 +116,40 @@ export interface FileEntry {
   modified_at: Timestamp
 }
 export interface WorkspaceFile { path: string; content: string }
+export interface BuiltinRef {
+  name: string
+  signature: string
+  summary: string
+}
+export interface QuizQuestion {
+  id: string
+  kind: "predict" | "bug" | "concept"
+  question: string
+  code?: string
+  options: string[]
+}
+export interface PopQuizQuestion extends QuizQuestion {
+  lesson_id: string
+  lesson_title: string
+  module: number
+}
+export interface QuizGradeRequest {
+  lesson_id?: string
+  language: Language
+  answers: { question_id: string; selected: number }[]
+}
+export interface QuizGradeResult {
+  score: number
+  total: number
+  passed: boolean
+  lesson_completed: boolean
+  results: {
+    question_id: string
+    correct: boolean
+    expected: number
+    explanation: string
+  }[]
+}
 export interface Lesson {
   id: string
   title: string
@@ -123,6 +157,12 @@ export interface Lesson {
   body_md: string
   starter: string
   order: number
+  module?: number
+  day?: 1 | 2 | 3
+  sprint_minutes?: number
+  summary?: string
+  builtins?: BuiltinRef[]
+  quiz?: QuizQuestion[]
 }
 export interface Challenge {
   id: string
@@ -170,11 +210,50 @@ export interface Deadline extends DeadlineInput {
   id: string
   completed_at: Timestamp | null
 }
+export interface ActiveSprint {
+  language: Language
+  days: 2 | 3
+  started_at: Timestamp
+  ends_at: Timestamp
+}
 export interface Progress {
   completed: (Target & { completed_at: Timestamp })[]
   reviews: Review[]
   projects: (ProjectInstance & { verified_milestones: string[] })[]
   deadlines: Deadline[]
+  quiz_scores?: Record<string, { best: number; total: number; attempts: number }>
+  study_minutes_today?: number
+  active_sprint?: ActiveSprint | null
+}
+export interface SprintStartRequest {
+  language: Language
+  days: 2 | 3
+  sync_desktop?: boolean
+}
+export interface SprintStartResult {
+  language: Language
+  days: 2 | 3
+  created: number
+  deadlines: Deadline[]
+  desktop_synced: boolean
+  active_sprint: ActiveSprint
+}
+export interface ChatTurn {
+  role: "user" | "assistant"
+  content: string
+}
+export interface AiStatus {
+  connected: boolean
+  provider: "ollama" | "openai"
+  endpoint: string
+  model: string
+  models: string[]
+  hint?: string
+}
+export interface AiConfigRequest {
+  provider: "ollama" | "openai"
+  endpoint: string
+  model: string
 }
 export type SenseiRequest = {
   language: Language
@@ -182,14 +261,45 @@ export type SenseiRequest = {
   question?: string
   stderr?: string
   diagnostics?: Diagnostic[]
+  lecture_title?: string
+  lecture_md?: string
+  history?: ChatTurn[]
 } & (
   | { mode: "hint"; tier: 1 | 2 | 3 }
-  | { mode: "explain" | "review"; tier?: never }
+  | { mode: "explain" | "review" | "chat"; tier?: never }
 )
 export interface SenseiResult {
-  provider: "ollama" | "fallback"
-  model: "qwen3-coder:latest" | null
+  provider: "ollama" | "openai" | "fallback"
+  model: string | null
   answer: string
+}
+export interface TracewiseStatus {
+  gh_available: boolean
+  gh_user: string | null
+  gist_id: string
+  gist_url: string | null
+  auto_sync: boolean
+  last_synced: Timestamp | null
+  mapped_pads: number
+  study_minutes: number
+  tracewise_url: string
+}
+export interface TracewiseConfigRequest {
+  gist_id?: string
+  token?: string
+  auto_sync?: boolean
+}
+export interface TracewiseSyncResult {
+  gist_id: string
+  html_url: string
+  pushed_pads: number
+  merged_remote_pads: number
+  synced_at: Timestamp
+}
+export interface TracewisePullResult {
+  imported_lessons: number
+  remote_pads: number
+  synced_at: Timestamp
 }
 
 // Input is GET/DELETE query parameters or PUT/POST JSON. void means absent.
@@ -218,10 +328,21 @@ export interface Api {
   "GET /api/progress": Endpoint<void, Progress>
   "POST /api/progress": Endpoint<{ lesson_id: string }, { completed_at: Timestamp }>
   "POST /api/deadlines": Endpoint<DeadlineInput, Deadline>
+  "DELETE /api/deadlines": Endpoint<{ id?: string; all?: boolean }, void>
   "POST /api/deadlines/sync-desktop": Endpoint<Record<string, never>, {
     written: number; triggered: boolean; warning?: string
   }>
+  "POST /api/sprints/start": Endpoint<SprintStartRequest, SprintStartResult>
+  "GET /api/quiz/pop": Endpoint<{ language: Language; count?: number }, { questions: PopQuizQuestion[] }>
+  "POST /api/quiz/grade": Endpoint<QuizGradeRequest, QuizGradeResult>
+  "GET /api/ai/status": Endpoint<void, AiStatus>
+  "POST /api/ai/config": Endpoint<AiConfigRequest, AiStatus>
   "POST /api/sensei": Endpoint<SenseiRequest, SenseiResult>
+  "GET /api/tracewise/status": Endpoint<void, TracewiseStatus>
+  "POST /api/tracewise/config": Endpoint<TracewiseConfigRequest, TracewiseStatus>
+  "GET /api/tracewise/export": Endpoint<void, Record<string, unknown>>
+  "POST /api/tracewise/sync": Endpoint<{ gist_id?: string; token?: string }, TracewiseSyncResult>
+  "POST /api/tracewise/pull": Endpoint<{ gist_id?: string; token?: string }, TracewisePullResult>
 }
 export type Route = keyof Api
 export type Input<R extends Route> = Api[R]["input"]
