@@ -93,6 +93,13 @@ function CodeBlock({
   const runLang = allowInlineRun ? toRunLanguage(lang) : null;
   const isDiagram = prismLang === "plain";
 
+  useEffect(() => {
+    setInlineOut(null);
+    setPredictOpen(false);
+    setGuess("");
+    setPredictResult(null);
+  }, [code, lessonId]);
+
   const inlineRun = useMutation({
     mutationFn: () =>
       api("POST /api/run", { language: runLang!, source: code, opt_level: "-O0" }),
@@ -429,15 +436,26 @@ export function SyntaxDrillSection({
 
 /** Wraps lecture content with Option 10 Highlight-to-Ask Local AI floating pill (AI-19). */
 export function LectureCanvas({
+  resetKey,
   children,
   onAskSelection,
 }: {
+  resetKey?: string;
   children: React.ReactNode;
   onAskSelection: (quote: string) => void;
 }) {
   const ref = useRef<HTMLElement>(null);
   const [sel, setSel] = useState<{ text: string; top: number; left: number } | null>(null);
   const [readPct, setReadPct] = useState(0);
+
+  useEffect(() => {
+    if (ref.current) {
+      ref.current.scrollTop = 0;
+    }
+    setReadPct(0);
+    setSel(null);
+    window.getSelection()?.removeAllRanges();
+  }, [resetKey]);
 
   function checkSelection() {
     const s = window.getSelection();
@@ -1476,21 +1494,21 @@ export function Sensei({
         {!history.length && (
           <div className="col-gap">
             <p className="muted-copy">
-              Highlight any sentence or diagram in the lecture to ask about it, or pick a quick prompt:
+              Your personal CS Professor &amp; Principal Engineer coach. Highlight any line in the lecture, or pick a teaching mode:
             </p>
             <div className="chip-row">
               <button
-                className="ghost micro"
+                className="ghost micro accent-text"
                 disabled={ask.isPending}
                 onClick={() =>
                   ask.mutate({
                     choice: "chat",
                     customQuestion:
-                      "Explain this lecture simply with a step-by-step ASCII memory diagram and one fresh example.",
+                      "Teach me this chapter slowly from absolute zero as my computer science teacher. Start with a plain-English analogy, draw a step-by-step ASCII RAM/memory diagram, and explain how it works under the hood without skipping any step.",
                   })
                 }
               >
-                Explain lecture simply
+                Teach slowly from zero
               </button>
               <button
                 className="ghost micro"
@@ -1499,11 +1517,50 @@ export function Sensei({
                   ask.mutate({
                     choice: "chat",
                     customQuestion:
-                      "Quiz me with one tricky predict-the-output question from this lecture.",
+                      "Trace my current editor code line by line in a table (Line | Variables & Memory State | Why) so I can see exactly what the machine does at every step.",
                   })
                 }
               >
-                Quiz me
+                Trace line-by-line
+              </button>
+              <button
+                className="ghost micro"
+                disabled={ask.isPending}
+                onClick={() =>
+                  ask.mutate({
+                    choice: "chat",
+                    customQuestion:
+                      "Act as a principal software engineer teaching me logical thinking. Walk me through how to break this chapter's problem down BEFORE coding: inputs, invariants, edge cases, and step-by-step reasoning.",
+                  })
+                }
+              >
+                Train my logic
+              </button>
+              <button
+                className="ghost micro"
+                disabled={ask.isPending}
+                onClick={() =>
+                  ask.mutate({
+                    choice: "chat",
+                    customQuestion:
+                      "Give me a small, real-world mini feature to build from scratch using this chapter's concepts — with Level 1 (core), Level 2 (edge cases), and Level 3 (engineer polish) specs, without spoiling the solution.",
+                  })
+                }
+              >
+                Mini build challenge
+              </button>
+              <button
+                className="ghost micro"
+                disabled={ask.isPending}
+                onClick={() =>
+                  ask.mutate({
+                    choice: "chat",
+                    customQuestion:
+                      "Quiz me with one tricky predict-the-output or logic-debugging question from this lecture, wait for my reasoning, and then grade how I thought through it.",
+                  })
+                }
+              >
+                Quiz my logic
               </button>
               <button className="ghost micro" disabled={ask.isPending} onClick={() => ask.mutate({ choice: "explain" })}>
                 Explain Error

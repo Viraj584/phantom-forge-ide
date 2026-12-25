@@ -503,8 +503,18 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
     </section>
   );
 
+  const currentListIdx = item && list ? list.findIndex((i) => i.id === item.id) : -1;
+  const prevItem = currentListIdx > 0 && list ? list[currentListIdx - 1] : undefined;
+  const nextItem =
+    currentListIdx >= 0 && list && currentListIdx < list.length - 1
+      ? list[currentListIdx + 1]
+      : undefined;
+
   const readerNode = item && (
-    <LectureCanvas onAskSelection={askAboutHighlight}>
+    <LectureCanvas
+      resetKey={`${mode}:${language}:${item.id}`}
+      onAskSelection={askAboutHighlight}
+    >
       <header className="chapter-masthead">
         {lessonItem && (
           <div className="lecture-kicker">
@@ -574,19 +584,37 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
               (p) => p.lesson_id === lessonItem.id,
             )}
           />
-          <div className="lecture-foot row gap-sm">
+          <div className="lecture-foot row gap-sm wrap">
+            {prevItem && (
+              <button
+                className="ghost tab-word"
+                onClick={() => selectItem(prevItem.id)}
+              >
+                ← PREV
+              </button>
+            )}
             <button
               className="primary"
               disabled={task.isPending}
               onClick={() =>
                 task.mutate(async () => {
                   await api("POST /api/progress", { lesson_id: item.id });
-                  return "Lesson completed";
+                  if (nextItem) selectItem(nextItem.id);
+                  return nextItem ? "Chapter mastered · opened next chapter" : "Chapter mastered";
                 })
               }
             >
-              MARK CHAPTER COMPLETE
+              {nextItem ? "COMPLETE & NEXT CHAPTER →" : "MARK CHAPTER COMPLETE"}
             </button>
+            {nextItem && (
+              <button
+                className="subtle tab-word"
+                onClick={() => selectItem(nextItem.id)}
+              >
+                NEXT →
+              </button>
+            )}
+            <span className="fill" />
             <button className="ghost tab-word" onClick={() => setPopQuizOpen(true)}>
               RAPID POP-QUIZ
             </button>

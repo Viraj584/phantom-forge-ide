@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   BookOpen,
@@ -76,6 +76,11 @@ export function BookSearchModal({
   const [folder, setFolder] = useState<string>(defaultFolder || "all");
   const [activeBook, setActiveBook] = useState<string>(initialBook || "");
   const [activePage, setActivePage] = useState<number>(initialPage || 1);
+  const pageScrollRef = useRef<HTMLPreElement>(null);
+
+  useEffect(() => {
+    if (pageScrollRef.current) pageScrollRef.current.scrollTop = 0;
+  }, [activeBook, activePage]);
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedQ(query.trim()), 180);
@@ -271,7 +276,7 @@ export function BookSearchModal({
                     <MessageSquareCode /> Ask Local AI
                   </button>
                 </div>
-                <pre className="book-page-text scroll">{pageData.content}</pre>
+                <pre ref={pageScrollRef} className="book-page-text scroll">{pageData.content}</pre>
               </>
             ) : (
               <div className="book-empty">

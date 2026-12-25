@@ -1,0 +1,1802 @@
+{
+  "py-01-syntax-vars": {
+    "id": "py-01-syntax-vars",
+    "order": 1,
+    "language": "python",
+    "module": 1,
+    "phase": 0,
+    "phase_title": "Phase 0 \u00b7 Complete Syntax Bootcamp",
+    "day": 1,
+    "sprint_minutes": 30,
+    "title": "First lines, indentation, literals and assignment",
+    "quiz_ids": [
+      "py-01-syntax-vars-q1",
+      "py-01-syntax-vars-q2",
+      "py-01-syntax-vars-q3",
+      "py-01-syntax-vars-q4",
+      "py-01-syntax-vars-q5"
+    ]
+  },
+  "py-02-syntax-operators": {
+    "id": "py-02-syntax-operators",
+    "order": 2,
+    "language": "python",
+    "module": 2,
+    "phase": 0,
+    "phase_title": "Phase 0 \u00b7 Complete Syntax Bootcamp",
+    "day": 1,
+    "sprint_minutes": 30,
+    "title": "Operators, precedence and truth tests",
+    "quiz_ids": [
+      "py-02-syntax-operators-q1",
+      "py-02-syntax-operators-q2",
+      "py-02-syntax-operators-q3",
+      "py-02-syntax-operators-q4",
+      "py-02-syntax-operators-q5"
+    ]
+  },
+  "py-03-syntax-control": {
+    "id": "py-03-syntax-control",
+    "order": 3,
+    "language": "python",
+    "module": 3,
+    "phase": 0,
+    "phase_title": "Phase 0 \u00b7 Complete Syntax Bootcamp",
+    "day": 1,
+    "sprint_minutes": 30,
+    "title": "Branches, loops and structural patterns",
+    "quiz_ids": [
+      "py-03-syntax-control-q1",
+      "py-03-syntax-control-q2",
+      "py-03-syntax-control-q3",
+      "py-03-syntax-control-q4",
+      "py-03-syntax-control-q5"
+    ]
+  },
+  "py-04-syntax-functions-io": {
+    "id": "py-04-syntax-functions-io",
+    "order": 4,
+    "language": "python",
+    "module": 4,
+    "phase": 0,
+    "phase_title": "Phase 0 \u00b7 Complete Syntax Bootcamp",
+    "day": 1,
+    "sprint_minutes": 30,
+    "title": "Function signatures, calls and formatted I/O",
+    "quiz_ids": [
+      "py-04-syntax-functions-io-q1",
+      "py-04-syntax-functions-io-q2",
+      "py-04-syntax-functions-io-q3",
+      "py-04-syntax-functions-io-q4",
+      "py-04-syntax-functions-io-q5"
+    ]
+  },
+  "py-05-data-model": {
+    "id": "py-05-data-model",
+    "order": 5,
+    "language": "python",
+    "module": 5,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Data Model & Core Built-ins",
+    "day": 1,
+    "sprint_minutes": 30,
+    "title": "Sticky-note references and the Python data model",
+    "quiz_ids": [
+      "py-05-data-model-q1",
+      "py-05-data-model-q2",
+      "py-05-data-model-q3",
+      "py-05-data-model-q4",
+      "py-05-data-model-q5"
+    ]
+  },
+  "py-06-numbers-bytes": {
+    "id": "py-06-numbers-bytes",
+    "order": 6,
+    "language": "python",
+    "module": 6,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Data Model & Core Built-ins",
+    "day": 1,
+    "sprint_minutes": 30,
+    "title": "Numbers, code points and binary buffers",
+    "quiz_ids": [
+      "py-06-numbers-bytes-q1",
+      "py-06-numbers-bytes-q2",
+      "py-06-numbers-bytes-q3",
+      "py-06-numbers-bytes-q4",
+      "py-06-numbers-bytes-q5"
+    ]
+  },
+  "py-07-lists-tuples-slicing": {
+    "id": "py-07-lists-tuples-slicing",
+    "order": 7,
+    "language": "python",
+    "module": 7,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Data Model & Core Built-ins",
+    "day": 1,
+    "sprint_minutes": 30,
+    "title": "Lists, tuples, slices and copy depth",
+    "quiz_ids": [
+      "py-07-lists-tuples-slicing-q1",
+      "py-07-lists-tuples-slicing-q2",
+      "py-07-lists-tuples-slicing-q3",
+      "py-07-lists-tuples-slicing-q4",
+      "py-07-lists-tuples-slicing-q5"
+    ]
+  },
+  "py-08-dicts-sets": {
+    "id": "py-08-dicts-sets",
+    "order": 8,
+    "language": "python",
+    "module": 8,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Data Model & Core Built-ins",
+    "day": 2,
+    "sprint_minutes": 30,
+    "title": "Hash tables, dictionaries and set algebra",
+    "quiz_ids": [
+      "py-08-dicts-sets-q1",
+      "py-08-dicts-sets-q2",
+      "py-08-dicts-sets-q3",
+      "py-08-dicts-sets-q4",
+      "py-08-dicts-sets-q5"
+    ]
+  },
+  "py-09-comprehensions-strings": {
+    "id": "py-09-comprehensions-strings",
+    "order": 9,
+    "language": "python",
+    "module": 9,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Data Model & Core Built-ins",
+    "day": 2,
+    "sprint_minutes": 30,
+    "title": "Comprehensions, generators and the string toolkit",
+    "quiz_ids": [
+      "py-09-comprehensions-strings-q1",
+      "py-09-comprehensions-strings-q2",
+      "py-09-comprehensions-strings-q3",
+      "py-09-comprehensions-strings-q4",
+      "py-09-comprehensions-strings-q5"
+    ]
+  },
+  "py-10-iteration-builtins": {
+    "id": "py-10-iteration-builtins",
+    "order": 10,
+    "language": "python",
+    "module": 10,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Data Model & Core Built-ins",
+    "day": 2,
+    "sprint_minutes": 30,
+    "title": "Iteration built-ins and one-pass pipelines",
+    "quiz_ids": [
+      "py-10-iteration-builtins-q1",
+      "py-10-iteration-builtins-q2",
+      "py-10-iteration-builtins-q3",
+      "py-10-iteration-builtins-q4",
+      "py-10-iteration-builtins-q5"
+    ]
+  },
+  "py-11-closures-decorators": {
+    "id": "py-11-closures-decorators",
+    "order": 11,
+    "language": "python",
+    "module": 11,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 Functions, OOP & Stdlib",
+    "day": 2,
+    "sprint_minutes": 30,
+    "title": "Closures, decorator factories and introspection",
+    "quiz_ids": [
+      "py-11-closures-decorators-q1",
+      "py-11-closures-decorators-q2",
+      "py-11-closures-decorators-q3",
+      "py-11-closures-decorators-q4",
+      "py-11-closures-decorators-q5"
+    ]
+  },
+  "py-12-oop-dunders": {
+    "id": "py-12-oop-dunders",
+    "order": 12,
+    "language": "python",
+    "module": 12,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 Functions, OOP & Stdlib",
+    "day": 2,
+    "sprint_minutes": 30,
+    "title": "Objects, cooperative inheritance and runnable pipes",
+    "quiz_ids": [
+      "py-12-oop-dunders-q1",
+      "py-12-oop-dunders-q2",
+      "py-12-oop-dunders-q3",
+      "py-12-oop-dunders-q4",
+      "py-12-oop-dunders-q5"
+    ]
+  },
+  "py-13-exceptions-files": {
+    "id": "py-13-exceptions-files",
+    "order": 13,
+    "language": "python",
+    "module": 13,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 Functions, OOP & Stdlib",
+    "day": 3,
+    "sprint_minutes": 30,
+    "title": "Exceptions, paths and durable data formats",
+    "quiz_ids": [
+      "py-13-exceptions-files-q1",
+      "py-13-exceptions-files-q2",
+      "py-13-exceptions-files-q3",
+      "py-13-exceptions-files-q4",
+      "py-13-exceptions-files-q5"
+    ]
+  },
+  "py-14-stdlib-mastery": {
+    "id": "py-14-stdlib-mastery",
+    "order": 14,
+    "language": "python",
+    "module": 14,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 Functions, OOP & Stdlib",
+    "day": 3,
+    "sprint_minutes": 30,
+    "title": "Build a standard-library event processor",
+    "quiz_ids": [
+      "py-14-stdlib-mastery-q1",
+      "py-14-stdlib-mastery-q2",
+      "py-14-stdlib-mastery-q3",
+      "py-14-stdlib-mastery-q4",
+      "py-14-stdlib-mastery-q5"
+    ]
+  },
+  "py-15-typing-pydantic": {
+    "id": "py-15-typing-pydantic",
+    "order": 15,
+    "language": "python",
+    "module": 15,
+    "phase": 3,
+    "phase_title": "Phase 3 \u00b7 Typing, Generators & Async",
+    "day": 3,
+    "sprint_minutes": 30,
+    "title": "Static types and runtime model validation",
+    "quiz_ids": [
+      "py-15-typing-pydantic-q1",
+      "py-15-typing-pydantic-q2",
+      "py-15-typing-pydantic-q3",
+      "py-15-typing-pydantic-q4",
+      "py-15-typing-pydantic-q5"
+    ]
+  },
+  "py-16-generators-context": {
+    "id": "py-16-generators-context",
+    "order": 16,
+    "language": "python",
+    "module": 16,
+    "phase": 3,
+    "phase_title": "Phase 3 \u00b7 Typing, Generators & Async",
+    "day": 3,
+    "sprint_minutes": 30,
+    "title": "Lazy token streams and resource lifetimes",
+    "quiz_ids": [
+      "py-16-generators-context-q1",
+      "py-16-generators-context-q2",
+      "py-16-generators-context-q3",
+      "py-16-generators-context-q4",
+      "py-16-generators-context-q5"
+    ]
+  },
+  "py-17-async-concurrency": {
+    "id": "py-17-async-concurrency",
+    "order": 17,
+    "language": "python",
+    "module": 17,
+    "phase": 3,
+    "phase_title": "Phase 3 \u00b7 Typing, Generators & Async",
+    "day": 4,
+    "sprint_minutes": 30,
+    "title": "Cooperative scheduling and worker pools",
+    "quiz_ids": [
+      "py-17-async-concurrency-q1",
+      "py-17-async-concurrency-q2",
+      "py-17-async-concurrency-q3",
+      "py-17-async-concurrency-q4",
+      "py-17-async-concurrency-q5"
+    ]
+  },
+  "py-18-descriptors-metaclasses": {
+    "id": "py-18-descriptors-metaclasses",
+    "order": 18,
+    "language": "python",
+    "module": 18,
+    "phase": 4,
+    "phase_title": "Phase 4 \u00b7 Internals, Metaprogramming & GenAI",
+    "day": 4,
+    "sprint_minutes": 30,
+    "title": "Inside attribute access and class creation",
+    "quiz_ids": [
+      "py-18-descriptors-metaclasses-q1",
+      "py-18-descriptors-metaclasses-q2",
+      "py-18-descriptors-metaclasses-q3",
+      "py-18-descriptors-metaclasses-q4",
+      "py-18-descriptors-metaclasses-q5"
+    ]
+  },
+  "py-19-genai-rag-math": {
+    "id": "py-19-genai-rag-math",
+    "order": 19,
+    "language": "python",
+    "module": 19,
+    "phase": 4,
+    "phase_title": "Phase 4 \u00b7 Internals, Metaprogramming & GenAI",
+    "day": 5,
+    "sprint_minutes": 30,
+    "title": "Retrieval math, budgets and resilient tool calls",
+    "quiz_ids": [
+      "py-19-genai-rag-math-q1",
+      "py-19-genai-rag-math-q2",
+      "py-19-genai-rag-math-q3",
+      "py-19-genai-rag-math-q4",
+      "py-19-genai-rag-math-q5"
+    ]
+  },
+  "py-20-langgraph-capstone": {
+    "id": "py-20-langgraph-capstone",
+    "order": 20,
+    "language": "python",
+    "module": 20,
+    "phase": 4,
+    "phase_title": "Phase 4 \u00b7 Internals, Metaprogramming & GenAI",
+    "day": 5,
+    "sprint_minutes": 30,
+    "title": "Capstone \u2014 a checkpointed search agent",
+    "quiz_ids": [
+      "py-20-langgraph-capstone-q1",
+      "py-20-langgraph-capstone-q2",
+      "py-20-langgraph-capstone-q3",
+      "py-20-langgraph-capstone-q4",
+      "py-20-langgraph-capstone-q5"
+    ]
+  },
+  "rs-01-syntax-bindings": {
+    "id": "rs-01-syntax-bindings",
+    "order": 21,
+    "language": "rust",
+    "module": 1,
+    "phase": 0,
+    "phase_title": "Phase 0 \u00b7 Complete Syntax Bootcamp",
+    "day": 1,
+    "sprint_minutes": 30,
+    "title": "M1 \u00b7 Bindings, shadowing and scalar types",
+    "quiz_ids": [
+      "rs-m01-q1",
+      "rs-m01-q2",
+      "rs-m01-q3",
+      "rs-m01-q4",
+      "rs-m01-q5"
+    ]
+  },
+  "rs-02-syntax-expressions": {
+    "id": "rs-02-syntax-expressions",
+    "order": 22,
+    "language": "rust",
+    "module": 2,
+    "phase": 0,
+    "phase_title": "Phase 0 \u00b7 Complete Syntax Bootcamp",
+    "day": 1,
+    "sprint_minutes": 30,
+    "title": "M2 \u00b7 Expressions, blocks and overflow policies",
+    "quiz_ids": [
+      "rs-m02-q1",
+      "rs-m02-q2",
+      "rs-m02-q3",
+      "rs-m02-q4",
+      "rs-m02-q5"
+    ]
+  },
+  "rs-03-syntax-control": {
+    "id": "rs-03-syntax-control",
+    "order": 23,
+    "language": "rust",
+    "module": 3,
+    "phase": 0,
+    "phase_title": "Phase 0 \u00b7 Complete Syntax Bootcamp",
+    "day": 1,
+    "sprint_minutes": 30,
+    "title": "M3 \u00b7 Control flow, ranges and pattern exits",
+    "quiz_ids": [
+      "rs-m03-q1",
+      "rs-m03-q2",
+      "rs-m03-q3",
+      "rs-m03-q4",
+      "rs-m03-q5"
+    ]
+  },
+  "rs-04-syntax-functions-fmt": {
+    "id": "rs-04-syntax-functions-fmt",
+    "order": 24,
+    "language": "rust",
+    "module": 4,
+    "phase": 0,
+    "phase_title": "Phase 0 \u00b7 Complete Syntax Bootcamp",
+    "day": 1,
+    "sprint_minutes": 30,
+    "title": "M4 \u00b7 Functions, closures, formatting and modules",
+    "quiz_ids": [
+      "rs-m04-q1",
+      "rs-m04-q2",
+      "rs-m04-q3",
+      "rs-m04-q4",
+      "rs-m04-q5"
+    ]
+  },
+  "rs-05-ownership-moves": {
+    "id": "rs-05-ownership-moves",
+    "order": 25,
+    "language": "rust",
+    "module": 5,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Ownership, Memory & Core Types",
+    "day": 1,
+    "sprint_minutes": 40,
+    "title": "M5 \u00b7 Ownership, moves, Copy, Clone and Drop",
+    "quiz_ids": [
+      "rs-m05-q1",
+      "rs-m05-q2",
+      "rs-m05-q3",
+      "rs-m05-q4",
+      "rs-m05-q5"
+    ]
+  },
+  "rs-06-borrowing-slices": {
+    "id": "rs-06-borrowing-slices",
+    "order": 26,
+    "language": "rust",
+    "module": 6,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Ownership, Memory & Core Types",
+    "day": 1,
+    "sprint_minutes": 40,
+    "title": "M6 \u00b7 Borrowing, non-lexical lifetimes and slices",
+    "quiz_ids": [
+      "rs-m06-q1",
+      "rs-m06-q2",
+      "rs-m06-q3",
+      "rs-m06-q4",
+      "rs-m06-q5"
+    ]
+  },
+  "rs-07-strings-utf8": {
+    "id": "rs-07-strings-utf8",
+    "order": 27,
+    "language": "rust",
+    "module": 7,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Ownership, Memory & Core Types",
+    "day": 1,
+    "sprint_minutes": 40,
+    "title": "M7 \u00b7 String, &str, UTF-8 and native paths",
+    "quiz_ids": [
+      "rs-m07-q1",
+      "rs-m07-q2",
+      "rs-m07-q3",
+      "rs-m07-q4",
+      "rs-m07-q5"
+    ]
+  },
+  "rs-08-structs-methods": {
+    "id": "rs-08-structs-methods",
+    "order": 28,
+    "language": "rust",
+    "module": 8,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Ownership, Memory & Core Types",
+    "day": 2,
+    "sprint_minutes": 40,
+    "title": "M8 \u00b7 Struct shapes, methods and constructors",
+    "quiz_ids": [
+      "rs-m08-q1",
+      "rs-m08-q2",
+      "rs-m08-q3",
+      "rs-m08-q4",
+      "rs-m08-q5"
+    ]
+  },
+  "rs-09-enums-patterns": {
+    "id": "rs-09-enums-patterns",
+    "order": 29,
+    "language": "rust",
+    "module": 9,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Ownership, Memory & Core Types",
+    "day": 2,
+    "sprint_minutes": 40,
+    "title": "M9 \u00b7 Payload enums, exhaustive patterns and niches",
+    "quiz_ids": [
+      "rs-m09-q1",
+      "rs-m09-q2",
+      "rs-m09-q3",
+      "rs-m09-q4",
+      "rs-m09-q5"
+    ]
+  },
+  "rs-10-lifetimes-core": {
+    "id": "rs-10-lifetimes-core",
+    "order": 30,
+    "language": "rust",
+    "module": 10,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Ownership, Memory & Core Types",
+    "day": 2,
+    "sprint_minutes": 40,
+    "title": "M10 \u00b7 Lifetime relationships and borrow-checker repairs",
+    "quiz_ids": [
+      "rs-m10-q1",
+      "rs-m10-q2",
+      "rs-m10-q3",
+      "rs-m10-q4",
+      "rs-m10-q5"
+    ]
+  },
+  "rs-11-traits-generics": {
+    "id": "rs-11-traits-generics",
+    "order": 31,
+    "language": "rust",
+    "module": 11,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 Traits, Errors & Iterators",
+    "day": 2,
+    "sprint_minutes": 45,
+    "title": "M11 \u00b7 Traits, bounds and dispatch",
+    "quiz_ids": [
+      "rs-m11-q1",
+      "rs-m11-q2",
+      "rs-m11-q3",
+      "rs-m11-q4",
+      "rs-m11-q5"
+    ]
+  },
+  "rs-12-errors-result": {
+    "id": "rs-12-errors-result",
+    "order": 32,
+    "language": "rust",
+    "module": 12,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 Traits, Errors & Iterators",
+    "day": 2,
+    "sprint_minutes": 45,
+    "title": "M12 \u00b7 Recoverable errors and propagation",
+    "quiz_ids": [
+      "rs-m12-q1",
+      "rs-m12-q2",
+      "rs-m12-q3",
+      "rs-m12-q4",
+      "rs-m12-q5"
+    ]
+  },
+  "rs-13-collections-entries": {
+    "id": "rs-13-collections-entries",
+    "order": 33,
+    "language": "rust",
+    "module": 13,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 Traits, Errors & Iterators",
+    "day": 3,
+    "sprint_minutes": 45,
+    "title": "M13 \u00b7 Collections, entries and borrowed keys",
+    "quiz_ids": [
+      "rs-m13-q1",
+      "rs-m13-q2",
+      "rs-m13-q3",
+      "rs-m13-q4",
+      "rs-m13-q5"
+    ]
+  },
+  "rs-14-iterators-closures": {
+    "id": "rs-14-iterators-closures",
+    "order": 34,
+    "language": "rust",
+    "module": 14,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 Traits, Errors & Iterators",
+    "day": 3,
+    "sprint_minutes": 45,
+    "title": "M14 \u00b7 Iterator pipelines and closure captures",
+    "quiz_ids": [
+      "rs-m14-q1",
+      "rs-m14-q2",
+      "rs-m14-q3",
+      "rs-m14-q4",
+      "rs-m14-q5"
+    ]
+  },
+  "rs-15-smart-pointers": {
+    "id": "rs-15-smart-pointers",
+    "order": 35,
+    "language": "rust",
+    "module": 15,
+    "phase": 3,
+    "phase_title": "Phase 3 \u00b7 Smart Pointers, Concurrency & Async",
+    "day": 3,
+    "sprint_minutes": 45,
+    "title": "M15 \u00b7 Smart pointers and interior mutability",
+    "quiz_ids": [
+      "rs-m15-q1",
+      "rs-m15-q2",
+      "rs-m15-q3",
+      "rs-m15-q4",
+      "rs-m15-q5"
+    ]
+  },
+  "rs-16-concurrency-channels": {
+    "id": "rs-16-concurrency-channels",
+    "order": 36,
+    "language": "rust",
+    "module": 16,
+    "phase": 3,
+    "phase_title": "Phase 3 \u00b7 Smart Pointers, Concurrency & Async",
+    "day": 4,
+    "sprint_minutes": 45,
+    "title": "M16 \u00b7 Scoped workers, channels and shared state",
+    "quiz_ids": [
+      "rs-m16-q1",
+      "rs-m16-q2",
+      "rs-m16-q3",
+      "rs-m16-q4",
+      "rs-m16-q5"
+    ]
+  },
+  "rs-17-async-futures": {
+    "id": "rs-17-async-futures",
+    "order": 37,
+    "language": "rust",
+    "module": 17,
+    "phase": 3,
+    "phase_title": "Phase 3 \u00b7 Smart Pointers, Concurrency & Async",
+    "day": 4,
+    "sprint_minutes": 45,
+    "title": "M17 \u00b7 Futures, pinning and wakeups",
+    "quiz_ids": [
+      "rs-m17-q1",
+      "rs-m17-q2",
+      "rs-m17-q3",
+      "rs-m17-q4",
+      "rs-m17-q5"
+    ]
+  },
+  "rs-18-advanced-lifetimes-types": {
+    "id": "rs-18-advanced-lifetimes-types",
+    "order": 38,
+    "language": "rust",
+    "module": 18,
+    "phase": 4,
+    "phase_title": "Phase 4 \u00b7 Expert Internals, Macros & Unsafe",
+    "day": 4,
+    "sprint_minutes": 45,
+    "title": "M18 \u00b7 Variance, higher-ranked bounds and typestate",
+    "quiz_ids": [
+      "rs-m18-q1",
+      "rs-m18-q2",
+      "rs-m18-q3",
+      "rs-m18-q4",
+      "rs-m18-q5"
+    ]
+  },
+  "rs-19-macros-metaprog": {
+    "id": "rs-19-macros-metaprog",
+    "order": 39,
+    "language": "rust",
+    "module": 19,
+    "phase": 4,
+    "phase_title": "Phase 4 \u00b7 Expert Internals, Macros & Unsafe",
+    "day": 5,
+    "sprint_minutes": 45,
+    "title": "M19 \u00b7 Declarative macros and procedural derives",
+    "quiz_ids": [
+      "rs-m19-q1",
+      "rs-m19-q2",
+      "rs-m19-q3",
+      "rs-m19-q4",
+      "rs-m19-q5"
+    ]
+  },
+  "rs-20-unsafe-ffi-vm": {
+    "id": "rs-20-unsafe-ffi-vm",
+    "order": 40,
+    "language": "rust",
+    "module": 20,
+    "phase": 4,
+    "phase_title": "Phase 4 \u00b7 Expert Internals, Macros & Unsafe",
+    "day": 5,
+    "sprint_minutes": 45,
+    "title": "M20 \u00b7 Unsafe boundaries, C interfaces and a safe bytecode VM",
+    "quiz_ids": [
+      "rs-m20-q1",
+      "rs-m20-q2",
+      "rs-m20-q3",
+      "rs-m20-q4",
+      "rs-m20-q5"
+    ]
+  },
+  "c-01-syntax-types": {
+    "id": "c-01-syntax-types",
+    "order": 41,
+    "language": "c",
+    "module": 1,
+    "phase": 0,
+    "phase_title": "Phase 0 \u00b7 Complete Syntax Bootcamp",
+    "day": 1,
+    "sprint_minutes": 45,
+    "title": "Complete C17 syntax from #include to sizeof",
+    "quiz_ids": [
+      "c-m01-q1",
+      "c-m01-q2",
+      "c-m01-q3",
+      "c-m01-q4",
+      "c-m01-q5"
+    ]
+  },
+  "c-02-syntax-operators": {
+    "id": "c-02-syntax-operators",
+    "order": 42,
+    "language": "c",
+    "module": 2,
+    "phase": 0,
+    "phase_title": "Phase 0 \u00b7 Complete Syntax Bootcamp",
+    "day": 1,
+    "sprint_minutes": 45,
+    "title": "Operators, promotions and sequence points",
+    "quiz_ids": [
+      "c-m02-q1",
+      "c-m02-q2",
+      "c-m02-q3",
+      "c-m02-q4",
+      "c-m02-q5"
+    ]
+  },
+  "c-03-syntax-control": {
+    "id": "c-03-syntax-control",
+    "order": 43,
+    "language": "c",
+    "module": 3,
+    "phase": 0,
+    "phase_title": "Phase 0 \u00b7 Complete Syntax Bootcamp",
+    "day": 1,
+    "sprint_minutes": 45,
+    "title": "Control flow from if to structured cleanup",
+    "quiz_ids": [
+      "c-m03-q1",
+      "c-m03-q2",
+      "c-m03-q3",
+      "c-m03-q4",
+      "c-m03-q5"
+    ]
+  },
+  "c-04-syntax-functions-io": {
+    "id": "c-04-syntax-functions-io",
+    "order": 44,
+    "language": "c",
+    "module": 4,
+    "phase": 0,
+    "phase_title": "Phase 0 \u00b7 Complete Syntax Bootcamp",
+    "day": 1,
+    "sprint_minutes": 45,
+    "title": "Function prototypes, out-pointers and formatted I/O",
+    "quiz_ids": [
+      "c-m04-q1",
+      "c-m04-q2",
+      "c-m04-q3",
+      "c-m04-q4",
+      "c-m04-q5"
+    ]
+  },
+  "c-05-pointers-memory": {
+    "id": "c-05-pointers-memory",
+    "order": 45,
+    "language": "c",
+    "module": 5,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Pointers, Memory & Data Layout",
+    "day": 1,
+    "sprint_minutes": 45,
+    "title": "Memory as bytes, typed pointers and double indirection",
+    "quiz_ids": [
+      "c-m05-q1",
+      "c-m05-q2",
+      "c-m05-q3",
+      "c-m05-q4",
+      "c-m05-q5"
+    ]
+  },
+  "c-06-arrays-arithmetic": {
+    "id": "c-06-arrays-arithmetic",
+    "order": 46,
+    "language": "c",
+    "module": 6,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Pointers, Memory & Data Layout",
+    "day": 1,
+    "sprint_minutes": 45,
+    "title": "Contiguous arrays, pointer arithmetic and restrict",
+    "quiz_ids": [
+      "c-m06-q1",
+      "c-m06-q2",
+      "c-m06-q3",
+      "c-m06-q4",
+      "c-m06-q5"
+    ]
+  },
+  "c-07-strings-buffers": {
+    "id": "c-07-strings-buffers",
+    "order": 47,
+    "language": "c",
+    "module": 7,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Pointers, Memory & Data Layout",
+    "day": 1,
+    "sprint_minutes": 45,
+    "title": "NUL-terminated strings, bounded buffers and strtol",
+    "quiz_ids": [
+      "c-m07-q1",
+      "c-m07-q2",
+      "c-m07-q3",
+      "c-m07-q4",
+      "c-m07-q5"
+    ]
+  },
+  "c-08-structs-alignment": {
+    "id": "c-08-structs-alignment",
+    "order": 48,
+    "language": "c",
+    "module": 8,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Pointers, Memory & Data Layout",
+    "day": 2,
+    "sprint_minutes": 45,
+    "title": "Struct alignment, flexible arrays and tagged unions",
+    "quiz_ids": [
+      "c-m08-q1",
+      "c-m08-q2",
+      "c-m08-q3",
+      "c-m08-q4",
+      "c-m08-q5"
+    ]
+  },
+  "c-09-heap-ownership": {
+    "id": "c-09-heap-ownership",
+    "order": 49,
+    "language": "c",
+    "module": 9,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Pointers, Memory & Data Layout",
+    "day": 2,
+    "sprint_minutes": 45,
+    "title": "Stack and heap lifetimes, realloc and ownership",
+    "quiz_ids": [
+      "c-m09-q1",
+      "c-m09-q2",
+      "c-m09-q3",
+      "c-m09-q4",
+      "c-m09-q5"
+    ]
+  },
+  "c-10-enums-typedefs-storage": {
+    "id": "c-10-enums-typedefs-storage",
+    "order": 50,
+    "language": "c",
+    "module": 10,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Pointers, Memory & Data Layout",
+    "day": 2,
+    "sprint_minutes": 45,
+    "title": "typedef, enum, storage classes and linkage",
+    "quiz_ids": [
+      "c-m10-q1",
+      "c-m10-q2",
+      "c-m10-q3",
+      "c-m10-q4",
+      "c-m10-q5"
+    ]
+  },
+  "c-11-bitwise-endianness": {
+    "id": "c-11-bitwise-endianness",
+    "order": 51,
+    "language": "c",
+    "module": 11,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 Bitwise, Callbacks & Build Pipeline",
+    "day": 2,
+    "sprint_minutes": 45,
+    "title": "Bit masks, byte order and device registers",
+    "quiz_ids": [
+      "c-m11-q1",
+      "c-m11-q2",
+      "c-m11-q3",
+      "c-m11-q4",
+      "c-m11-q5"
+    ]
+  },
+  "c-12-fn-pointers-vtables": {
+    "id": "c-12-fn-pointers-vtables",
+    "order": 52,
+    "language": "c",
+    "module": 12,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 Bitwise, Callbacks & Build Pipeline",
+    "day": 2,
+    "sprint_minutes": 45,
+    "title": "Function pointers, search callbacks and vtables",
+    "quiz_ids": [
+      "c-m12-q1",
+      "c-m12-q2",
+      "c-m12-q3",
+      "c-m12-q4",
+      "c-m12-q5"
+    ]
+  },
+  "c-13-preprocessor-linkage": {
+    "id": "c-13-preprocessor-linkage",
+    "order": 53,
+    "language": "c",
+    "module": 13,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 Bitwise, Callbacks & Build Pipeline",
+    "day": 3,
+    "sprint_minutes": 45,
+    "title": "From macro expansion to a linked executable",
+    "quiz_ids": [
+      "c-m13-q1",
+      "c-m13-q2",
+      "c-m13-q3",
+      "c-m13-q4",
+      "c-m13-q5"
+    ]
+  },
+  "c-14-stdio-posix-io": {
+    "id": "c-14-stdio-posix-io",
+    "order": 54,
+    "language": "c",
+    "module": 14,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 Bitwise, Callbacks & Build Pipeline",
+    "day": 3,
+    "sprint_minutes": 45,
+    "title": "Buffered streams and short POSIX transfers",
+    "quiz_ids": [
+      "c-m14-q1",
+      "c-m14-q2",
+      "c-m14-q3",
+      "c-m14-q4",
+      "c-m14-q5"
+    ]
+  },
+  "c-15-processes-pipes-signals": {
+    "id": "c-15-processes-pipes-signals",
+    "order": 55,
+    "language": "c",
+    "module": 15,
+    "phase": 3,
+    "phase_title": "Phase 3 \u00b7 POSIX I/O, Processes & Atomics",
+    "day": 3,
+    "sprint_minutes": 45,
+    "title": "Process lifetimes, pipe ownership and signal delivery",
+    "quiz_ids": [
+      "c-m15-q1",
+      "c-m15-q2",
+      "c-m15-q3",
+      "c-m15-q4",
+      "c-m15-q5"
+    ]
+  },
+  "c-16-pthreads-atomics": {
+    "id": "c-16-pthreads-atomics",
+    "order": 56,
+    "language": "c",
+    "module": 16,
+    "phase": 3,
+    "phase_title": "Phase 3 \u00b7 POSIX I/O, Processes & Atomics",
+    "day": 4,
+    "sprint_minutes": 45,
+    "title": "Mutexes, condition variables and atomic publication",
+    "quiz_ids": [
+      "c-m16-q1",
+      "c-m16-q2",
+      "c-m16-q3",
+      "c-m16-q4",
+      "c-m16-q5"
+    ]
+  },
+  "c-17-ub-sanitizers": {
+    "id": "c-17-ub-sanitizers",
+    "order": 57,
+    "language": "c",
+    "module": 17,
+    "phase": 4,
+    "phase_title": "Phase 4 \u00b7 UB, Sanitizers & Systems Architecture",
+    "day": 4,
+    "sprint_minutes": 45,
+    "title": "Undefined behavior and sanitizer diagnostics",
+    "quiz_ids": [
+      "c-m17-q1",
+      "c-m17-q2",
+      "c-m17-q3",
+      "c-m17-q4",
+      "c-m17-q5"
+    ]
+  },
+  "c-18-binary-protocols-mmap": {
+    "id": "c-18-binary-protocols-mmap",
+    "order": 58,
+    "language": "c",
+    "module": 18,
+    "phase": 4,
+    "phase_title": "Phase 4 \u00b7 UB, Sanitizers & Systems Architecture",
+    "day": 4,
+    "sprint_minutes": 45,
+    "title": "Binary frames, ring buffers and mapped files",
+    "quiz_ids": [
+      "c-m18-q1",
+      "c-m18-q2",
+      "c-m18-q3",
+      "c-m18-q4",
+      "c-m18-q5"
+    ]
+  },
+  "c-19-custom-allocators": {
+    "id": "c-19-custom-allocators",
+    "order": 59,
+    "language": "c",
+    "module": 19,
+    "phase": 4,
+    "phase_title": "Phase 4 \u00b7 UB, Sanitizers & Systems Architecture",
+    "day": 5,
+    "sprint_minutes": 45,
+    "title": "Aligned arenas, free lists and slabs",
+    "quiz_ids": [
+      "c-m19-q1",
+      "c-m19-q2",
+      "c-m19-q3",
+      "c-m19-q4",
+      "c-m19-q5"
+    ]
+  },
+  "c-20-systems-capstone": {
+    "id": "c-20-systems-capstone",
+    "order": 60,
+    "language": "c",
+    "module": 20,
+    "phase": 4,
+    "phase_title": "Phase 4 \u00b7 UB, Sanitizers & Systems Architecture",
+    "day": 5,
+    "sprint_minutes": 45,
+    "title": "Capstone: a zero-copy C17 command dispatcher",
+    "quiz_ids": [
+      "c-m20-q1",
+      "c-m20-q2",
+      "c-m20-q3",
+      "c-m20-q4",
+      "c-m20-q5"
+    ]
+  },
+  "cpp-01-syntax-init": {
+    "id": "cpp-01-syntax-init",
+    "order": 61,
+    "language": "cpp",
+    "module": 1,
+    "phase": 0,
+    "phase_title": "Phase 0 \u00b7 Complete Syntax Bootcamp",
+    "day": 1,
+    "sprint_minutes": 45,
+    "title": "Modern C++20 initialization, deduction and output",
+    "quiz_ids": [
+      "cpp-m01-q1",
+      "cpp-m01-q2",
+      "cpp-m01-q3",
+      "cpp-m01-q4",
+      "cpp-m01-q5"
+    ]
+  },
+  "cpp-02-syntax-control": {
+    "id": "cpp-02-syntax-control",
+    "order": 62,
+    "language": "cpp",
+    "module": 2,
+    "phase": 0,
+    "phase_title": "Phase 0 \u00b7 Complete Syntax Bootcamp",
+    "day": 1,
+    "sprint_minutes": 45,
+    "title": "Scoped decisions, range loops and three-way comparison",
+    "quiz_ids": [
+      "cpp-m02-q1",
+      "cpp-m02-q2",
+      "cpp-m02-q3",
+      "cpp-m02-q4",
+      "cpp-m02-q5"
+    ]
+  },
+  "cpp-03-syntax-functions": {
+    "id": "cpp-03-syntax-functions",
+    "order": 63,
+    "language": "cpp",
+    "module": 3,
+    "phase": 0,
+    "phase_title": "Phase 0 \u00b7 Complete Syntax Bootcamp",
+    "day": 1,
+    "sprint_minutes": 45,
+    "title": "Overloads, default arguments and parameter contracts",
+    "quiz_ids": [
+      "cpp-m03-q1",
+      "cpp-m03-q2",
+      "cpp-m03-q3",
+      "cpp-m03-q4",
+      "cpp-m03-q5"
+    ]
+  },
+  "cpp-04-syntax-classes": {
+    "id": "cpp-04-syntax-classes",
+    "order": 64,
+    "language": "cpp",
+    "module": 4,
+    "phase": 0,
+    "phase_title": "Phase 0 \u00b7 Complete Syntax Bootcamp",
+    "day": 1,
+    "sprint_minutes": 45,
+    "title": "Class invariants and special members",
+    "quiz_ids": [
+      "cpp-m04-q1",
+      "cpp-m04-q2",
+      "cpp-m04-q3",
+      "cpp-m04-q4",
+      "cpp-m04-q5"
+    ]
+  },
+  "cpp-05-raii-smart-ptrs": {
+    "id": "cpp-05-raii-smart-ptrs",
+    "order": 65,
+    "language": "cpp",
+    "module": 5,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 References, RAII & Core STL",
+    "day": 1,
+    "sprint_minutes": 45,
+    "title": "RAII, the Rule of Zero and smart pointers",
+    "quiz_ids": [
+      "cpp-m05-q1",
+      "cpp-m05-q2",
+      "cpp-m05-q3",
+      "cpp-m05-q4",
+      "cpp-m05-q5"
+    ]
+  },
+  "cpp-06-vector-array-memory": {
+    "id": "cpp-06-vector-array-memory",
+    "order": 66,
+    "language": "cpp",
+    "module": 6,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 References, RAII & Core STL",
+    "day": 1,
+    "sprint_minutes": 45,
+    "title": "Contiguous storage, vector growth and fixed arrays",
+    "quiz_ids": [
+      "cpp-m06-q1",
+      "cpp-m06-q2",
+      "cpp-m06-q3",
+      "cpp-m06-q4",
+      "cpp-m06-q5"
+    ]
+  },
+  "cpp-07-views-span-stringview": {
+    "id": "cpp-07-views-span-stringview",
+    "order": 67,
+    "language": "cpp",
+    "module": 7,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 References, RAII & Core STL",
+    "day": 1,
+    "sprint_minutes": 45,
+    "title": "Borrowed text and buffers with string_view and span",
+    "quiz_ids": [
+      "cpp-m07-q1",
+      "cpp-m07-q2",
+      "cpp-m07-q3",
+      "cpp-m07-q4",
+      "cpp-m07-q5"
+    ]
+  },
+  "cpp-08-associative-containers": {
+    "id": "cpp-08-associative-containers",
+    "order": 68,
+    "language": "cpp",
+    "module": 8,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 References, RAII & Core STL",
+    "day": 2,
+    "sprint_minutes": 45,
+    "title": "Ordered keys, hash tables and transparent lookup",
+    "quiz_ids": [
+      "cpp-m08-q1",
+      "cpp-m08-q2",
+      "cpp-m08-q3",
+      "cpp-m08-q4",
+      "cpp-m08-q5"
+    ]
+  },
+  "cpp-09-lambdas-closures": {
+    "id": "cpp-09-lambdas-closures",
+    "order": 69,
+    "language": "cpp",
+    "module": 9,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 References, RAII & Core STL",
+    "day": 2,
+    "sprint_minutes": 45,
+    "title": "Lambda captures, closure objects and generic calls",
+    "quiz_ids": [
+      "cpp-m09-q1",
+      "cpp-m09-q2",
+      "cpp-m09-q3",
+      "cpp-m09-q4",
+      "cpp-m09-q5"
+    ]
+  },
+  "cpp-10-algorithms-ranges": {
+    "id": "cpp-10-algorithms-ranges",
+    "order": 70,
+    "language": "cpp",
+    "module": 10,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 References, RAII & Core STL",
+    "day": 2,
+    "sprint_minutes": 45,
+    "title": "STL algorithms and lazy C++20 ranges",
+    "quiz_ids": [
+      "cpp-m10-q1",
+      "cpp-m10-q2",
+      "cpp-m10-q3",
+      "cpp-m10-q4",
+      "cpp-m10-q5"
+    ]
+  },
+  "cpp-11-oop-vtables": {
+    "id": "cpp-11-oop-vtables",
+    "order": 71,
+    "language": "cpp",
+    "module": 11,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 OOP, Move Semantics & Templates",
+    "day": 2,
+    "sprint_minutes": 45,
+    "title": "Virtual dispatch, slicing and static polymorphism",
+    "quiz_ids": [
+      "cpp-m11-q1",
+      "cpp-m11-q2",
+      "cpp-m11-q3",
+      "cpp-m11-q4",
+      "cpp-m11-q5"
+    ]
+  },
+  "cpp-12-move-forwarding": {
+    "id": "cpp-12-move-forwarding",
+    "order": 72,
+    "language": "cpp",
+    "module": 12,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 OOP, Move Semantics & Templates",
+    "day": 2,
+    "sprint_minutes": 45,
+    "title": "Value categories and ownership transfer",
+    "quiz_ids": [
+      "cpp-m12-q1",
+      "cpp-m12-q2",
+      "cpp-m12-q3",
+      "cpp-m12-q4",
+      "cpp-m12-q5"
+    ]
+  },
+  "cpp-13-templates-concepts": {
+    "id": "cpp-13-templates-concepts",
+    "order": 73,
+    "language": "cpp",
+    "module": 13,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 OOP, Move Semantics & Templates",
+    "day": 3,
+    "sprint_minutes": 45,
+    "title": "Templates, concepts and constant evaluation",
+    "quiz_ids": [
+      "cpp-m13-q1",
+      "cpp-m13-q2",
+      "cpp-m13-q3",
+      "cpp-m13-q4",
+      "cpp-m13-q5"
+    ]
+  },
+  "cpp-14-optional-variant-errors": {
+    "id": "cpp-14-optional-variant-errors",
+    "order": 74,
+    "language": "cpp",
+    "module": 14,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 OOP, Move Semantics & Templates",
+    "day": 3,
+    "sprint_minutes": 45,
+    "title": "Represent absence and failure explicitly",
+    "quiz_ids": [
+      "cpp-m14-q1",
+      "cpp-m14-q2",
+      "cpp-m14-q3",
+      "cpp-m14-q4",
+      "cpp-m14-q5"
+    ]
+  },
+  "cpp-15-concurrency-jthread": {
+    "id": "cpp-15-concurrency-jthread",
+    "order": 75,
+    "language": "cpp",
+    "module": 15,
+    "phase": 3,
+    "phase_title": "Phase 3 \u00b7 Algebraic Types, Concurrency & Perf",
+    "day": 3,
+    "sprint_minutes": 45,
+    "title": "Cooperative cancellation and shared state",
+    "quiz_ids": [
+      "cpp-m15-q1",
+      "cpp-m15-q2",
+      "cpp-m15-q3",
+      "cpp-m15-q4",
+      "cpp-m15-q5"
+    ]
+  },
+  "cpp-16-perf-soa-simd": {
+    "id": "cpp-16-perf-soa-simd",
+    "order": 76,
+    "language": "cpp",
+    "module": 16,
+    "phase": 3,
+    "phase_title": "Phase 3 \u00b7 Algebraic Types, Concurrency & Perf",
+    "day": 4,
+    "sprint_minutes": 45,
+    "title": "Data layout, cache lines and vectorization",
+    "quiz_ids": [
+      "cpp-m16-q1",
+      "cpp-m16-q2",
+      "cpp-m16-q3",
+      "cpp-m16-q4",
+      "cpp-m16-q5"
+    ]
+  },
+  "cpp-17-variadic-metaprog": {
+    "id": "cpp-17-variadic-metaprog",
+    "order": 77,
+    "language": "cpp",
+    "module": 17,
+    "phase": 4,
+    "phase_title": "Phase 4 \u00b7 Metaprogramming, Internals & Capstone",
+    "day": 4,
+    "sprint_minutes": 45,
+    "title": "Packs, folds and compile-time traversal",
+    "quiz_ids": [
+      "cpp-m17-q1",
+      "cpp-m17-q2",
+      "cpp-m17-q3",
+      "cpp-m17-q4",
+      "cpp-m17-q5"
+    ]
+  },
+  "cpp-18-coroutines-modules": {
+    "id": "cpp-18-coroutines-modules",
+    "order": 78,
+    "language": "cpp",
+    "module": 18,
+    "phase": 4,
+    "phase_title": "Phase 4 \u00b7 Metaprogramming, Internals & Capstone",
+    "day": 4,
+    "sprint_minutes": 45,
+    "title": "Coroutine frames and module boundaries",
+    "quiz_ids": [
+      "cpp-m18-q1",
+      "cpp-m18-q2",
+      "cpp-m18-q3",
+      "cpp-m18-q4",
+      "cpp-m18-q5"
+    ]
+  },
+  "cpp-19-custom-allocators-pmr": {
+    "id": "cpp-19-custom-allocators-pmr",
+    "order": 79,
+    "language": "cpp",
+    "module": 19,
+    "phase": 4,
+    "phase_title": "Phase 4 \u00b7 Metaprogramming, Internals & Capstone",
+    "day": 5,
+    "sprint_minutes": 45,
+    "title": "Allocator lifetimes and bounded storage",
+    "quiz_ids": [
+      "cpp-m19-q1",
+      "cpp-m19-q2",
+      "cpp-m19-q3",
+      "cpp-m19-q4",
+      "cpp-m19-q5"
+    ]
+  },
+  "cpp-20-capstone-lru": {
+    "id": "cpp-20-capstone-lru",
+    "order": 80,
+    "language": "cpp",
+    "module": 20,
+    "phase": 4,
+    "phase_title": "Phase 4 \u00b7 Metaprogramming, Internals & Capstone",
+    "day": 5,
+    "sprint_minutes": 45,
+    "title": "Build a generic thread-safe LRU cache",
+    "quiz_ids": [
+      "cpp-m20-q1",
+      "cpp-m20-q2",
+      "cpp-m20-q3",
+      "cpp-m20-q4",
+      "cpp-m20-q5"
+    ]
+  },
+  "js-01-refs-coercion": {
+    "id": "js-01-refs-coercion",
+    "order": 81,
+    "language": "javascript",
+    "module": 1,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Foundations",
+    "day": 1,
+    "sprint_minutes": 25,
+    "title": "M1 \u00b7 Values, Object References, `===`, `??` & Optional Chaining",
+    "quiz_ids": [
+      "js-m01-q1",
+      "js-m01-q2",
+      "js-m01-q3",
+      "js-m01-q4",
+      "js-m01-q5"
+    ]
+  },
+  "js-02-closures-scope": {
+    "id": "js-02-closures-scope",
+    "order": 82,
+    "language": "javascript",
+    "module": 2,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Foundations",
+    "day": 1,
+    "sprint_minutes": 25,
+    "title": "M2 \u00b7 Lexical Scope, Closures & Higher-Order Functions",
+    "quiz_ids": [
+      "js-m02-q1",
+      "js-m02-q2",
+      "js-m02-q3",
+      "js-m02-q4",
+      "js-m02-q5"
+    ]
+  },
+  "js-03-prototypes-this": {
+    "id": "js-03-prototypes-this",
+    "order": 83,
+    "language": "javascript",
+    "module": 3,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Foundations",
+    "day": 1,
+    "sprint_minutes": 30,
+    "title": "M3 \u00b7 Prototypes, Classes, `#private` Fields & `this` Binding",
+    "quiz_ids": [
+      "js-m03-q1",
+      "js-m03-q2",
+      "js-m03-q3",
+      "js-m03-q4",
+      "js-m03-q5"
+    ]
+  },
+  "js-04-collections-pipelines": {
+    "id": "js-04-collections-pipelines",
+    "order": 84,
+    "language": "javascript",
+    "module": 4,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Foundations",
+    "day": 1,
+    "sprint_minutes": 30,
+    "title": "M4 \u00b7 Collections (`Map`/`Set`), Destructuring & Immutable Array Ops",
+    "quiz_ids": [
+      "js-m04-q1",
+      "js-m04-q2",
+      "js-m04-q3",
+      "js-m04-q4",
+      "js-m04-q5"
+    ]
+  },
+  "js-05-iterators-generators": {
+    "id": "js-05-iterators-generators",
+    "order": 85,
+    "language": "javascript",
+    "module": 5,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 Intermediate & Runtime",
+    "day": 2,
+    "sprint_minutes": 25,
+    "title": "M5 \u00b7 Symbols, Iterators (`Symbol.iterator`) & Generators (`function*`)",
+    "quiz_ids": [
+      "js-m05-q1",
+      "js-m05-q2",
+      "js-m05-q3",
+      "js-m05-q4",
+      "js-m05-q5"
+    ]
+  },
+  "js-06-event-loop": {
+    "id": "js-06-event-loop",
+    "order": 86,
+    "language": "javascript",
+    "module": 6,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 Intermediate & Runtime",
+    "day": 2,
+    "sprint_minutes": 30,
+    "title": "M6 \u00b7 The JS Event Loop: Call Stack, Microtasks & Macrotasks",
+    "quiz_ids": [
+      "js-m06-q1",
+      "js-m06-q2",
+      "js-m06-q3",
+      "js-m06-q4",
+      "js-m06-q5"
+    ]
+  },
+  "js-07-promises-async": {
+    "id": "js-07-promises-async",
+    "order": 87,
+    "language": "javascript",
+    "module": 7,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 Intermediate & Runtime",
+    "day": 2,
+    "sprint_minutes": 30,
+    "title": "M7 \u00b7 Promises, `async`/`await`, `Promise.allSettled` & `AbortController`",
+    "quiz_ids": [
+      "js-m07-q1",
+      "js-m07-q2",
+      "js-m07-q3",
+      "js-m07-q4",
+      "js-m07-q5"
+    ]
+  },
+  "js-08-modules-runtime": {
+    "id": "js-08-modules-runtime",
+    "order": 88,
+    "language": "javascript",
+    "module": 8,
+    "phase": 3,
+    "phase_title": "Phase 3 \u00b7 Mastery & Capstone",
+    "day": 3,
+    "sprint_minutes": 25,
+    "title": "M8 \u00b7 Modules (ESM vs CJS), JSON, Buffers & Node Runtime APIs",
+    "quiz_ids": [
+      "js-m08-q1",
+      "js-m08-q2",
+      "js-m08-q3",
+      "js-m08-q4",
+      "js-m08-q5"
+    ]
+  },
+  "js-09-proxy-errors": {
+    "id": "js-09-proxy-errors",
+    "order": 89,
+    "language": "javascript",
+    "module": 9,
+    "phase": 3,
+    "phase_title": "Phase 3 \u00b7 Mastery & Capstone",
+    "day": 3,
+    "sprint_minutes": 30,
+    "title": "M9 \u00b7 Metaprogramming (`Proxy`/`Reflect`) & Structured Error Chaining",
+    "quiz_ids": [
+      "js-m09-q1",
+      "js-m09-q2",
+      "js-m09-q3",
+      "js-m09-q4",
+      "js-m09-q5"
+    ]
+  },
+  "js-10-capstone-signals": {
+    "id": "js-10-capstone-signals",
+    "order": 90,
+    "language": "javascript",
+    "module": 10,
+    "phase": 3,
+    "phase_title": "Phase 3 \u00b7 Mastery & Capstone",
+    "day": 3,
+    "sprint_minutes": 40,
+    "title": "M10 \u00b7 Capstone: Fine-Grained Signals Engine (SolidJS Style) in 30 Lines",
+    "quiz_ids": [
+      "js-m10-q1",
+      "js-m10-q2",
+      "js-m10-q3",
+      "js-m10-q4",
+      "js-m10-q5"
+    ]
+  },
+  "asm-01-syscalls": {
+    "id": "asm-01-syscalls",
+    "order": 91,
+    "language": "asm_x86_64",
+    "module": 1,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Foundations",
+    "day": 1,
+    "sprint_minutes": 30,
+    "title": "M1 \u00b7 CPU Registers & Direct Linux x86-64 Syscalls",
+    "quiz_ids": [
+      "asm-m01-q1",
+      "asm-m01-q2",
+      "asm-m01-q3",
+      "asm-m01-q4",
+      "asm-m01-q5"
+    ]
+  },
+  "asm-02-mov-lea-memory": {
+    "id": "asm-02-mov-lea-memory",
+    "order": 92,
+    "language": "asm_x86_64",
+    "module": 2,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Foundations",
+    "day": 1,
+    "sprint_minutes": 30,
+    "title": "M2 \u00b7 `mov` vs `lea`, Addressing Modes & RIP-Relative Data",
+    "quiz_ids": [
+      "asm-m02-q1",
+      "asm-m02-q2",
+      "asm-m02-q3",
+      "asm-m02-q4",
+      "asm-m02-q5"
+    ]
+  },
+  "asm-03-alu-flags": {
+    "id": "asm-03-alu-flags",
+    "order": 93,
+    "language": "asm_x86_64",
+    "module": 3,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Foundations",
+    "day": 1,
+    "sprint_minutes": 30,
+    "title": "M3 \u00b7 ALU Arithmetic, `imul`/`idiv`, Bitwise Ops & `RFLAGS`",
+    "quiz_ids": [
+      "asm-m03-q1",
+      "asm-m03-q2",
+      "asm-m03-q3",
+      "asm-m03-q4",
+      "asm-m03-q5"
+    ]
+  },
+  "asm-04-jumps-loops": {
+    "id": "asm-04-jumps-loops",
+    "order": 94,
+    "language": "asm_x86_64",
+    "module": 4,
+    "phase": 1,
+    "phase_title": "Phase 1 \u00b7 Foundations",
+    "day": 1,
+    "sprint_minutes": 30,
+    "title": "M4 \u00b7 Comparisons (`cmp`/`test`), Conditional Jumps & Branchless `cmov`",
+    "quiz_ids": [
+      "asm-m04-q1",
+      "asm-m04-q2",
+      "asm-m04-q3",
+      "asm-m04-q4",
+      "asm-m04-q5"
+    ]
+  },
+  "asm-05-stack-sysv-abi": {
+    "id": "asm-05-stack-sysv-abi",
+    "order": 95,
+    "language": "asm_x86_64",
+    "module": 5,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 Intermediate & Runtime",
+    "day": 2,
+    "sprint_minutes": 35,
+    "title": "M5 \u00b7 The Stack (`push`/`pop`/`call`/`ret`) & System V AMD64 ABI",
+    "quiz_ids": [
+      "asm-m05-q1",
+      "asm-m05-q2",
+      "asm-m05-q3",
+      "asm-m05-q4",
+      "asm-m05-q5"
+    ]
+  },
+  "asm-06-syscalls-io": {
+    "id": "asm-06-syscalls-io",
+    "order": 96,
+    "language": "asm_x86_64",
+    "module": 6,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 Intermediate & Runtime",
+    "day": 2,
+    "sprint_minutes": 30,
+    "title": "M6 \u00b7 Linux Syscall I/O: Reading Stdin (`sys_read`) & Echo Pipelines",
+    "quiz_ids": [
+      "asm-m06-q1",
+      "asm-m06-q2",
+      "asm-m06-q3",
+      "asm-m06-q4",
+      "asm-m06-q5"
+    ]
+  },
+  "asm-07-memory-strings": {
+    "id": "asm-07-memory-strings",
+    "order": 97,
+    "language": "asm_x86_64",
+    "module": 7,
+    "phase": 2,
+    "phase_title": "Phase 2 \u00b7 Intermediate & Runtime",
+    "day": 2,
+    "sprint_minutes": 30,
+    "title": "M7 \u00b7 Arrays, Zero-Extension (`movzx`) & In-Place Byte Loops",
+    "quiz_ids": [
+      "asm-m07-q1",
+      "asm-m07-q2",
+      "asm-m07-q3",
+      "asm-m07-q4",
+      "asm-m07-q5"
+    ]
+  },
+  "asm-08-bithacks-hex": {
+    "id": "asm-08-bithacks-hex",
+    "order": 98,
+    "language": "asm_x86_64",
+    "module": 8,
+    "phase": 3,
+    "phase_title": "Phase 3 \u00b7 Mastery & Capstone",
+    "day": 3,
+    "sprint_minutes": 30,
+    "title": "M8 \u00b7 Bit Manipulation, Lookup Tables & Register-to-Hex Formatting",
+    "quiz_ids": [
+      "asm-m08-q1",
+      "asm-m08-q2",
+      "asm-m08-q3",
+      "asm-m08-q4",
+      "asm-m08-q5"
+    ]
+  },
+  "asm-09-simd-sse": {
+    "id": "asm-09-simd-sse",
+    "order": 99,
+    "language": "asm_x86_64",
+    "module": 9,
+    "phase": 3,
+    "phase_title": "Phase 3 \u00b7 Mastery & Capstone",
+    "day": 3,
+    "sprint_minutes": 30,
+    "title": "M9 \u00b7 SIMD Fundamentals: `XMM` Vector Registers & Parallel Math",
+    "quiz_ids": [
+      "asm-m09-q1",
+      "asm-m09-q2",
+      "asm-m09-q3",
+      "asm-m09-q4",
+      "asm-m09-q5"
+    ]
+  },
+  "asm-10-capstone-itoa": {
+    "id": "asm-10-capstone-itoa",
+    "order": 100,
+    "language": "asm_x86_64",
+    "module": 10,
+    "phase": 3,
+    "phase_title": "Phase 3 \u00b7 Mastery & Capstone",
+    "day": 3,
+    "sprint_minutes": 40,
+    "title": "M10 \u00b7 Capstone: Reusable `u64_to_dec` Stack Formatter & Standalone ELF",
+    "quiz_ids": [
+      "asm-m10-q1",
+      "asm-m10-q2",
+      "asm-m10-q3",
+      "asm-m10-q4",
+      "asm-m10-q5"
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Brain,
@@ -174,12 +174,19 @@ export function DailyQueue({
   const kataCode = activeKata
     ? (drafts[activeKata.id] ?? activeKata.starter)
     : "";
+  const kataScrollRef = useRef<HTMLDivElement>(null);
+  const portScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setElapsed(0);
     setShowHint(false);
     setLastGrade(null);
+    if (kataScrollRef.current) kataScrollRef.current.scrollTop = 0;
   }, [activeKata?.id]);
+
+  useEffect(() => {
+    if (portScrollRef.current) portScrollRef.current.scrollTop = 0;
+  }, [portIdx, portTarget]);
 
   useEffect(() => {
     if (subTab !== "katas" || !activeKata) return;
@@ -339,7 +346,7 @@ export function DailyQueue({
 
           {activeKata ? (
             <div className="split grow">
-              <div className="lecture-pane scroll">
+              <div ref={kataScrollRef} className="lecture-pane scroll">
                 <div className="lecture-inner">
                   <div className="lecture-kicker">
                     <span className="mono gold-text">
@@ -638,7 +645,7 @@ export function DailyQueue({
             ))}
           </aside>
           <div className="split grow">
-            <div className="lecture-pane scroll">
+            <div ref={portScrollRef} className="lecture-pane scroll">
               <div className="lecture-inner">
                 <div className="lecture-kicker">
                   <span className="mono gold-text">

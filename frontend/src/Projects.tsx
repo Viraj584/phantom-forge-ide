@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { FolderGit2, ChevronRight } from "lucide-react";
 import type { Progress, LanguageInfo, Project } from "../../shared/api-types";
@@ -147,6 +147,10 @@ export function Projects({
   const [language, filter] = useState(""),
     [query, search] = useState(""),
     [id, select] = useState("");
+  const scrollRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [id]);
   const project = catalog.data?.find((p) => p.id === id);
   const list = catalog.data?.filter(
     (p) =>
@@ -158,7 +162,7 @@ export function Projects({
   });
   return (
     <>
-      <section className="grow scroll pad">
+      <section ref={scrollRef} className="grow scroll pad">
         {project ? (
           <>
             <button onClick={() => select("")}>← Blueprints</button>
