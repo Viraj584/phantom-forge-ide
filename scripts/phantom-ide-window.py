@@ -1,11 +1,5 @@
 #!/usr/bin/env python3
-"""Phantom Forge IDE - native GTK4 + WebKitGTK 6.0 Wayland window.
-
-A borderless desktop wrapper that loads the Phantom Forge IDE UI from a
-loopback backend and installs the launcher session token as an HttpOnly
-cookie before the UI loads. Navigation outside the loopback origin is
-blocked. F11 toggles fullscreen; Ctrl+Q quits cleanly.
-"""
+"""Phantom Forge IDE - native GTK4 + WebKitGTK 6.0 Wayland window."""
 import os
 import sys
 from urllib.parse import urlparse
@@ -25,7 +19,6 @@ SESSION_COOKIE_NAME = "phantom_session"
 
 
 def is_loopback_uri(uri):
-    """Return True only for http(s)/ws(s) URIs whose host is loopback."""
     if not uri:
         return False
     try:
@@ -36,23 +29,18 @@ def is_loopback_uri(uri):
     host = (parsed.hostname or "").lower()
     if scheme not in ("http", "https", "ws", "wss"):
         return False
-    if host not in ("127.0.0.1", "localhost", "::1"):
-        return False
-    return True
+    return host in ("127.0.0.1", "localhost", "::1")
 
 
 class PhantomWindow(Gtk.ApplicationWindow):
     def __init__(self, app, url):
         super().__init__(application=app)
+        self.url = url
         self.set_title("Phantom Forge IDE")
         self.set_default_size(1440, 900)
-        # Borderless: drop OS window decorations.
         self.set_decorated(False)
 
-        # Dark canvas background #08080a for the window and web view.
-        css = b"""
-        window { background: #08080a; }
-        """
+        css = b"window { background: #08080a; }"
         provider = Gtk.CssProvider()
         provider.load_from_data(css)
         Gtk.StyleContext.add_provider_for_display(
@@ -60,66 +48,63 @@ class PhantomWindow(Gtk.ApplicationWindow):
             provider,
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
         )
+
         rgba = Gdk.RGBA()
         rgba.parse(DARK_BG)
 
-        self.webview = WebKit.WebView()
+        # Ephemeral session keeps cookies clean per launch
+        net_session = WebKit.NetworkSession.new_ephemeral()
+        self.webview = WebKit.WebView(network_session=net_session)
         self.webview.set_background_color(rgba)
-        self.webview.set_size_request(1440, 900)
+        self.webview.set_hexpand(True)
+        self.webview.set_vexpand(True)
 
-        # Install the session cookie before any navigation occurs.
-        self._install_session_cookie()
+        settings = self.webview.get_settings()
+        settings.set_enable_developer_extras(True)
 
-        # Restrict navigation and new windows to the loopback origin.
         self.webview.connect("decide-policy", self._on_decide_policy)
-
-        self.webview.load_uri(url)
         self.set_child(self.webview)
+        self.connect("close-request", lambda *_: (app.quit(), False)[1])
 
-        # Quit the application (and therefore this process) when the window
-        # is closed by the window manager.
-        self.connect("close-request", lambda *_: (app.quit(), True)[1])
+        self._install_cookie_and_load(net_session)
 
-    # ------------------------------------------------------------------
-    # Session cookie
-    # ------------------------------------------------------------------
-    def _install_session_cookie(self):
-        token = os.environ.get("PHANTOM_SESSION_TOKEN")
+    def _install_cookie_and_load(self, net_session):
+        token = os.environ.get("PHANTOM_SESSION_TOKEN", "").strip()
         if not token:
+            self.webview.load_uri(self.url)
             return
-        cookie_manager = self.webview.get_cookie_manager()
+
+        cookie_manager = net_session.get_cookie_manager()
         if cookie_manager is None:
+            self.webview.load_uri(self.url)
             return
-        cookie = Soup.Cookie.new(
-            SESSION_COOKIE_NAME, token, "127.0.0.1", "/", 0
-        )
-        cookie.http_only = True
-        cookie.secure = False  # loopback HTTP, not HTTPS
+
+        parsed = urlparse(self.url)
+        host = parsed.hostname or "127.0.0.1"
+        cookie = Soup.Cookie.new(SESSION_COOKIE_NAME, token, host, "/", -1)
+        cookie.set_http_only(True)
+        cookie.set_secure(False)
         try:
-            cookie.same_site_policy = Soup.SameSitePolicy.STRICT_MODE
+            cookie.set_same_site_policy(Soup.SameSitePolicy.STRICT)
         except Exception:
             pass
 
-        def on_added(source, result, *args):  # noqa: ARG001
+        def on_added(source, result):
             try:
                 source.add_cookie_finish(result)
-            except Exception:
-                pass
+            except Exception as exc:
+                print(f"phantom-ide-window: cookie warning: {exc}", file=sys.stderr)
+            self.webview.load_uri(self.url)
 
-        cookie_manager.add_cookie(cookie, None, on_added, None)
+        cookie_manager.add_cookie(cookie, None, on_added)
 
-    # ------------------------------------------------------------------
-    # Navigation policy: only loopback origin, no file:///remote schemes.
-    # ------------------------------------------------------------------
     def _on_decide_policy(self, webview, decision, decision_type):  # noqa: ARG002
         if decision_type in (
             WebKit.PolicyDecisionType.NAVIGATION_ACTION,
             WebKit.PolicyDecisionType.NEW_WINDOW_ACTION,
         ):
             try:
-                nav_action = decision.get_navigation_action()
-                request = nav_action.get_request()
-                uri = request.get_uri()
+                uri = decision.get_navigation_action().get_request().get_uri()
             except Exception:
                 uri = None
             if uri and not is_loopback_uri(uri):
@@ -140,12 +125,13 @@ class PhantomApp(Gtk.Application):
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
-        # Global accelerators: Ctrl+Q quits, F11 toggles fullscreen.
         self.set_accels_for_action("app.quit", ["<Primary>q"])
-        self.set_accels_for_action("win.toggle-fullscreen", ["F11"])
+        self.set_accels_for_action("app.toggle-fullscreen", ["F11"])
+
         quit_action = Gio.SimpleAction.new("quit", None)
-        quit_action.connect("activate", lambda *a: self.quit())
+        quit_action.connect("activate", lambda *_: self.quit())
         self.add_action(quit_action)
+
         fs_action = Gio.SimpleAction.new("toggle-fullscreen", None)
         fs_action.connect("activate", self._toggle_fullscreen)
         self.add_action(fs_action)
@@ -155,14 +141,13 @@ class PhantomApp(Gtk.Application):
             self.window = PhantomWindow(self, self.url)
         self.window.present()
 
-    def _toggle_fullscreen(self, action, parameter):  # noqa: ARG002
-        win = self.window
-        if win is None:
+    def _toggle_fullscreen(self, *_args):
+        if self.window is None:
             return
-        if win.is_fullscreen():
-            win.unfullscreen()
+        if self.window.is_fullscreen():
+            self.window.unfullscreen()
         else:
-            win.fullscreen()
+            self.window.fullscreen()
 
 
 def main():

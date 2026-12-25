@@ -1,170 +1,80 @@
 #!/usr/bin/env bash
-#
-# phantom-ide - native Wayland launcher for Phantom Forge IDE.
-#
-# Locates (or builds on demand) the Axum backend, waits up to 10s for
-# GET /api/health, opens the GTK4/WebKit window on the same loopback
-# origin, and on window close sends SIGTERM to the backend it spawned
-# (draining up to 5s, then SIGKILL + reap).
-#
+# phantom-ide — native Wayland launcher for Phantom Forge IDE.
 set -u
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+SCRIPT_DIR="$(cd "$(dirname "$SELF")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 WINDOW_PY="$SCRIPT_DIR/phantom-ide-window.py"
-
-DEFAULT_PORT=4317
 BACKEND_BIN="${PHANTOM_BACKEND_BIN:-$REPO_ROOT/backend/target/release/phantom-ide-backend}"
 
-# ----------------------------------------------------------------------
-# Port selection: PHANTOM_PORT=4317 by default; if the chosen port is busy
-# and the port was explicitly overridden, scan upward for the next free
-# port.  The resolved port is exported as PHANTOM_PORT for the backend.
-# ----------------------------------------------------------------------
-if [ -n "${PHANTOM_PORT+x}" ]; then
-    PORT="$PHANTOM_PORT"
-    OVERRIDDEN=1
-else
-    PORT="$DEFAULT_PORT"
-    OVERRIDDEN=0
-fi
+log() { echo "phantom-ide: $*" >&2; }
 
 is_port_free() {
     local p="$1"
-    # bash /dev/tcp: successful connect => port is busy => not free.
     (exec 3<>/dev/tcp/127.0.0.1/"$p") 2>/dev/null && { exec 3>&-; return 1; } || return 0
 }
 
-next_free_port() {
-    local p="$1"
+pick_port() {
+    local p="${PHANTOM_PORT:-4317}"
     while ! is_port_free "$p"; do
         p=$((p + 1))
-        if [ "$p" -gt 65535 ]; then
-            echo "phantom-ide: error: no free TCP port available" >&2
+        if [ "$p" -gt 4499 ]; then
+            log "error: no free port in 4317..4499"
             return 1
         fi
     done
     echo "$p"
 }
 
-if ! is_port_free "$PORT"; then
-    if [ "$OVERRIDDEN" -eq 1 ]; then
-        NEXT="$(next_free_port "$PORT")" || exit 1
-        PORT="$NEXT"
-        export PHANTOM_PORT="$PORT"
-export PHANTOM_CONTENT_DIR="${PHANTOM_CONTENT_DIR:-$REPO_ROOT/content}"
-export PHANTOM_DIST_DIR="${PHANTOM_DIST_DIR:-$REPO_ROOT/frontend/dist}"
-if [ -z "${PHANTOM_SESSION_TOKEN:-}" ]; then
-    export PHANTOM_SESSION_TOKEN="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
-fi
-    else
-        echo "phantom-ide: error: default port $DEFAULT_PORT is busy (set PHANTOM_PORT to another port)" >&2
-        exit 1
-    fi
-fi
+PORT="$(pick_port)" || exit 1
 export PHANTOM_PORT="$PORT"
 export PHANTOM_CONTENT_DIR="${PHANTOM_CONTENT_DIR:-$REPO_ROOT/content}"
 export PHANTOM_DIST_DIR="${PHANTOM_DIST_DIR:-$REPO_ROOT/frontend/dist}"
+export PHANTOM_URL="http://127.0.0.1:$PORT"
 if [ -z "${PHANTOM_SESSION_TOKEN:-}" ]; then
     export PHANTOM_SESSION_TOKEN="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
 fi
 
-WINDOW_URL="${PHANTOM_URL:-http://127.0.0.1:$PORT}"
-HEALTH_URL="$WINDOW_URL/api/health"
-
-# ----------------------------------------------------------------------
-# Helpers
-# ----------------------------------------------------------------------
-log() { echo "phantom-ide: $*" >&2; }
-
-health_ok() {
-    curl -fsS --max-time 2 "$HEALTH_URL" >/dev/null 2>&1
-}
-
-# ----------------------------------------------------------------------
-# Backend lifetime
-# ----------------------------------------------------------------------
 BACKEND_PID=""
-
-start_backend() {
-    if [ ! -x "$BACKEND_BIN" ]; then
-        log "error: backend binary not found or not executable: $BACKEND_BIN"
-        log "       build it (cargo build --release --manifest-path backend/Cargo.toml) or set PHANTOM_BACKEND_BIN"
-        return 1
-    fi
-    log "starting backend on $WINDOW_URL ($BACKEND_BIN)"
-    # Inherit environment; PHANTOM_PORT is already exported above.
-    "$BACKEND_BIN" &
-    BACKEND_PID=$!
-    disown "$BACKEND_PID" 2>/dev/null || true
-    return 0
-}
-
-wait_for_health() {
-    local elapsed=0
-    while ! health_ok; do
-        if [ "$elapsed" -ge 10 ]; then
-            log "error: backend did not become healthy on $HEALTH_URL within 10s"
-            return 1
-        fi
-        sleep 0.25
-        elapsed=$((elapsed + 1))
-    done
-    log "backend healthy on $HEALTH_URL"
-    return 0
-}
-
 stop_backend() {
-    if [ -z "${BACKEND_PID:-}" ]; then
-        return 0
-    fi
+    if [ -z "${BACKEND_PID:-}" ]; then return 0; fi
     local pid="$BACKEND_PID"
-    log "stopping backend (pid $pid)"
+    BACKEND_PID=""
     kill -TERM "$pid" 2>/dev/null || true
-    # Drain up to 5s.
-    local i
-    for i in $(seq 1 50); do
-        if ! kill -0 "$pid" 2>/dev/null; then
-            break
-        fi
+    for _ in $(seq 1 30); do
+        kill -0 "$pid" 2>/dev/null || break
         sleep 0.1
     done
-    if kill -0 "$pid" 2>/dev/null; then
-        log "backend did not exit after SIGTERM; sending SIGKILL"
-        kill -KILL "$pid" 2>/dev/null || true
-    fi
+    kill -KILL "$pid" 2>/dev/null || true
     wait "$pid" 2>/dev/null || true
-    BACKEND_PID=""
 }
+trap stop_backend EXIT INT TERM
 
-# Ensure the backend we spawned is always reaped on exit.
-cleanup() {
-    stop_backend
-}
-trap cleanup EXIT INT TERM
-
-# ----------------------------------------------------------------------
-# Main
-# ----------------------------------------------------------------------
-if health_ok; then
-    log "backend already healthy on $HEALTH_URL (not spawning)"
-else
-    if ! start_backend; then
-        exit 1
-    fi
-    if ! wait_for_health; then
-        stop_backend
-        exit 1
-    fi
+if [ ! -x "$BACKEND_BIN" ]; then
+    log "error: backend binary missing: $BACKEND_BIN"
+    exit 1
 fi
 
-# Pass the resolved URL and any session token through to the window.
-export PHANTOM_URL="$WINDOW_URL"
-log "opening window at $WINDOW_URL"
-python3 "$WINDOW_PY"
-WINDOW_RC=$?
+"$BACKEND_BIN" >/tmp/phantom-ide-backend-"$PORT".log 2>&1 &
+BACKEND_PID=$!
 
-# Window closed: stop the backend we spawned (if any), then exit with the
-# window's status.
+HEALTH_URL="$PHANTOM_URL/api/health"
+READY=0
+for _ in $(seq 1 40); do
+    if curl -fsS --max-time 1 "$HEALTH_URL" >/dev/null 2>&1; then
+        READY=1
+        break
+    fi
+    sleep 0.2
+done
+if [ "$READY" -ne 1 ]; then
+    log "error: backend failed to start on $HEALTH_URL"
+    cat /tmp/phantom-ide-backend-"$PORT".log >&2 || true
+    exit 1
+fi
+
+python3 "$WINDOW_PY"
+RC=$?
 stop_backend
-exit "$WINDOW_RC"
+exit "$RC"
