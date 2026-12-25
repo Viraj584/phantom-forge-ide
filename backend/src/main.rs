@@ -89,6 +89,8 @@ async fn guard(State(a): State<Shared>, req: Request, next: axum::middleware::Ne
         }
         (120i64 - rate.1 as i64, 60 - rate.0.elapsed().as_secs())
     };
+    let is_mutation_or_ws =
+        !matches!(req.method().as_str(), "GET" | "HEAD") || path.starts_with("/ws/");
     let error = {
         let header = |k: &str| req.headers().get(k).and_then(|x| x.to_str().ok());
         if !protected {
@@ -102,7 +104,7 @@ async fn guard(State(a): State<Shared>, req: Request, next: axum::middleware::Ne
                 .any(|s| s.trim().strip_prefix("phantom_session=") == Some(t))
         }) {
             Some(E(401, "Session required"))
-        } else if (a.token.is_some() || header("origin").is_some())
+        } else if (header("origin").is_some() || (a.token.is_some() && is_mutation_or_ws))
             && header("origin") != Some(&format!("http://{}", a.host))
         {
             Some(BLOCK)
