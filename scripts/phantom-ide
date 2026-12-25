@@ -52,12 +52,22 @@ if ! is_port_free "$PORT"; then
         NEXT="$(next_free_port "$PORT")" || exit 1
         PORT="$NEXT"
         export PHANTOM_PORT="$PORT"
+export PHANTOM_CONTENT_DIR="${PHANTOM_CONTENT_DIR:-$REPO_ROOT/content}"
+export PHANTOM_DIST_DIR="${PHANTOM_DIST_DIR:-$REPO_ROOT/frontend/dist}"
+if [ -z "${PHANTOM_SESSION_TOKEN:-}" ]; then
+    export PHANTOM_SESSION_TOKEN="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+fi
     else
         echo "phantom-ide: error: default port $DEFAULT_PORT is busy (set PHANTOM_PORT to another port)" >&2
         exit 1
     fi
 fi
 export PHANTOM_PORT="$PORT"
+export PHANTOM_CONTENT_DIR="${PHANTOM_CONTENT_DIR:-$REPO_ROOT/content}"
+export PHANTOM_DIST_DIR="${PHANTOM_DIST_DIR:-$REPO_ROOT/frontend/dist}"
+if [ -z "${PHANTOM_SESSION_TOKEN:-}" ]; then
+    export PHANTOM_SESSION_TOKEN="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+fi
 
 WINDOW_URL="${PHANTOM_URL:-http://127.0.0.1:$PORT}"
 HEALTH_URL="$WINDOW_URL/api/health"
@@ -131,7 +141,7 @@ stop_backend() {
 cleanup() {
     stop_backend
 }
-trap cleanup EXIT
+trap cleanup EXIT INT TERM
 
 # ----------------------------------------------------------------------
 # Main
