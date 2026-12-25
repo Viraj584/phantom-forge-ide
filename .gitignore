@@ -3,5 +3,6 @@ node_modules/
 dist/
 *.db
 *.sqlite
-.one-brain/worktrees/
-.one-brain/runs/
+__pycache__/
+*.pyc
+.one-brain/
