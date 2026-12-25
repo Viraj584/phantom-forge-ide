@@ -8,6 +8,7 @@ import {
   Copy,
   Check,
   RefreshCw,
+  X,
 } from "lucide-react";
 import { api, client, refresh } from "./api";
 
@@ -37,7 +38,7 @@ export function TracewisePanel({ close }: { close: () => void }) {
       invalidate();
       setNote(
         d.auto_sync
-          ? "Auto-sync enabled — completions & quizzes push to Tracewise automatically."
+          ? "Auto-sync enabled — completions & quizzes sync to Tracewise automatically."
           : "Auto-sync paused.",
       );
     },
@@ -83,7 +84,7 @@ export function TracewisePanel({ close }: { close: () => void }) {
     a.download = `tracewise-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setNote("Downloaded tracewise-backup.json — import directly in Tracewise Backup Dialog.");
+    setNote("Downloaded tracewise-backup.json — drop into Tracewise Backup Dialog.");
   }
 
   function copyGist() {
@@ -97,25 +98,28 @@ export function TracewisePanel({ close }: { close: () => void }) {
   const busy = push.isPending || pull.isPending || toggleAuto.isPending;
 
   return (
-    <aside className="sensei tracewise-panel">
-      <div className="bar">
-        <h3 className="fill">Tracewise Progress Sync</h3>
-        <button title="Refresh" onClick={() => status.refetch()}>
+    <aside className="drawer column">
+      <div className="drawer-head">
+        <span className="drawer-title fill">Tracewise Sync</span>
+        <button className="ghost icon-only" title="Refresh" onClick={() => status.refetch()}>
           <RefreshCw />
         </button>
-        <button onClick={close}>Close</button>
+        <button className="ghost icon-only" title="Close" onClick={close}>
+          <X />
+        </button>
       </div>
-      <div className="pad col-gap">
-        <div className="tw-stats">
-          <div>
-            <small>PCB Pads Mapped</small>
+
+      <div className="drawer-body scroll col-gap">
+        <div className="metrics-strip">
+          <div className="metric">
+            <small>PCB Pads</small>
             <strong>{s?.mapped_pads ?? 0}</strong>
           </div>
-          <div>
+          <div className="metric">
             <small>Study Logged</small>
             <strong>{s?.study_minutes ?? 0}m</strong>
           </div>
-          <div>
+          <div className="metric">
             <small>GitHub Auth</small>
             <strong className={s?.gh_available ? "ok" : "bad"}>
               {s?.gh_user ? `@${s.gh_user}` : "PAT / Offline"}
@@ -123,22 +127,22 @@ export function TracewisePanel({ close }: { close: () => void }) {
           </div>
         </div>
 
-        <small>
-          Syncs Phantom Forge lessons, quizzes, practice drills, SRS reviews &amp; study minutes to
+        <p className="muted-copy">
+          Syncs completed modules, checkpoint quizzes, drills, SRS reviews, and study minutes to
           Tracewise&apos;s native v3 <code>tracewise-backup.json</code> private GitHub Gist.
-        </small>
+        </p>
 
         <label className="field">
-          <small>Shared Tracewise Gist ID (leave blank on 1st sync to auto-create)</small>
+          <small>Shared Gist ID (blank on first push to auto-create)</small>
           <div className="row gap-sm">
             <input
-              className="fill"
+              className="fill line-input"
               placeholder="Auto-created on first push…"
               value={gistId}
               onChange={(e) => setGistId(e.target.value)}
             />
             {gistId && (
-              <button title="Copy Gist ID for Tracewise" onClick={copyGist}>
+              <button className="ghost icon-only" title="Copy Gist ID" onClick={copyGist}>
                 {copied ? <Check /> : <Copy />}
               </button>
             )}
@@ -147,9 +151,10 @@ export function TracewisePanel({ close }: { close: () => void }) {
 
         {!s?.gh_available && (
           <label className="field">
-            <small>Optional GitHub PAT (gist scope, if `gh` CLI isn&apos;t signed in)</small>
+            <small>Optional GitHub PAT (gist scope)</small>
             <input
               type="password"
+              className="line-input"
               placeholder="ghp_…"
               value={token}
               onChange={(e) => setToken(e.target.value)}
@@ -164,31 +169,26 @@ export function TracewisePanel({ close }: { close: () => void }) {
             disabled={busy}
             onChange={(e) => toggleAuto.mutate(e.target.checked)}
           />
-          <span>Auto-sync to Tracewise on every completed lesson, quiz, or drill</span>
+          <span>Auto-sync on lesson completion, quiz pass, or graded drill</span>
         </label>
 
-        <div className="row gap-sm wrap">
-          <button
-            className="primary fill"
-            disabled={busy}
-            onClick={() => push.mutate()}
-          >
-            <CloudUpload /> {push.isPending ? "Syncing…" : "Push & Merge to Tracewise"}
+        <div className="row gap-sm">
+          <button className="primary fill" disabled={busy} onClick={() => push.mutate()}>
+            <CloudUpload /> {push.isPending ? "Syncing…" : "Push & Merge"}
           </button>
-          <button
-            disabled={busy || !gistId.trim()}
-            onClick={() => pull.mutate()}
-          >
+          <button className="subtle" disabled={busy || !gistId.trim()} onClick={() => pull.mutate()}>
             <CloudDownload /> Pull
           </button>
         </div>
 
+        <div className="hairline-h" />
+
         <div className="row gap-sm wrap">
-          <button onClick={() => void downloadJson()}>
+          <button className="ghost" onClick={() => void downloadJson()}>
             <Download /> Export JSON
           </button>
           <a
-            className="btn-link"
+            className="ghost-link"
             href={s?.tracewise_url ?? "https://devatlas-one.vercel.app"}
             target="_blank"
             rel="noreferrer"
@@ -201,7 +201,7 @@ export function TracewisePanel({ close }: { close: () => void }) {
           <small>Last synced: {new Date(s.last_synced).toLocaleString()}</small>
         )}
 
-        <div role="status" className="status-box">
+        <div role="status" className="status-text">
           {push.error?.message ||
             pull.error?.message ||
             toggleAuto.error?.message ||

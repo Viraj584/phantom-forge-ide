@@ -146,7 +146,7 @@ async fn guard(State(a): State<Shared>, req: Request, next: axum::middleware::Ne
     h.insert("ratelimit-limit", "120".parse().unwrap());
     h.insert("ratelimit-remaining", remaining.max(0).into());
     h.insert("ratelimit-reset", reset.into());
-    h.insert("content-security-policy",format!("default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://{}/ws/pty; frame-ancestors 'none'; object-src 'none'",a.host).parse().unwrap());
+    h.insert("content-security-policy",format!("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://{}/ws/pty; frame-ancestors 'none'; object-src 'none'",a.host).parse().unwrap());
     res
 }
 fn page(mut rows: Vec<V>, q: &V, key: &str) -> R {

@@ -5,6 +5,7 @@ import {
   useQuery,
   useMutation,
 } from "@tanstack/react-query";
+import { Group, Panel, Separator } from "react-resizable-panels";
 import {
   BookOpen,
   Code2,
@@ -19,6 +20,9 @@ import {
   Swords,
   Zap,
   GitBranch,
+  Maximize2,
+  Minimize2,
+  Search,
 } from "lucide-react";
 import type {
   Language,
@@ -35,6 +39,7 @@ import { Files } from "./Files";
 import { Stepper, useXray } from "./Inspect";
 import {
   Reader,
+  LectureCanvas,
   BuiltinsTable,
   CheckpointQuiz,
   PopQuizModal,
@@ -47,6 +52,7 @@ import {
 } from "./Learning";
 import { Projects } from "./Projects";
 import { TracewisePanel } from "./Tracewise";
+import { CommandPalette } from "./CommandPalette";
 import "@fontsource/barlow-condensed/latin-800-italic.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "./style.css";
@@ -66,14 +72,16 @@ function App() {
   });
   if (!registry.data?.languages.length)
     return (
-      <main className="pad">
+      <main className="pad-lg">
         <h1>Phantom Forge</h1>
         {registry.isPending ? (
           "Loading toolchains…"
         ) : (
           <>
             {registry.error?.message || "No languages available"}{" "}
-            <button onClick={() => registry.refetch()}>Retry</button>
+            <button className="primary" onClick={() => registry.refetch()}>
+              Retry
+            </button>
           </>
         )}
       </main>
@@ -85,10 +93,18 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
   const [mode, navigate] = useState<keyof typeof modes>("Learn"),
     [lab, setLab] = useState(false),
     [boss, setBoss] = useState(false);
-  const [skin, theme] = useState(localStorage.getItem("skin") || "P5R Phantom");
+  const [skin, theme] = useState(() => {
+    const saved = localStorage.getItem("skin");
+    return saved === "Obsidian Pro" || saved === "Obsidian Precision"
+      ? "Obsidian Pro"
+      : "Refined P5R";
+  });
   const [sensei, show] = useState(false),
     [tracewiseOpen, setTracewiseOpen] = useState(false),
-    [popQuizOpen, setPopQuizOpen] = useState(false);
+    [popQuizOpen, setPopQuizOpen] = useState(false),
+    [paletteOpen, setPaletteOpen] = useState(false),
+    [focusReader, setFocusReader] = useState(false),
+    [highlightQuote, setHighlightQuote] = useState("");
   const [language, pick] = useState<Language>(
     languages.find((l) => l.id === "python")?.id ?? languages[0].id,
   );
@@ -111,6 +127,10 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
   const progress = useQuery({
     queryKey: ["GET /api/progress"],
     queryFn: ({ signal }) => api("GET /api/progress", undefined, signal),
+  });
+  const aiStatus = useQuery({
+    queryKey: ["ai-status"],
+    queryFn: ({ signal }) => api("GET /api/ai/status", undefined, signal),
   });
   const lessons = usePages("GET /api/curriculum"),
     practice = usePages("GET /api/practice"),
@@ -193,11 +213,21 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
   const result = current ? output.data : undefined;
 
   function run(grade = false) {
+    if (focusReader) setFocusReader(false);
     panel("output");
     output.mutate({ key, source, language, grade, opt_level, stdin });
   }
   function edit(text: string) {
     update((old) => ({ ...old, [key]: text }));
+  }
+  function loadSnippetIntoEditor(snippet: string) {
+    if (focusReader) setFocusReader(false);
+    edit(snippet);
+  }
+  function askAboutHighlight(quote: string) {
+    setHighlightQuote(quote);
+    setTracewiseOpen(false);
+    show(true);
   }
 
   const scanning = code && ray && info.xray;
@@ -272,9 +302,6 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
 
   const [removePath, remove] = useState("");
   const [saveAs, name] = useState("");
-  const nextDeadline = progress.data?.deadlines.find(
-    (d) => !d.completed_at && Date.parse(d.due_at) - now <= 86400000,
-  );
   const due = progress.data?.reviews.filter((r) => Date.parse(r.due_at) <= now);
   function selectItem(id: string, lang = language) {
     pick(lang);
@@ -291,21 +318,207 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
 
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
-      if (!(e.ctrlKey || e.metaKey) || !code) return;
-      if (e.key === "s") {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+        return;
+      }
+      if (!(e.ctrlKey || e.metaKey)) return;
+      if (e.key === "s" && code) {
         e.preventDefault();
         if (file && !task.isPending) save(file.path, source);
         else document.querySelector<HTMLInputElement>("#filename")?.focus();
       }
-      if (e.key === "Enter" && !output.isPending && info.available) run();
+      if (e.key === "Enter" && !output.isPending && info.available && !gallery && !pipeline) {
+        e.preventDefault();
+        run();
+      }
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   });
 
+  const editorAndConsole = (
+    <section className="column grow editor-shell">
+      <div className="split grow">
+        <section className="column grow">
+          <div className="sub-bar">
+            <FileCode2 />
+            <span className="fill sub-title">
+              {code ? (file?.path ?? "Scratch") : item?.title}
+              {code && dirty ? " ●" : ""}
+            </span>
+            {code && (
+              <>
+                {file ? (
+                  <button
+                    className="ghost micro"
+                    onClick={() => opened(undefined)}
+                    disabled={task.isPending}
+                  >
+                    Scratch
+                  </button>
+                ) : (
+                  <input
+                    id="filename"
+                    className="line-input sm-input"
+                    placeholder="Save as…"
+                    value={saveAs}
+                    onChange={(e) => name(e.target.value)}
+                  />
+                )}
+                <button
+                  className="ghost micro"
+                  disabled={task.isPending || (!file && !saveAs)}
+                  onClick={() => save(file?.path ?? saveAs, source)}
+                >
+                  <Save /> Save
+                </button>
+              </>
+            )}
+          </div>
+          <Editor
+            key={key}
+            {...draft}
+            line={scanning ? line : null}
+            hover={scanning ? hover : undefined}
+            locked={locked}
+          />
+        </section>
+        {scanning && (
+          <section
+            className="inspect scroll"
+            onMouseLeave={() => hover(null)}
+          >
+            <div className="sub-bar">
+              <span className="sub-title">X-Ray · Intel x86-64</span>
+              {scan.isFetching && <small>Compiling…</small>}
+            </div>
+            {scan.error?.message}
+            {scan.data?.diagnostics.map((d, i) => (
+              <p key={i} className="bad">{d.message}</p>
+            ))}
+            {scan.data?.assembly.map((row, i) => (
+              <div
+                key={i}
+                className={"asm " + (line && row.source_line === line ? "linked" : "")}
+                onMouseEnter={() => hover(row.source_line)}
+              >
+                <small>{row.source_line ?? "·"}</small>
+                {row.text}
+              </div>
+            ))}
+          </section>
+        )}
+        {code && debug && info.debug && (
+          <Stepper
+            key={JSON.stringify([language, source, stdin])}
+            source={source}
+            stdin={stdin}
+            language={language as "c" | "asm_x86_64"}
+          />
+        )}
+      </div>
+      <Console
+        key={mode}
+        terminal={terminal}
+        panel={panel}
+        stdin={stdin}
+        input={input}
+        code={code}
+        language={info.name}
+        result={result}
+        pending={!!current && output.isPending}
+        error={current ? output.error : null}
+      />
+    </section>
+  );
+
+  const readerNode = item && (
+    <LectureCanvas onAskSelection={askAboutHighlight}>
+      {lessonItem && (
+        <div className="lecture-kicker">
+          <span className="mono gold-text">
+            MODULE {String(lessonItem.module ?? 1).padStart(2, "0")} · DAY{" "}
+            {lessonItem.day ?? 1} · {lessonItem.sprint_minutes ?? 30}M SPRINT
+          </span>
+          <span className="fill" />
+          <button
+            className="ghost micro"
+            onClick={() => {
+              setTracewiseOpen(false);
+              show(true);
+            }}
+          >
+            <MessageSquareCode /> Ask Local AI
+          </button>
+        </div>
+      )}
+      <h1 className="lecture-h1">{item.title}</h1>
+      {lessonItem?.summary && (
+        <p className="lecture-lead">{lessonItem.summary}</p>
+      )}
+      <Reader
+        text={"body_md" in item ? item.body_md : item.prompt_md}
+        onLoadCode={loadSnippetIntoEditor}
+      />
+      {lessonItem && (
+        <>
+          <BuiltinsTable builtins={lessonItem.builtins} />
+          <CheckpointQuiz
+            lessonId={lessonItem.id}
+            language={lessonItem.language}
+            questions={lessonItem.quiz}
+          />
+          <div className="lecture-foot row gap-sm">
+            <button
+              className="primary"
+              disabled={task.isPending}
+              onClick={() =>
+                task.mutate(async () => {
+                  await api("POST /api/progress", { lesson_id: item.id });
+                  return "Lesson completed";
+                })
+              }
+            >
+              Mark Complete
+            </button>
+            <button className="ghost" onClick={() => setPopQuizOpen(true)}>
+              <Zap /> Rapid Pop-Quiz
+            </button>
+          </div>
+        </>
+      )}
+      {challenge && (
+        <div className="lecture-section">
+          <small className="gold-text mono">
+            DIFFICULTY · {challenge.difficulty.toUpperCase()}
+          </small>
+          {challenge.examples.map((ex, i) => (
+            <div key={i} className="ex-block">
+              <h3 className="section-eyebrow">Example {i + 1} · Input</h3>
+              <pre className="diagram-pre">{ex.stdin || "(empty)"}</pre>
+              <h3 className="section-eyebrow">Expected Output</h3>
+              <pre className="diagram-pre">{ex.stdout}</pre>
+            </div>
+          ))}
+          <button
+            className="ghost"
+            onClick={() => {
+              setTracewiseOpen(false);
+              show(true);
+            }}
+          >
+            <MessageSquareCode /> Socratic Hints / Local AI
+          </button>
+        </div>
+      )}
+    </LectureCanvas>
+  );
+
   return (
-    <main className={skin === "P5R Phantom" ? "phantom" : "obsidian"}>
-      <header>
+    <main className={skin === "Obsidian Pro" ? "obsidian" : "phantom"}>
+      <header className="top-header">
         <div className="brand">
           <svg viewBox="0 0 44 40" aria-hidden="true">
             <path
@@ -316,15 +529,18 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
           </svg>
           PHANTOM <em>FORGE</em>
         </div>
-        <nav>
+        <span className="sep-v" />
+        <nav className="mode-nav">
           {(Object.keys(modes) as (keyof typeof modes)[]).map((m) => {
             const Icon = modes[m];
             return (
               <button
                 key={m}
+                className="mode-tab"
                 aria-pressed={mode === m}
                 onClick={() => {
                   navigate(m);
+                  setFocusReader(false);
                   panel("output");
                 }}
               >
@@ -334,7 +550,16 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
             );
           })}
         </nav>
+        <span className="fill" />
+        <button
+          className="ghost cmd-trigger"
+          title="Command Palette (Ctrl+K)"
+          onClick={() => setPaletteOpen(true)}
+        >
+          <Search /> <span>Command</span> <kbd>⌃K</kbd>
+        </button>
         <select
+          className="ghost-select"
           aria-label="Visual skin"
           value={skin}
           onChange={(e) => {
@@ -342,10 +567,11 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
             localStorage.setItem("skin", e.target.value);
           }}
         >
-          <option>P5R Phantom</option>
-          <option>Obsidian Precision</option>
+          <option>Refined P5R</option>
+          <option>Obsidian Pro</option>
         </select>
         <button
+          className="ghost"
           aria-pressed={tracewiseOpen}
           onClick={() => {
             setTracewiseOpen(!tracewiseOpen);
@@ -354,10 +580,11 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
         >
           <GitBranch /> Tracewise
           {progress.data?.completed.length ? (
-            <span className="pill">{progress.data.completed.length}</span>
+            <span className="count-tag">{progress.data.completed.length}</span>
           ) : null}
         </button>
         <button
+          className="ghost"
           aria-pressed={sensei}
           onClick={() => {
             show(!sensei);
@@ -365,14 +592,19 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
           }}
         >
           <MessageSquareCode /> Local AI
+          <span className={"status-dot " + (aiStatus.data?.connected ? "ok" : "muted")} />
         </button>
       </header>
+
       {(task.error || task.data || progress.error || task.isPending) && (
         <div role="status" className="notice">
-          {task.isPending
-            ? "Working…"
-            : task.error?.message || task.data || progress.error?.message}
+          <span>
+            {task.isPending
+              ? "Working…"
+              : task.error?.message || task.data || progress.error?.message}
+          </span>
           <button
+            className="ghost micro"
             disabled={task.isPending}
             onClick={() => {
               task.reset();
@@ -383,54 +615,63 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
           </button>
         </div>
       )}
+
       {removePath && (
         <div className="notice">
-          Delete {removePath} and discard its draft?
-          <button onClick={() => remove("")}>Cancel</button>
-          <button
-            className="primary"
-            onClick={() => {
-              remove("");
-              task.mutate(async () => {
-                await api("DELETE /api/file", { path: removePath });
-                if (file?.path === removePath) opened(undefined);
-                update((old) => {
-                  const next = { ...old };
-                  delete next[JSON.stringify(["Code", removePath, null])];
-                  return next;
+          <span>Delete {removePath} and discard its draft?</span>
+          <div className="row gap-sm">
+            <button className="ghost micro" onClick={() => remove("")}>
+              Cancel
+            </button>
+            <button
+              className="primary micro"
+              onClick={() => {
+                remove("");
+                task.mutate(async () => {
+                  await api("DELETE /api/file", { path: removePath });
+                  if (file?.path === removePath) opened(undefined);
+                  update((old) => {
+                    const next = { ...old };
+                    delete next[JSON.stringify(["Code", removePath, null])];
+                    return next;
+                  });
+                  return "Deleted " + removePath;
                 });
-                return "Deleted " + removePath;
-              });
-            }}
-          >
-            Delete
-          </button>
+              }}
+            >
+              Delete
+            </button>
+          </div>
         </div>
       )}
-      <div className="bar tools">
+
+      <div className="toolbar">
         {learn && (
           <>
-            <button aria-pressed={!lab} onClick={() => setLab(false)}>
+            <button className="ghost" aria-pressed={!lab} onClick={() => setLab(false)}>
               10-Module Track
             </button>
-            <button aria-pressed={lab} onClick={() => setLab(true)}>
+            <button className="ghost" aria-pressed={lab} onClick={() => setLab(true)}>
               Pipeline Lab
             </button>
+            <span className="sep-v" />
           </>
         )}
         {projects && (
           <>
-            <button aria-pressed={!boss} onClick={() => setBoss(false)}>
+            <button className="ghost" aria-pressed={!boss} onClick={() => setBoss(false)}>
               Blueprints
             </button>
-            <button aria-pressed={boss} onClick={() => setBoss(true)}>
+            <button className="ghost" aria-pressed={boss} onClick={() => setBoss(true)}>
               <Swords /> Boss Exams
             </button>
+            <span className="sep-v" />
           </>
         )}
         {!gallery && !pipeline && (
           <>
             <select
+              className="ghost-select lang-select"
               aria-label="Language"
               value={language}
               onChange={(e) => pick(e.target.value as Language)}
@@ -442,28 +683,33 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
               ))}
             </select>
             {(learn || mode === "Practice") && (
-              <button
-                onClick={() => setPopQuizOpen(true)}
-                title="Timed 5-question rapid-fire quiz across all 10 modules"
-              >
-                <Zap /> Rapid Test Me
-              </button>
+              <>
+                <span className="sep-v" />
+                <button
+                  className="ghost"
+                  onClick={() => setPopQuizOpen(true)}
+                  title="Timed 5-question rapid-fire quiz across all 10 modules"
+                >
+                  <Zap /> Rapid Test
+                </button>
+              </>
             )}
             {code && (
               <>
+                <span className="sep-v" />
                 <select
+                  className="ghost-select"
                   aria-label="Optimization"
                   value={opt_level}
                   disabled={info.opt_levels.length < 2}
                   onChange={(e) => level(e.target.value as OptLevel)}
                 >
-                  {(info.opt_levels.length ? info.opt_levels : ["-O0"]).map(
-                    (o) => (
-                      <option key={o}>{o}</option>
-                    ),
-                  )}
+                  {(info.opt_levels.length ? info.opt_levels : ["-O0"]).map((o) => (
+                    <option key={o}>{o}</option>
+                  ))}
                 </select>
                 <button
+                  className="ghost"
                   aria-pressed={scanning}
                   disabled={!info.xray}
                   onClick={() => {
@@ -474,44 +720,48 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                   <ScanLine /> X-Ray
                 </button>
                 <button
+                  className="ghost"
                   aria-pressed={debug && info.debug}
                   disabled={!info.debug}
                   onClick={() => step(!debug)}
                 >
-                  <Cpu /> CPU Stepper
+                  <Cpu /> Stepper
                 </button>
               </>
             )}
             {!code && (
-              <Clock
-                now={now}
-                minutes={
-                  challenge?.time_limit_minutes ??
-                  lessonItem?.sprint_minutes ??
-                  (exam ? 30 : 7)
-                }
-                exam={exam}
-                end={end}
-                start={(value) => start({ ...timers, [key]: value })}
-              />
+              <>
+                <span className="sep-v" />
+                <Clock
+                  now={now}
+                  minutes={
+                    challenge?.time_limit_minutes ??
+                    lessonItem?.sprint_minutes ??
+                    (exam ? 30 : 7)
+                  }
+                  exam={exam}
+                  end={end}
+                  start={(value) => start({ ...timers, [key]: value })}
+                />
+              </>
             )}
             <span className="fill" />
-            {nextDeadline && (
+            {learn && (
               <button
-                className="calling"
-                title={nextDeadline.title}
-                onClick={() => {
-                  navigate("Practice");
-                  panel("output");
-                }}
+                className="ghost"
+                aria-pressed={focusReader}
+                onClick={() => setFocusReader((v) => !v)}
+                title="Expand lecture reader for distraction-free study"
               >
-                {Date.parse(nextDeadline.due_at) < now ? "Overdue" : "Due soon"}{" "}
-                · {nextDeadline.title}
+                {focusReader ? <Minimize2 /> : <Maximize2 />}
+                <span>{focusReader ? "Split Lab" : "Focus Reader"}</span>
               </button>
             )}
-            {!info.available && "Missing " + info.missing_tools.join(", ")}
+            {!info.available && (
+              <small className="bad">Missing {info.missing_tools.join(", ")}</small>
+            )}
             <button
-              className={grading ? "" : "primary"}
+              className={grading ? "subtle" : "primary"}
               disabled={
                 !info.available ||
                 locked ||
@@ -524,9 +774,9 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
               {output.isPending
                 ? "Running…"
                 : info.mode === "compile"
-                  ? "Compile & Run"
+                  ? "Run"
                   : info.mode === "assemble"
-                    ? "Assemble & Run"
+                    ? "Assemble"
                     : "Run"}
             </button>
             {grading && (
@@ -537,12 +787,13 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                 }
                 onClick={() => run(true)}
               >
-                {exam ? "Submit exam" : "Grade"}
+                {exam ? "Submit Exam" : "Grade"}
               </button>
             )}
           </>
         )}
       </div>
+
       <div className="work">
         {pipeline ? (
           <Pipeline />
@@ -558,15 +809,15 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                 create={(path) => save(path, "", true)}
               />
             ) : (
-              <aside>
-                <div className="bar">
-                  <h3 className="fill">
+              <aside className="syllabus-rail scroll">
+                <div className="rail-head">
+                  <span className="mono">
                     {learn
-                      ? `${info.name} · ${langCompletedCount}/${list?.length ?? 0}`
+                      ? `${info.name.toUpperCase()} · ${langCompletedCount}/${list?.length ?? 0}`
                       : exam
-                        ? "Boss Fight"
-                        : "Practice drills"}
-                  </h3>
+                        ? "BOSS FIGHTS"
+                        : "PRACTICE DRILLS"}
+                  </span>
                 </div>
                 {learn && (
                   <SprintLauncher
@@ -578,8 +829,8 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                 )}
                 {catalog.error?.message}
                 {catalog.isPending
-                  ? "Loading…"
-                  : !list?.length && "No entries for this language"}
+                  ? <div className="pad-sm"><small>Loading…</small></div>
+                  : !list?.length && <div className="pad-sm"><small>No entries for this language</small></div>}
                 {learn
                   ? ([1, 2, 3] as const).map((dayNum) => {
                       const dayLessons = (list as Lesson[] | undefined)?.filter(
@@ -587,14 +838,14 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                       );
                       if (!dayLessons?.length) return null;
                       return (
-                        <div key={dayNum}>
-                          <div className="day-head">
+                        <div key={dayNum} className="day-group">
+                          <div className="day-label">
                             DAY {dayNum} ·{" "}
                             {dayNum === 1
                               ? "FOUNDATIONS"
                               : dayNum === 2
                                 ? "INTERMEDIATE"
-                                : "MASTERY & CAPSTONE"}
+                                : "MASTERY"}
                           </div>
                           {dayLessons.map((entry, idx) => {
                             const done = progress.data?.completed.some(
@@ -604,21 +855,18 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                             return (
                               <button
                                 key={entry.id}
-                                className="entry"
+                                className="rail-item"
                                 aria-pressed={item?.id === entry.id}
                                 onClick={() => selectItem(entry.id)}
                               >
-                                <small>
+                                <span className={"rail-idx mono " + (done ? "ok" : "")}>
                                   {done
                                     ? "✓"
-                                    : String(entry.module ?? idx + 1).padStart(
-                                        2,
-                                        "0",
-                                      )}
-                                </small>
-                                <span className="fill">{entry.title}</span>
+                                    : String(entry.module ?? idx + 1).padStart(2, "0")}
+                                </span>
+                                <span className="fill rail-title">{entry.title}</span>
                                 {qScore && (
-                                  <span className="pill">
+                                  <span className="rail-score mono">
                                     {qScore.best}/{qScore.total}
                                   </span>
                                 )}
@@ -631,11 +879,11 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                   : list?.map((entry, i) => (
                       <button
                         key={entry.id}
-                        className="entry"
+                        className="rail-item"
                         aria-pressed={item?.id === entry.id}
                         onClick={() => selectItem(entry.id)}
                       >
-                        <small>
+                        <span className="rail-idx mono">
                           {progress.data?.completed.some(
                             (c) =>
                               c.id === entry.id &&
@@ -643,224 +891,68 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                           )
                             ? "✓"
                             : String(i + 1).padStart(2, "0")}
-                        </small>
-                        {entry.title}
+                        </span>
+                        <span className="fill rail-title">{entry.title}</span>
                       </button>
                     ))}
                 {mode === "Practice" && (
-                  <div className="pad col-gap">
+                  <div className="rail-extra col-gap">
                     <SprintLauncher
                       language={language}
                       languageName={info.name}
                       progress={progress.data}
                       now={now}
                     />
-                    <h3>Due reviews / {due?.length ?? 0}</h3>
+                    <div className="day-label">DUE REVIEWS · {due?.length ?? 0}</div>
                     {due?.map((r) => {
-                      const ch = practice.data?.find(
-                        (c) => c.id === r.practice_id,
-                      );
+                      const ch = practice.data?.find((c) => c.id === r.practice_id);
                       return (
                         ch && (
                           <button
                             key={r.practice_id}
+                            className="rail-item"
                             onClick={() =>
                               selectItem(
                                 ch.id,
-                                ch.languages.includes(language)
-                                  ? language
-                                  : ch.languages[0],
+                                ch.languages.includes(language) ? language : ch.languages[0],
                               )
                             }
                           >
-                            {ch.title} · {r.streak} streak
+                            <span className="fill">{ch.title}</span>
+                            <span className="rail-score mono">{r.streak}×</span>
                           </button>
                         )
                       );
                     })}
-                    <h3>Hardcore Deadlines</h3>
-                    <Deadlines progress={progress.data} now={now} />
+                    <div className="day-label">HARDCORE DEADLINES</div>
+                    <div className="pad-h">
+                      <Deadlines progress={progress.data} now={now} />
+                    </div>
                   </div>
                 )}
               </aside>
             )}
-            {item && (
-              <section className="reader scroll pad">
-                {lessonItem && (
-                  <div className="row gap-sm wrap lecture-meta">
-                    <span className="pill">
-                      MODULE {lessonItem.module ?? 1}
-                    </span>
-                    <span className="pill">DAY {lessonItem.day ?? 1}</span>
-                    {lessonItem.sprint_minutes && (
-                      <span className="pill">
-                        {lessonItem.sprint_minutes}m SPRINT
-                      </span>
-                    )}
-                    <button
-                      onClick={() => {
-                        setTracewiseOpen(false);
-                        show(true);
-                      }}
-                    >
-                      <MessageSquareCode /> Ask Local AI about this lecture
-                    </button>
-                  </div>
-                )}
-                <h1>{item.title}</h1>
-                {lessonItem?.summary && (
-                  <p className="lecture-summary">{lessonItem.summary}</p>
-                )}
-                <Reader
-                  text={"body_md" in item ? item.body_md : item.prompt_md}
-                />
-                {lessonItem && (
-                  <>
-                    <BuiltinsTable builtins={lessonItem.builtins} />
-                    <CheckpointQuiz
-                      lessonId={lessonItem.id}
-                      language={lessonItem.language}
-                      questions={lessonItem.quiz}
-                    />
-                    <div className="row gap-sm pad-top">
-                      <button
-                        className="primary"
-                        disabled={task.isPending}
-                        onClick={() =>
-                          task.mutate(async () => {
-                            await api("POST /api/progress", {
-                              lesson_id: item.id,
-                            });
-                            return "Lesson complete · Synced";
-                          })
-                        }
-                      >
-                        Mark Complete
-                      </button>
-                      <button onClick={() => setPopQuizOpen(true)}>
-                        <Zap /> Keep Testing Me (Pop-Quiz)
-                      </button>
-                    </div>
-                  </>
-                )}
-                {challenge && (
-                  <>
-                    <b>{challenge.difficulty}</b>
-                    {challenge.examples.map((ex, i) => (
-                      <div key={i}>
-                        <h3>Input</h3>
-                        <pre>{ex.stdin}</pre>
-                        <h3>Expected output</h3>
-                        <pre>{ex.stdout}</pre>
-                      </div>
-                    ))}
-                    <button
-                      onClick={() => {
-                        setTracewiseOpen(false);
-                        show(true);
-                      }}
-                    >
-                      Socratic hints / Local AI
-                    </button>
-                  </>
-                )}
-              </section>
+
+            {item ? (
+              focusReader ? (
+                <div className="grow column">{readerNode}</div>
+              ) : (
+                <Group orientation="horizontal" className="grow">
+                  <Panel defaultSize={54} minSize={30} className="column">
+                    {readerNode}
+                  </Panel>
+                  <Separator className="resize-handle" />
+                  <Panel defaultSize={46} minSize={26} className="column">
+                    {editorAndConsole}
+                  </Panel>
+                </Group>
+              )
+            ) : (
+              editorAndConsole
             )}
-            <section className="column grow">
-              <div className="split grow">
-                <section className="column grow">
-                  <div className="bar tab">
-                    <FileCode2 />
-                    <span className="fill">
-                      {code ? (file?.path ?? "Scratch") : item?.title}
-                      {code && dirty ? " ●" : ""}
-                    </span>
-                    {code && (
-                      <>
-                        {file ? (
-                          <button
-                            onClick={() => opened(undefined)}
-                            disabled={task.isPending}
-                          >
-                            Scratch
-                          </button>
-                        ) : (
-                          <input
-                            id="filename"
-                            placeholder="Save as…"
-                            value={saveAs}
-                            onChange={(e) => name(e.target.value)}
-                          />
-                        )}
-                        <button
-                          disabled={task.isPending || (!file && !saveAs)}
-                          onClick={() => save(file?.path ?? saveAs, source)}
-                        >
-                          <Save /> Save
-                        </button>
-                      </>
-                    )}
-                  </div>
-                  <Editor
-                    key={key}
-                    {...draft}
-                    line={scanning ? line : null}
-                    hover={scanning ? hover : undefined}
-                    locked={locked}
-                  />
-                </section>
-                {scanning && (
-                  <section
-                    className="inspect scroll"
-                    onMouseLeave={() => hover(null)}
-                  >
-                    <div className="bar">
-                      <h3>X-Ray / Intel x86-64</h3>
-                      {scan.isFetching && "Compiling…"}
-                    </div>
-                    {scan.error?.message}
-                    {scan.data?.diagnostics.map((d, i) => (
-                      <p key={i}>{d.message}</p>
-                    ))}
-                    {scan.data?.assembly.map((row, i) => (
-                      <div
-                        key={i}
-                        className={
-                          "asm " +
-                          (line && row.source_line === line ? "linked" : "")
-                        }
-                        onMouseEnter={() => hover(row.source_line)}
-                      >
-                        <small>{row.source_line ?? "·"}</small>
-                        {row.text}
-                      </div>
-                    ))}
-                  </section>
-                )}
-                {code && debug && info.debug && (
-                  <Stepper
-                    key={JSON.stringify([language, source, stdin])}
-                    source={source}
-                    stdin={stdin}
-                    language={language as "c" | "asm_x86_64"}
-                  />
-                )}
-              </div>
-              <Console
-                key={mode}
-                terminal={terminal}
-                panel={panel}
-                stdin={stdin}
-                input={input}
-                code={code}
-                language={info.name}
-                result={result}
-                pending={!!current && output.isPending}
-                error={current ? output.error : null}
-              />
-            </section>
           </>
         )}
+
         {sensei && (
           <Sensei
             key={key}
@@ -868,6 +960,9 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
             prompt={challenge?.prompt_md}
             lectureTitle={lessonItem?.title}
             lectureMd={lessonItem?.body_md}
+            highlightQuote={highlightQuote}
+            clearHighlight={() => setHighlightQuote("")}
+            onLoadCode={loadSnippetIntoEditor}
             close={() => show(false)}
           />
         )}
@@ -875,6 +970,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
           <TracewisePanel close={() => setTracewiseOpen(false)} />
         )}
       </div>
+
       {popQuizOpen && (
         <PopQuizModal
           language={language}
@@ -882,15 +978,48 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
           close={() => setPopQuizOpen(false)}
         />
       )}
-      <footer>
-        <strong>{mode}</strong>
-        {(gallery || pipeline) && "Code draft · "}
-        {info.name}　/　{source.split("\n").length} lines
+
+      <CommandPalette
+        open={paletteOpen}
+        close={() => setPaletteOpen(false)}
+        lessons={lessons.data ?? []}
+        languages={languages}
+        onPickLesson={(l) => {
+          navigate("Learn");
+          setLab(false);
+          pick(l.language);
+          choose((prev) => ({ ...prev, ["Learn" + l.language]: l.id }));
+        }}
+        onAction={(act) => {
+          if (act === "pop-quiz") setPopQuizOpen(true);
+          else if (act === "ai") { setTracewiseOpen(false); show((v) => !v); }
+          else if (act === "tracewise") { show(false); setTracewiseOpen((v) => !v); }
+          else if (act === "focus") { navigate("Learn"); setLab(false); setFocusReader((v) => !v); }
+          else if (act === "sprint-2d" || act === "sprint-3d") {
+            void api("POST /api/sprints/start", {
+              language,
+              days: act === "sprint-2d" ? 2 : 3,
+              sync_desktop: true,
+            }).then(refresh);
+          }
+        }}
+      />
+
+      <footer className="status-footer">
+        <span className="footer-mode">{mode}</span>
+        <span>{info.name}</span>
+        <span className="dot-sep">·</span>
+        <span>{source.split("\n").length} lines</span>
         {progress.data?.study_minutes_today ? (
-          <>　·　{progress.data.study_minutes_today}m studied today</>
+          <>
+            <span className="dot-sep">·</span>
+            <span>{progress.data.study_minutes_today}m studied today</span>
+          </>
         ) : null}
         <span className="fill" />
-        {health.data?.status ?? health.error?.message}　 UTF-8　 LF
+        <span>{health.data?.status ?? health.error?.message}</span>
+        <span className="dot-sep">·</span>
+        <span>UTF-8</span>
       </footer>
     </main>
   );

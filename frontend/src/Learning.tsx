@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { Highlight, themes } from "prism-react-renderer";
 import {
   Timer,
   RotateCcw,
@@ -12,7 +14,10 @@ import {
   Send,
   Trash2,
   Sparkles,
-  BookOpenCheck,
+  Copy,
+  Check,
+  Code2,
+  X,
 } from "lucide-react";
 import { api, client, refresh } from "./api";
 import type {
@@ -27,28 +32,116 @@ import type {
 } from "../../shared/api-types";
 import type { Draft } from "./Editor";
 
-export function Reader({ text }: { text: string }) {
+function normalizePrismLang(raw?: string): string {
+  const l = (raw ?? "").toLowerCase().trim();
+  if (!l || l === "text" || l === "txt" || l === "ascii" || l === "diagram") return "plain";
+  if (l === "py" || l === "python3") return "python";
+  if (l === "js" || l === "node") return "javascript";
+  if (l === "ts") return "typescript";
+  if (l === "rs") return "rust";
+  if (l === "c++" || l === "cc" || l === "cxx") return "cpp";
+  if (l === "asm" || l === "x86" || l === "x86_64" || l === "nasm" || l === "gas" || l === "s") return "nasm";
+  return l;
+}
+
+function CodeBlock({
+  code,
+  lang,
+  onLoadCode,
+}: {
+  code: string;
+  lang: string;
+  onLoadCode?: (src: string) => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const prismLang = normalizePrismLang(lang);
+  const isDiagram = prismLang === "plain";
+
+  function copy() {
+    void navigator.clipboard?.writeText(code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1400);
+  }
+
   return (
-    <article>
+    <div className={"code-block " + (isDiagram ? "is-diagram" : "")}>
+      {!isDiagram && (
+        <div className="code-actions">
+          <span className="code-lang">{lang || prismLang}</span>
+          <span className="fill" />
+          <button type="button" className="ghost micro" onClick={copy}>
+            {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy"}
+          </button>
+          {onLoadCode && (
+            <button
+              type="button"
+              className="ghost micro accent-text"
+              onClick={() => onLoadCode(code)}
+            >
+              <Code2 /> Load in Editor
+            </button>
+          )}
+        </div>
+      )}
+      {isDiagram ? (
+        <pre className="diagram-pre"><code>{code}</code></pre>
+      ) : (
+        <Highlight theme={themes.vsDark} code={code} language={prismLang as never}>
+          {({ style, tokens, getLineProps, getTokenProps }) => (
+            <pre className="hl-pre" style={{ ...style, background: "transparent" }}>
+              {tokens.map((line, i) => (
+                <div key={i} {...getLineProps({ line })}>
+                  {line.map((token, key) => (
+                    <span key={key} {...getTokenProps({ token })} />
+                  ))}
+                </div>
+              ))}
+            </pre>
+          )}
+        </Highlight>
+      )}
+    </div>
+  );
+}
+
+export function Reader({
+  text,
+  onLoadCode,
+}: {
+  text: string;
+  onLoadCode?: (code: string) => void;
+}) {
+  return (
+    <article className="monograph">
       <Markdown
-        allowedElements={[
-          "p",
-          "h1",
-          "h2",
-          "h3",
-          "h4",
-          "ul",
-          "ol",
-          "li",
-          "strong",
-          "em",
-          "pre",
-          "code",
-          "blockquote",
-          "hr",
-          "br",
-        ]}
-        unwrapDisallowed
+        remarkPlugins={[remarkGfm]}
+        components={{
+          pre({ children }) {
+            return <>{children}</>;
+          },
+          code({ className, children }) {
+            const raw = String(children).replace(/\n$/, "");
+            const match = /language-([\w+-]+)/.exec(className || "");
+            const isBlock = Boolean(match) || raw.includes("\n");
+            if (!isBlock) {
+              return <code className="inline-code">{children}</code>;
+            }
+            return (
+              <CodeBlock
+                code={raw}
+                lang={match?.[1] ?? "text"}
+                onLoadCode={match?.[1] && normalizePrismLang(match[1]) !== "plain" ? onLoadCode : undefined}
+              />
+            );
+          },
+          table({ children }) {
+            return (
+              <div className="table-wrap">
+                <table className="editorial-table">{children}</table>
+              </div>
+            );
+          },
+        }}
       >
         {text}
       </Markdown>
@@ -56,15 +149,73 @@ export function Reader({ text }: { text: string }) {
   );
 }
 
+/** Wraps lecture content with Option 10 Highlight-to-Ask Local AI floating pill (AI-19). */
+export function LectureCanvas({
+  children,
+  onAskSelection,
+}: {
+  children: React.ReactNode;
+  onAskSelection: (quote: string) => void;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  const [sel, setSel] = useState<{ text: string; top: number; left: number } | null>(null);
+
+  function checkSelection() {
+    const s = window.getSelection();
+    const container = ref.current;
+    if (!s || s.isCollapsed || !container) {
+      setSel(null);
+      return;
+    }
+    const txt = s.toString().trim();
+    if (txt.length < 3 || !container.contains(s.anchorNode)) {
+      setSel(null);
+      return;
+    }
+    const rect = s.getRangeAt(0).getBoundingClientRect();
+    const host = container.getBoundingClientRect();
+    const top = Math.max(8, rect.top - host.top + container.scrollTop - 42);
+    const left = Math.min(Math.max(12, rect.left - host.left), Math.max(12, host.width - 210));
+    setSel({ text: txt.slice(0, 600), top, left });
+  }
+
+  return (
+    <section
+      ref={ref}
+      className="lecture-pane scroll"
+      onMouseUp={checkSelection}
+      onKeyUp={checkSelection}
+      onScroll={() => sel && setSel(null)}
+    >
+      {sel && (
+        <button
+          type="button"
+          className="highlight-pill"
+          style={{ top: sel.top, left: sel.left }}
+          onMouseDown={(e) => {
+            e.preventDefault();
+            onAskSelection(sel.text);
+            setSel(null);
+            window.getSelection()?.removeAllRanges();
+          }}
+        >
+          <Sparkles /> Ask Local AI about selection
+        </button>
+      )}
+      <div className="lecture-measure">{children}</div>
+    </section>
+  );
+}
+
 export function BuiltinsTable({ builtins }: { builtins?: BuiltinRef[] }) {
   if (!builtins?.length) return null;
   return (
-    <section className="builtins-box">
-      <div className="bar">
-        <h3>Official Docs API Batch · {builtins.length} Functions / Primitives</h3>
-      </div>
+    <section className="lecture-section">
+      <h2 className="section-eyebrow">
+        Official Docs Reference · {builtins.length} Core Symbols
+      </h2>
       <div className="table-wrap">
-        <table className="ref-table">
+        <table className="editorial-table">
           <thead>
             <tr>
               <th>Symbol</th>
@@ -75,8 +226,8 @@ export function BuiltinsTable({ builtins }: { builtins?: BuiltinRef[] }) {
           <tbody>
             {builtins.map((b) => (
               <tr key={b.name}>
-                <td><code>{b.name}</code></td>
-                <td><code>{b.signature}</code></td>
+                <td><code className="inline-code">{b.name}</code></td>
+                <td><code className="inline-code">{b.signature}</code></td>
                 <td>{b.summary}</td>
               </tr>
             ))}
@@ -125,28 +276,30 @@ export function CheckpointQuiz({
   const allPicked = questions.every((q) => picks[q.id] !== undefined);
 
   return (
-    <section className="quiz-box">
-      <div className="bar">
-        <BookOpenCheck />
-        <h3 className="fill">Checkpoint Test · {questions.length} Questions</h3>
+    <section className="lecture-section">
+      <div className="row gap-sm">
+        <h2 className="section-eyebrow fill">
+          Checkpoint Test · {questions.length} Questions
+        </h2>
         {graded && (
-          <strong className={graded.passed ? "ok" : "bad"}>
-            {graded.score}/{graded.total} {graded.passed ? "PASSED ✓" : "RETRY"}
+          <strong className={graded.passed ? "ok mono" : "bad mono"}>
+            {graded.score}/{graded.total} {graded.passed ? "PASSED" : "RETRY"}
           </strong>
         )}
       </div>
-      <div className="col-gap pad-sm">
+
+      <div className="quiz-list">
         {questions.map((q, idx) => {
           const r = graded?.results.find((x) => x.question_id === q.id);
           return (
-            <div className="quiz-card" key={q.id}>
-              <div className="row gap-sm">
-                <span className="pill">{q.kind.toUpperCase()}</span>
+            <div className="quiz-item" key={q.id}>
+              <div className="quiz-q">
+                <span className="q-tag">{q.kind}</span>
                 <strong>
-                  Q{idx + 1}. {q.question}
+                  {idx + 1}. {q.question}
                 </strong>
               </div>
-              {q.code && <pre className="quiz-code">{q.code}</pre>}
+              {q.code && <CodeBlock code={q.code} lang={language} />}
               <div className="quiz-options">
                 {q.options.map((opt, oi) => {
                   const chosen = picks[q.id] === oi;
@@ -169,7 +322,7 @@ export function CheckpointQuiz({
                         if (graded) setGraded(null);
                       }}
                     >
-                      <small>{String.fromCharCode(65 + oi)}</small>
+                      <span className="opt-key">{String.fromCharCode(65 + oi)}</span>
                       <span>{opt}</span>
                     </button>
                   );
@@ -184,29 +337,31 @@ export function CheckpointQuiz({
             </div>
           );
         })}
-        <div className="row gap-sm">
+      </div>
+
+      <div className="row gap-sm pad-top">
+        <button
+          className="primary"
+          disabled={!allPicked || submit.isPending}
+          onClick={() => submit.mutate()}
+        >
+          {submit.isPending ? "Grading…" : "Grade Checkpoint"}
+        </button>
+        {graded && (
           <button
-            className="primary"
-            disabled={!allPicked || submit.isPending}
-            onClick={() => submit.mutate()}
+            className="ghost"
+            onClick={() => {
+              setPicks({});
+              setGraded(null);
+            }}
           >
-            {submit.isPending ? "Grading…" : "Grade Checkpoint Quiz"}
+            Retake
           </button>
-          {graded && (
-            <button
-              onClick={() => {
-                setPicks({});
-                setGraded(null);
-              }}
-            >
-              Retake
-            </button>
-          )}
-          {graded?.lesson_completed && (
-            <small className="ok">Lesson automatically marked Complete!</small>
-          )}
-          {submit.error && <small className="bad">{submit.error.message}</small>}
-        </div>
+        )}
+        {graded?.lesson_completed && (
+          <small className="ok">Lesson automatically completed</small>
+        )}
+        {submit.error && <small className="bad">{submit.error.message}</small>}
       </div>
     </section>
   );
@@ -260,77 +415,77 @@ export function PopQuizModal({
     questions.length > 0 && questions.every((q) => picks[q.id] !== undefined);
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true">
-      <div className="modal-card">
-        <div className="bar">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={close}>
+      <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="drawer-head">
           <Zap />
-          <h3 className="fill">
+          <span className="drawer-title fill">
             Rapid Pop-Quiz · {languageName} ({questions.length} Questions)
-          </h3>
-          <span className={"clock " + (left <= 45 ? "urgent" : "")}>
-            <Timer />{" "}
-            <strong>
-              {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
-            </strong>
           </span>
-          <button onClick={close}>Close</button>
+          <span className={"timer-readout " + (left <= 45 ? "urgent" : "")}>
+            <Timer /> {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
+          </span>
+          <button className="ghost icon-only" onClick={close}>
+            <X />
+          </button>
         </div>
-        <div className="pad scroll col-gap">
-          {load.isPending && <p>Generating rapid-fire test from curriculum…</p>}
+        <div className="modal-body scroll">
+          {load.isPending && <p className="muted-copy">Generating timed test…</p>}
           {load.error && <p className="bad">{load.error.message}</p>}
-          {questions.map((q, idx) => {
-            const r = graded?.results.find((x) => x.question_id === q.id);
-            return (
-              <div className="quiz-card" key={q.id}>
-                <div className="row gap-sm wrap">
-                  <span className="pill">M{q.module}</span>
-                  <span className="pill">{q.kind.toUpperCase()}</span>
-                  <strong>
-                    Q{idx + 1}. {q.question}
-                  </strong>
-                </div>
-                {q.code && <pre className="quiz-code">{q.code}</pre>}
-                <div className="quiz-options">
-                  {q.options.map((opt, oi) => {
-                    const chosen = picks[q.id] === oi;
-                    const stateCls = r
-                      ? oi === r.expected
-                        ? "opt-right"
-                        : chosen
-                          ? "opt-wrong"
-                          : ""
-                      : chosen
-                        ? "opt-picked"
-                        : "";
-                    return (
-                      <button
-                        type="button"
-                        key={oi}
-                        className={"quiz-opt " + stateCls}
-                        onClick={() =>
-                          !graded && setPicks((prev) => ({ ...prev, [q.id]: oi }))
-                        }
-                      >
-                        <small>{String.fromCharCode(65 + oi)}</small>
-                        <span>{opt}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {r && (
-                  <div className={"quiz-exp " + (r.correct ? "ok" : "bad")}>
-                    {r.correct ? <CheckCircle2 /> : <XCircle />}
-                    <span>{r.explanation}</span>
+          <div className="quiz-list">
+            {questions.map((q, idx) => {
+              const r = graded?.results.find((x) => x.question_id === q.id);
+              return (
+                <div className="quiz-item" key={q.id}>
+                  <div className="quiz-q">
+                    <span className="q-tag">M{q.module} · {q.kind}</span>
+                    <strong>
+                      {idx + 1}. {q.question}
+                    </strong>
                   </div>
-                )}
-              </div>
-            );
-          })}
+                  {q.code && <CodeBlock code={q.code} lang={language} />}
+                  <div className="quiz-options">
+                    {q.options.map((opt, oi) => {
+                      const chosen = picks[q.id] === oi;
+                      const stateCls = r
+                        ? oi === r.expected
+                          ? "opt-right"
+                          : chosen
+                            ? "opt-wrong"
+                            : ""
+                        : chosen
+                          ? "opt-picked"
+                          : "";
+                      return (
+                        <button
+                          type="button"
+                          key={oi}
+                          className={"quiz-opt " + stateCls}
+                          onClick={() =>
+                            !graded && setPicks((prev) => ({ ...prev, [q.id]: oi }))
+                          }
+                        >
+                          <span className="opt-key">{String.fromCharCode(65 + oi)}</span>
+                          <span>{opt}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {r && (
+                    <div className={"quiz-exp " + (r.correct ? "ok" : "bad")}>
+                      {r.correct ? <CheckCircle2 /> : <XCircle />}
+                      <span>{r.explanation}</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
-        <div className="bar">
+        <div className="modal-foot">
           {graded ? (
             <>
-              <strong className={graded.passed ? "ok" : "bad"}>
+              <strong className={graded.passed ? "ok mono" : "bad mono"}>
                 Score: {graded.score}/{graded.total} (
                 {Math.round((graded.score / graded.total) * 100)}%)
               </strong>
@@ -342,7 +497,7 @@ export function PopQuizModal({
           ) : (
             <>
               <small className="fill">
-                Answer all {questions.length} questions before the clock hits 0:00
+                Answer all {questions.length} questions before 0:00
               </small>
               <button
                 className="primary"
@@ -361,7 +516,6 @@ export function PopQuizModal({
 
 export function SprintLauncher({
   language,
-  languageName,
   progress,
   now,
 }: {
@@ -385,43 +539,38 @@ export function SprintLauncher({
   const remM = Math.floor((remMs % 3600000) / 60000);
 
   return (
-    <div className="sprint-box">
-      <div className="row gap-sm">
-        <Flame className="hot-icon" />
-        <h3 className="fill">Hardcore Sprint · {languageName}</h3>
-      </div>
+    <div className="sprint-strip">
       {active ? (
-        <div className="calling sprint-live">
-          <strong>
-            {active.days}-DAY ACTIVE · {remH}h {remM}m LEFT
-          </strong>
-          <small>
-            Final Boss Cutoff: {new Date(active.ends_at).toLocaleString()}
-          </small>
+        <div className="sprint-active-line">
+          <Flame className="gold-icon" />
+          <span className="mono gold-text">
+            {active.days}d SPRINT · {remH}h {remM}m LEFT
+          </span>
         </div>
       ) : (
-        <small>Lock in a 48h or 72h mastery deadline cascade + P5R HUD sync:</small>
+        <small className="muted-label">HARDCORE SPRINT DEADLINES</small>
       )}
       <div className="row gap-sm">
         <button
-          className="primary fill"
+          className="ghost micro accent-text"
           disabled={start.isPending}
           onClick={() => start.mutate(2)}
         >
-          48h Blitz (2d)
+          48h Blitz
         </button>
+        <span className="dot-sep">·</span>
         <button
-          className="fill"
+          className="ghost micro"
           disabled={start.isPending}
           onClick={() => start.mutate(3)}
         >
-          72h Mastery (3d)
+          72h Mastery
         </button>
       </div>
       {start.data && (
         <small className="ok">
-          {start.data.created} hardcore deadlines armed
-          {start.data.desktop_synced ? " · P5R HUD synced!" : ""}
+          {start.data.created} deadlines armed
+          {start.data.desktop_synced ? " · HUD synced" : ""}
         </small>
       )}
       {start.error && <small className="bad">{start.error.message}</small>}
@@ -452,21 +601,23 @@ export function Deadlines({
   const active = progress?.deadlines.filter((d) => !d.completed_at) ?? [];
   if (!active.length) return <small>No active deadlines.</small>;
   return (
-    <div className="col-gap">
+    <div className="deadline-list">
       {active.map((d) => {
         const gap = Date.parse(d.due_at) - now;
         const hrs = Math.floor(Math.abs(gap) / 3600000);
         const mins = Math.floor((Math.abs(gap) % 3600000) / 60000);
         return (
-          <div className={gap < 86400000 ? "calling deadline-item" : "pad-sm deadline-item"} key={d.id}>
+          <div className={"deadline-row " + (gap < 86400000 ? "urgent-row" : "")} key={d.id}>
             <div className="row gap-sm">
-              <strong className="fill">
-                {gap < 0 ? `OVERDUE ${hrs}h ${mins}m · ` : `${hrs}h ${mins}m · `}
+              <span className="fill deadline-title">
+                <span className="mono gold-text">
+                  {gap < 0 ? `-${hrs}h${mins}m` : `${hrs}h${mins}m`}
+                </span>{" "}
                 {d.title}
-              </strong>
+              </span>
               <button
                 title="Remove deadline"
-                className="icon-btn"
+                className="ghost icon-only micro"
                 disabled={del.isPending}
                 onClick={() => del.mutate(d.id)}
               >
@@ -496,30 +647,35 @@ export function Clock({
 }) {
   const left = end ? Math.max(0, Math.ceil((end - now) / 1000)) : minutes * 60;
   return (
-    <div className={"bar clock " + (left <= 60 ? "urgent" : "")}>
+    <div className={"clock-inline " + (left <= 60 ? "urgent" : "")}>
       <Timer />
-      <strong>
+      <strong className="mono">
         {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
       </strong>
-      {!left && "Time up"}
+      {!left && <small className="bad">Up</small>}
       {exam ? (
         <button
+          className="ghost micro"
           disabled={!!end && !!left}
           onClick={() => start(Date.now() + minutes * 60000)}
         >
-          {end ? "Restart exam" : "Start exam"}
+          {end ? "Restart" : "Start"}
         </button>
       ) : (
-        <>
+        <span className="timer-presets">
           {[3, 7, 15, 30].map((n) => (
-            <button key={n} onClick={() => start(Date.now() + n * 60000)}>
+            <button
+              key={n}
+              className="ghost micro"
+              onClick={() => start(Date.now() + n * 60000)}
+            >
               {n}m
             </button>
           ))}
-          <button title="Reset sprint" onClick={() => start(0)}>
+          <button className="ghost icon-only micro" title="Reset timer" onClick={() => start(0)}>
             <RotateCcw />
           </button>
-        </>
+        </span>
       )}
     </div>
   );
@@ -544,41 +700,32 @@ export function Pipeline() {
   });
   const d = run.data;
   return (
-    <section className="grow scroll pad">
-      <h1>Pipeline Lab</h1>
-      <div className="bar">
-        <input
-          className="fill"
-          aria-label="PhantomLang source"
-          value={source}
-          onChange={(e) => {
-            set(e.target.value);
-            run.reset();
-          }}
-        />
-        <button
-          onClick={() => {
-            set(preset);
-            run.reset();
-          }}
-        >
+    <section className="grow scroll pad-lg">
+      <div className="row gap-sm">
+        <h1 className="fill">Pipeline Lab</h1>
+        <button className="ghost" onClick={() => { set(preset); run.reset(); }}>
           Preset
         </button>
-        <button
-          className="primary"
-          disabled={run.isPending}
-          onClick={() => run.mutate()}
-        >
+        <button className="primary" disabled={run.isPending} onClick={() => run.mutate()}>
           Run pipeline
         </button>
       </div>
+      <input
+        className="line-input full-w"
+        aria-label="PhantomLang source"
+        value={source}
+        onChange={(e) => {
+          set(e.target.value);
+          run.reset();
+        }}
+      />
       {run.error?.message}
       {d?.diagnostics.map((x, i) => (
-        <p key={i}>
+        <p key={i} className="bad">
           {x.line}:{x.col} {x.message}
         </p>
       ))}
-      <div className="pipeline">
+      <div className="pipeline-grid">
         {Object.entries({
           Tokens: d?.tokens.map((t) => t.kind + "  " + t.text).join("\n"),
           AST: d?.ast && tree(d.ast),
@@ -586,27 +733,18 @@ export function Pipeline() {
             .map((b, i) => i + "  " + b.op + " " + (b.arg ?? ""))
             .join("\n"),
           "VM Trace": d?.trace
-            .map(
-              (t) =>
-                t.pc +
-                "  [" +
-                t.stack.join(", ") +
-                "] " +
-                JSON.stringify(t.locals),
-            )
+            .map((t) => t.pc + "  [" + t.stack.join(", ") + "] " + JSON.stringify(t.locals))
             .join("\n"),
           "x86-64 ASM": d?.assembly,
         }).map(([title, value], i) => (
-          <section key={title}>
-            <h3>
-              0{i + 1}　{title}
-            </h3>
-            <pre>{value || "—"}</pre>
+          <section key={title} className="pipe-stage">
+            <h3 className="section-eyebrow">0{i + 1} · {title}</h3>
+            <pre className="diagram-pre">{value || "—"}</pre>
           </section>
         ))}
       </div>
-      <h3>Output</h3>
-      <pre>{d?.stdout}</pre>
+      <h3 className="section-eyebrow">Output</h3>
+      <pre className="diagram-pre">{d?.stdout || "—"}</pre>
     </section>
   );
 }
@@ -617,17 +755,21 @@ export function Sensei({
   prompt,
   lectureTitle,
   lectureMd,
+  highlightQuote,
+  clearHighlight,
+  onLoadCode,
 }: {
   draft: Draft;
   close: () => void;
   prompt?: string;
   lectureTitle?: string;
   lectureMd?: string;
+  highlightQuote?: string;
+  clearHighlight?: () => void;
+  onLoadCode?: (code: string) => void;
 }) {
   const [question, set] = useState("");
-  const [history, setHistory] = useState<
-    (ChatTurn & { meta?: string })[]
-  >([]);
+  const [history, setHistory] = useState<(ChatTurn & { meta?: string })[]>([]);
   const [showCfg, setShowCfg] = useState(false);
 
   const aiStatus = useQuery({
@@ -653,8 +795,7 @@ export function Sensei({
   }, [history]);
 
   const saveCfg = useMutation({
-    mutationFn: () =>
-      api("POST /api/ai/config", { provider, endpoint, model }),
+    mutationFn: () => api("POST /api/ai/config", { provider, endpoint, model }),
     onSuccess: (res) => {
       client.setQueryData(["ai-status"], res);
       if (res.connected) setShowCfg(false);
@@ -666,12 +807,12 @@ export function Sensei({
       choice: "chat" | "explain" | "review" | 1 | 2 | 3;
       customQuestion?: string;
     }) => {
-      const qText = (opts.customQuestion ?? question).trim();
+      const qRaw = (opts.customQuestion ?? question).trim();
+      const qWithHighlight = highlightQuote
+        ? `Highlighted passage from lecture:\n> ${highlightQuote}\n\nQuestion: ${qRaw || "Explain this highlighted passage simply with an example."}`
+        : qRaw;
       const { language, source, stderr, diagnostics } = draft;
-      const cleanHist: ChatTurn[] = history.map(({ role, content }) => ({
-        role,
-        content,
-      }));
+      const cleanHist: ChatTurn[] = history.map(({ role, content }) => ({ role, content }));
       const res = await api("POST /api/sensei", {
         language,
         source,
@@ -680,12 +821,12 @@ export function Sensei({
         lecture_title: lectureTitle,
         lecture_md: lectureMd,
         history: cleanHist,
-        question: [prompt, qText].filter(Boolean).join("\n"),
+        question: [prompt, qWithHighlight].filter(Boolean).join("\n"),
         ...(typeof opts.choice === "number"
           ? { mode: "hint", tier: opts.choice }
           : { mode: opts.choice }),
       });
-      return { res, userLabel: qText || String(opts.choice) };
+      return { res, userLabel: qRaw || (highlightQuote ? `Explain: "${highlightQuote.slice(0, 80)}…"` : String(opts.choice)) };
     },
     onSuccess: ({ res, userLabel }) => {
       setHistory((prev) => [
@@ -701,53 +842,52 @@ export function Sensei({
         },
       ]);
       set("");
+      clearHighlight?.();
     },
   });
 
   const st = aiStatus.data;
 
   return (
-    <aside className="sensei column">
-      <div className="bar">
-        <Sparkles />
-        <h3 className="fill">AI Sensei</h3>
-        <span
-          className={"ai-dot " + (st?.connected ? "ok" : "bad")}
-          title={st?.hint ?? "Local model status"}
-        >
+    <aside className="drawer column">
+      <div className="drawer-head">
+        <Sparkles className="gold-icon" />
+        <span className="drawer-title fill">Local AI Tutor</span>
+        <span className={"ai-status " + (st?.connected ? "ok" : "bad")} title={st?.hint}>
           ● {st?.connected ? st.model : "Offline"}
         </span>
         <button
-          title="Configure Local AI Model"
+          className="ghost icon-only"
+          title="Configure Local AI"
           aria-pressed={showCfg}
           onClick={() => setShowCfg(!showCfg)}
         >
           <Settings2 />
         </button>
-        <button onClick={close}>Close</button>
+        <button className="ghost icon-only" title="Close" onClick={close}>
+          <X />
+        </button>
       </div>
 
       {showCfg && (
-        <div className="pad-sm ai-cfg col-gap">
-          <div className="row gap-sm">
-            <select
-              aria-label="Local AI Provider"
-              value={provider}
-              onChange={(e) => {
-                const next = e.target.value as "ollama" | "openai";
-                setProvider(next);
-                setEndpoint(
-                  next === "ollama"
-                    ? "http://127.0.0.1:11434"
-                    : "http://127.0.0.1:8080/v1",
-                );
-              }}
-            >
-              <option value="ollama">Ollama (Local)</option>
-              <option value="openai">OpenAI-Compatible (llama.cpp / LM Studio)</option>
-            </select>
-          </div>
+        <div className="drawer-sub col-gap">
+          <select
+            className="line-input"
+            aria-label="Local AI Provider"
+            value={provider}
+            onChange={(e) => {
+              const next = e.target.value as "ollama" | "openai";
+              setProvider(next);
+              setEndpoint(
+                next === "ollama" ? "http://127.0.0.1:11434" : "http://127.0.0.1:8080/v1",
+              );
+            }}
+          >
+            <option value="ollama">Ollama (Local)</option>
+            <option value="openai">OpenAI-Compatible (llama.cpp / LM Studio)</option>
+          </select>
           <input
+            className="line-input"
             aria-label="Loopback endpoint"
             placeholder="http://127.0.0.1:11434"
             value={endpoint}
@@ -755,96 +895,121 @@ export function Sensei({
           />
           {st?.models.length ? (
             <select
+              className="line-input"
               aria-label="Installed local models"
               value={model}
               onChange={(e) => setModel(e.target.value)}
             >
               {st.models.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
+                <option key={m} value={m}>{m}</option>
               ))}
             </select>
           ) : (
             <input
+              className="line-input"
               aria-label="Local model name"
               placeholder="qwen3-coder:latest or qwen2.5-coder:7b"
               value={model}
               onChange={(e) => setModel(e.target.value)}
             />
           )}
-          <div className="row gap-sm">
-            <button
-              className="primary fill"
-              disabled={saveCfg.isPending}
-              onClick={() => saveCfg.mutate()}
-            >
-              {saveCfg.isPending ? "Testing…" : "Connect & Test Local AI"}
-            </button>
-          </div>
-          {st?.hint && <small>{st.hint}</small>}
+          <button
+            className="primary"
+            disabled={saveCfg.isPending}
+            onClick={() => saveCfg.mutate()}
+          >
+            {saveCfg.isPending ? "Testing…" : "Connect & Test"}
+          </button>
+          {st?.hint && <small className="muted-copy">{st.hint}</small>}
           {saveCfg.error && <small className="bad">{saveCfg.error.message}</small>}
         </div>
       )}
 
       {lectureTitle && (
-        <div className="lecture-pill">
-          <small>Context attached: <strong>{lectureTitle}</strong></small>
+        <div className="context-strip">
+          <small>Context · <strong>{lectureTitle}</strong></small>
         </div>
       )}
 
-      <div className="grow scroll pad-sm col-gap chat-feed">
+      {highlightQuote && (
+        <div className="quote-strip">
+          <div className="row gap-sm">
+            <small className="gold-text fill">HIGHLIGHTED PASSAGE</small>
+            <button className="ghost icon-only micro" onClick={clearHighlight}>
+              <X />
+            </button>
+          </div>
+          <p className="quote-preview">&ldquo;{highlightQuote}&rdquo;</p>
+          <div className="row gap-sm">
+            <button
+              className="ghost micro accent-text"
+              disabled={ask.isPending}
+              onClick={() =>
+                ask.mutate({
+                  choice: "chat",
+                  customQuestion: "Explain this highlighted passage step-by-step with a concrete example.",
+                })
+              }
+            >
+              Explain this passage
+            </button>
+            <button
+              className="ghost micro"
+              disabled={ask.isPending}
+              onClick={() =>
+                ask.mutate({
+                  choice: "chat",
+                  customQuestion: "Give me a tricky edge-case or bug related to this highlighted passage.",
+                })
+              }
+            >
+              Show edge-case bug
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="grow scroll drawer-body col-gap">
         {!history.length && (
           <div className="col-gap">
-            <small>
-              Ask anything about{" "}
-              <strong>{lectureTitle ?? "your current code"}</strong> — connects
-              directly to your local Ollama / llama.cpp model with instant
-              offline fallback.
-            </small>
-            <div className="row gap-sm wrap">
+            <p className="muted-copy">
+              Highlight any sentence or diagram in the lecture to ask about it, or pick a quick prompt:
+            </p>
+            <div className="chip-row">
               <button
+                className="ghost micro"
                 disabled={ask.isPending}
                 onClick={() =>
                   ask.mutate({
                     choice: "chat",
                     customQuestion:
-                      "Explain this lecture simply with a step-by-step memory diagram and one fresh example.",
+                      "Explain this lecture simply with a step-by-step ASCII memory diagram and one fresh example.",
                   })
                 }
               >
                 Explain lecture simply
               </button>
               <button
+                className="ghost micro"
                 disabled={ask.isPending}
                 onClick={() =>
                   ask.mutate({
                     choice: "chat",
                     customQuestion:
-                      "Give me a tricky bug example from this lecture and explain how to fix it.",
+                      "Quiz me with one tricky predict-the-output question from this lecture.",
                   })
                 }
               >
-                Give tricky bug example
+                Quiz me
               </button>
-              <button
-                disabled={ask.isPending}
-                onClick={() => ask.mutate({ choice: "explain" })}
-              >
+              <button className="ghost micro" disabled={ask.isPending} onClick={() => ask.mutate({ choice: "explain" })}>
                 Explain Error
               </button>
-              <button
-                disabled={ask.isPending}
-                onClick={() => ask.mutate({ choice: "review" })}
-              >
+              <button className="ghost micro" disabled={ask.isPending} onClick={() => ask.mutate({ choice: "review" })}>
                 Code Review
               </button>
               {([1, 2, 3] as const).map((t) => (
-                <button
-                  key={t}
-                  disabled={ask.isPending}
-                  onClick={() => ask.mutate({ choice: t })}
-                >
+                <button key={t} className="ghost micro" disabled={ask.isPending} onClick={() => ask.mutate({ choice: t })}>
                   Hint T{t}
                 </button>
               ))}
@@ -853,63 +1018,63 @@ export function Sensei({
         )}
 
         {history.map((turn, i) => (
-          <div key={i} className={"chat-msg " + turn.role}>
-            <small>
-              {turn.role === "user" ? "You" : turn.meta ?? "AI Sensei"}
+          <div key={i} className={"chat-turn " + turn.role}>
+            <small className="chat-meta">
+              {turn.role === "user" ? "You" : turn.meta ?? "Local AI"}
             </small>
             {turn.role === "assistant" ? (
-              <Reader text={turn.content} />
+              <Reader text={turn.content} onLoadCode={onLoadCode} />
             ) : (
               <p>{turn.content}</p>
             )}
           </div>
         ))}
-        {ask.isPending && <small>Local model thinking…</small>}
+        {ask.isPending && <small className="gold-text pulse">Local AI thinking…</small>}
         {ask.error && <small className="bad">{ask.error.message}</small>}
         <div ref={endRef} />
       </div>
 
       <form
-        className="chat-input"
+        className="chat-composer"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!question.trim() || ask.isPending) return;
+          if ((!question.trim() && !highlightQuote) || ask.isPending) return;
           ask.mutate({ choice: "chat" });
         }}
       >
         <textarea
           rows={2}
           placeholder={
-            lectureTitle
-              ? `Ask about ${lectureTitle}…`
-              : "Ask local AI about your code or lecture…"
+            highlightQuote
+              ? "Ask about the highlighted passage…"
+              : lectureTitle
+                ? `Ask about ${lectureTitle}…`
+                : "Ask Local AI about your code…"
           }
           value={question}
           onChange={(e) => set(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
-              if (question.trim() && !ask.isPending)
+              if ((question.trim() || highlightQuote) && !ask.isPending) {
                 ask.mutate({ choice: "chat" });
+              }
             }
           }}
         />
         <div className="row gap-sm">
           {history.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setHistory([])}
-            >
+            <button type="button" className="ghost micro" onClick={() => setHistory([])}>
               Clear
             </button>
           )}
           <span className="fill" />
           <button
             type="submit"
-            className="primary"
-            disabled={!question.trim() || ask.isPending}
+            className="primary micro"
+            disabled={(!question.trim() && !highlightQuote) || ask.isPending}
           >
-            <Send /> Ask Local AI
+            <Send /> Ask
           </button>
         </div>
       </form>
