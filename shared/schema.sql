@@ -118,5 +118,16 @@ CREATE TABLE IF NOT EXISTS error_log (
     PRIMARY KEY (language, category)
 ) STRICT, WITHOUT ROWID;
 
-PRAGMA user_version = 4;
+CREATE TABLE IF NOT EXISTS feynman_proofs (
+    lesson_id TEXT PRIMARY KEY,
+    language TEXT NOT NULL,
+    topic TEXT NOT NULL,
+    explanation TEXT NOT NULL,
+    score INTEGER NOT NULL CHECK (score BETWEEN 0 AND 100),
+    feedback TEXT NOT NULL,
+    passed INTEGER NOT NULL CHECK (passed IN (0, 1)),
+    created_at INTEGER NOT NULL
+) STRICT;
+
+PRAGMA user_version = 5;
 COMMIT;

@@ -248,6 +248,48 @@ export interface BookRef {
   page: number
   excerpt: string
 }
+export interface GoldenRule {
+  id: string
+  language: string
+  book: string
+  folder: string
+  page: number
+  rule: string
+  takeaway: string
+}
+export interface FeynmanProof {
+  lesson_id: string
+  language: Language
+  topic: string
+  explanation: string
+  score: number
+  feedback: string
+  passed: boolean
+  created_at: Timestamp
+}
+export interface MemoryBinding {
+  name: string
+  value: string
+  type_name: string
+  addr: string
+  mut_kind: "owned" | "shared_ref" | "mut_ref" | "moved" | "heap_ptr" | "value"
+  shared_with?: string[]
+}
+export interface MemoryStep {
+  step: number
+  line: number
+  code: string
+  stack: MemoryBinding[]
+  heap: { addr: string; label: string; value: string; refs: number }[]
+  note?: string
+}
+export interface MemoryTraceResult {
+  language: Language
+  mode: "python_trace" | "rust_ownership" | "c_stack"
+  steps: MemoryStep[]
+  stdout: string
+  stderr: string
+}
 export interface Lesson {
   id: string
   title: string
@@ -325,6 +367,7 @@ export interface Progress {
   quiz_scores?: Record<string, { best: number; total: number; attempts: number }>
   weak_spots?: WeakSpot[]
   top_errors?: ErrorPattern[]
+  feynman_proofs?: FeynmanProof[]
   due_katas_count?: number
   study_minutes_today?: number
   active_sprint?: ActiveSprint | null
@@ -452,6 +495,9 @@ export interface Api {
   "GET /api/library/search": Endpoint<{ q: string; folder?: string; limit?: number }, { query: string; hits: BookSearchHit[] }>
   "GET /api/library/page": Endpoint<{ book: string; page: number }, BookPageData>
   "GET /api/library/refs": Endpoint<{ lesson_id: string }, { lesson_id: string; refs: BookRef[] }>
+  "GET /api/library/rules": Endpoint<{ language?: string }, { items: GoldenRule[] }>
+  "POST /api/feynman/grade": Endpoint<{ lesson_id: string; language: Language; topic: string; explanation: string; lecture_md?: string }, FeynmanProof>
+  "POST /api/memory/trace": Endpoint<{ language: Language; source: string; stdin?: string }, MemoryTraceResult>
   "GET /api/ai/status": Endpoint<void, AiStatus>
   "POST /api/ai/config": Endpoint<AiConfigRequest, AiStatus>
   "POST /api/sensei": Endpoint<SenseiRequest, SenseiResult>

@@ -1,0 +1,976 @@
+{
+  "rules": [
+    {
+      "id": "rule-python-item-001",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 28,
+      "rule": "Item 1: Know Which Version of Python You\u2019re Using",
+      "takeaway": "Throughout this book, the majority of example code is for Python 3.13 (released in October 2024). This book does not cover Python 2, although it sometimes mentions older versions of Python 3 to provide background information about how the language has evolved over time. Many comp\u2026"
+    },
+    {
+      "id": "rule-python-item-002",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 30,
+      "rule": "Item 2: Follow the PEP 8 Style Guide",
+      "takeaway": "the standard library, and the ecosystem of packages and tools are constantly being improved. Keeping up with all the changes and innovations that are happening can be overwhelming. One good way to find out about what\u2019s new is to read the release notes (https:// docs.python.org/3/\u2026"
+    },
+    {
+      "id": "rule-python-item-003",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 33,
+      "rule": "Item 3: Never Expect Python to Detect Errors at",
+      "takeaway": "Compile Time When loading a Python program and preparing for execution, the source code is parsed into abstract syntax trees and checked for obvious structural errors. For example, a poorly constructed if statement will raise a SyntaxError exception indicating what\u2019s wrong with t\u2026"
+    },
+    {
+      "id": "rule-python-item-004",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 35,
+      "rule": "Item 4: Write Helper Functions Instead of Complex",
+      "takeaway": "Expressions Python\u2019s pithy syntax makes it easy to write single-line expressions that implement a lot of logic. For example, say that I want to decode"
+    },
+    {
+      "id": "rule-python-item-005",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 38,
+      "rule": "Item 5: Prefer Multiple-Assignment Unpacking over Indexing",
+      "takeaway": "Alternatively, I can use a full if statement over multiple lines to implement the same logic. Seeing all of the steps spread out like this makes the dense version seem even more complex: green_str = my_values.get(\"green\", [\"\"]) if green_str[0]: green = int(green_str[0]) else: gre\u2026"
+    },
+    {
+      "id": "rule-python-item-031",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 42,
+      "rule": "Item 31: \u201cReturn Dedicated Result Objects Instead of Requiring",
+      "takeaway": "Function Callers to Unpack More Than Three Variables\u201d), structural pattern matching (see Item 9: \u201cConsider match for Destructuring in Flow Control; Avoid When if Statements Are Sufficient\u201d), and more. Using unpacking wisely will enable you to avoid indexing when possible, resulti\u2026"
+    },
+    {
+      "id": "rule-python-item-006",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 43,
+      "rule": "Item 6: Always Surround Single-Element Tuples with",
+      "takeaway": "Parentheses In Python there are four kinds of tuple literal values. The first kind is a comma-separated list of items inside open and close parentheses: first = (1, 2, 3)"
+    },
+    {
+      "id": "rule-python-item-007",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 46,
+      "rule": "Item 7: Consider Conditional Expressions for Simple Inline Logic",
+      "takeaway": "Things to Remember \u2726 Tuple literal values in Python may have optional surrounding paren-"
+    },
+    {
+      "id": "rule-python-item-008",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 51,
+      "rule": "Item 8: Prevent Repetition with Assignment",
+      "takeaway": "Expressions An assignment expression\u2014also known as the walrus operator\u2014is a new syntax feature introduced in Python 3.8 to solve a long-standing problem with the language that can cause code duplication. Whereas normal assignment statements are written a = b and pronounced \u201ca equ\u2026"
+    },
+    {
+      "id": "rule-python-item-009",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 57,
+      "rule": "Item 9: Consider match for Destructuring in Flow",
+      "takeaway": "Control; Avoid When if Statements Are Sufficient The match statement is a relatively new Python feature, introduced in version 3.10. With so many distinct capabilities, the learning curve for match is steep: It feels like another mini-language embedded within Python, similar to t\u2026"
+    },
+    {
+      "id": "rule-python-item-040",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 57,
+      "rule": "Item 40: \u201cUse Comprehensions Instead of map and filter\u201d and Item",
+      "takeaway": "44: \u201cConsider Generator Expressions for Large List Comprehensions\u201d). At first glance, match statements appear to provide Python with longsought-after behavior that\u2019s similar to switch statements from other programming languages (see Item 8: \u201cPrevent Repetition with Assignment Exp\u2026"
+    },
+    {
+      "id": "rule-python-item-010",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 68,
+      "rule": "Item 10: Know the Differences Between bytes and str",
+      "takeaway": "In Python, there are two types that represent sequences of character data: bytes and str. Instances of bytes contain raw, unsigned 8-bit values (often displayed in ASCII encoding): a = b\"h\\x65llo\" print(type(a)) print(list(a)) print(a) >>> <class 'bytes'> [104, 101, 108, 108, 111\u2026"
+    },
+    {
+      "id": "rule-python-item-011",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 74,
+      "rule": "Item 11: Prefer Interpolated F-Strings",
+      "takeaway": "\u2726 bytes and str instances can\u2019t be used together with operators (like"
+    },
+    {
+      "id": "rule-python-item-012",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 85,
+      "rule": "Item 12: Understand the Difference Between repr and",
+      "takeaway": "str when Printing Objects As you debug a Python program, using the print function and format strings (see Item 11: \u201cPrefer Interpolated F-Strings over C-Style Format Strings and str.format\u201d) or outputting via the logging built-in module will get you surprisingly far. Python objec\u2026"
+    },
+    {
+      "id": "rule-python-item-013",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 89,
+      "rule": "Item 13: Prefer Explicit String Concatenation over",
+      "takeaway": "Implicit, Especially in Lists Earlier in its history, Python inherited many attributes directly from C, including notation for numeric literals and printf-like format strings. The language has evolved considerably since then; for example, octal numbers now require a 0o prefix ins\u2026"
+    },
+    {
+      "id": "rule-python-item-014",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 94,
+      "rule": "Item 14: Know How to Slice Sequences",
+      "takeaway": "Item 14: Know How to Slice Sequences Python includes syntax for slicing sequences into pieces. Slicing allows you to access a subset of a sequence\u2019s items with minimal effort. The simplest uses for slicing are the built-in types list, tuple, str, and bytes. Slicing can be extende\u2026"
+    },
+    {
+      "id": "rule-python-item-057",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 94,
+      "rule": "Item 57: \u201cInherit from collections.abc Classes for Custom Container",
+      "takeaway": "Types\u201d). The basic form of the slicing syntax is somelist[start:end], where start is inclusive and end is exclusive: a = [\"a\", \"b\", \"c\", \"d\", \"e\", \"f\", \"g\", \"h\"] print(\"Middle two: \", a[3:5]) print(\"All but ends:\", a[1:7]) >>> Middle two: ['d', 'e'] All but ends: ['b', 'c', 'd', \u2026"
+    },
+    {
+      "id": "rule-python-item-016",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 95,
+      "rule": "Item 16: \u201cPrefer Catch-All Unpacking Over Slicing\u201d), the lengths of",
+      "takeaway": "slice assignments don\u2019t need to be the same. All of the values before and after the assigned slice will be preserved, with the new values"
+    },
+    {
+      "id": "rule-python-item-015",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 97,
+      "rule": "Item 15: Avoid Striding and Slicing in a Single",
+      "takeaway": "Expression In addition to basic slicing (see Item 14: \u201cKnow How to Slice Sequences\u201d), Python has special syntax for the stride of a slice in the form somelist[start:end:stride]. This lets you take every nth item when slicing a sequence. For example, the stride makes it easy to gr\u2026"
+    },
+    {
+      "id": "rule-python-item-017",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 104,
+      "rule": "Item 17: Prefer enumerate over range",
+      "takeaway": "The range built-in function is useful for loops that iterate over sequences of integers. For example, here I generate a 32-bit random number by flipping a coin for each bit position: from random import randint random_bits = 0 for i in range(32): if randint(0, 1): random_bits |= 1\u2026"
+    },
+    {
+      "id": "rule-python-item-018",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 106,
+      "rule": "Item 18: Use zip to Process Iterators in Parallel",
+      "takeaway": "Each pair yielded by enumerate can be succinctly unpacked in a for statement (see Item 5: \u201cPrefer Multiple-Assignment Unpacking over Indexing\u201d for how that works). The resulting code is much clearer: for i, flavor in enumerate(flavor_list): print(f\"{i + 1}: {flavor}\") >>> 1: vani\u2026"
+    },
+    {
+      "id": "rule-python-item-019",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 109,
+      "rule": "Item 19: Avoid else Blocks After for and while Loops",
+      "takeaway": "Python loops have an extra feature that is not available in most other programming languages: You can put an else block immediately after a loop\u2019s repeated interior block: for i in range(3): print(\"Loop\", i) else: print(\"Else block!\") >>> Loop 0 Loop 1 Loop 2 Else block!"
+    },
+    {
+      "id": "rule-python-item-020",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 112,
+      "rule": "Item 20: Never Use for Loop Variables After the Loop Ends",
+      "takeaway": "Item 20: Never Use for Loop Variables After the Loop Ends When you are writing a for loop in Python, you might notice that the variable you create for iteration continues to persist after the loop has finished: for i in range(3): print(f\"Inside {i=}\") print(f\"After {i=}\") >>> Ins\u2026"
+    },
+    {
+      "id": "rule-python-item-021",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 114,
+      "rule": "Item 21: Be Defensive when Iterating over Arguments",
+      "takeaway": "\u2726 Generator expressions and list comprehensions do not leak loop"
+    },
+    {
+      "id": "rule-python-item-022",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 119,
+      "rule": "Item 22: Never Modify Containers While Iterating over",
+      "takeaway": "Them; Use Copies or Caches Instead There are many gotchas in Python caused by surprising iteration behaviors (see Item 21: \u201cBe Defensive when Iterating over Arguments\u201d for another common situation). For example, if you add a new item to a dictionary while iterating over it, Pytho\u2026"
+    },
+    {
+      "id": "rule-python-item-092",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 123,
+      "rule": "Item 92: \u201cProfile Before Optimizing\u201d to verify your assumptions). One",
+      "takeaway": "way to deal with poor performance is to stage modifications in a separate container and then merge the changes into the main data structure after iteration. For example, here I modify a separate dictionary and then use the update method to bring the changes into the original dict\u2026"
+    },
+    {
+      "id": "rule-python-item-023",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 125,
+      "rule": "Item 23: Pass Iterators to any and all for Efficient",
+      "takeaway": "Short-Circuiting Logic Python is a great language for building programs that do logical reasoning. For example, imagine that I\u2019m trying to analyze the nature of flipping a coin. I can define a function that will return a random coin flip outcome\u2014True for heads or False for tails\u2014\u2026"
+    },
+    {
+      "id": "rule-python-item-024",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 129,
+      "rule": "Item 24: Consider itertools for Working with Iterators",
+      "takeaway": "and Generators The itertools built-in module contains a large number of functions that are useful for organizing and interacting with iterators (see Item 43: \u201cConsider Generators Instead of Returning Lists\u201d and Item 21: \u201cBe Defensive when Iterating over Arguments\u201d for background)\u2026"
+    },
+    {
+      "id": "rule-python-item-025",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 136,
+      "rule": "Item 25: Be Cautious when Relying on Dictionary",
+      "takeaway": "Insertion Ordering In Python versions 3.5 and earlier, iterating over a dictionary instance would return its keys in arbitrary order. The order of iteration would not match the order in which the items were originally inserted into the dictionary. For example, here I use Python v\u2026"
+    },
+    {
+      "id": "rule-python-item-026",
+      "language": "python",
+      "book": "Effective Python (3e)",
+      "folder": "python",
+      "page": 144,
+      "rule": "Item 26: Prefer get over in and KeyError to Handle Missing Dictionary Keys",
+      "takeaway": "\u2726 There are three ways to be careful about dictionary-like classes:"
+    },
+    {
+      "id": "rule-cpp-item-001",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 21,
+      "rule": "Item 1: Understand template type",
+      "takeaway": "deduction. When users of a complex system are ignorant of how it works, yet happy with what it does, that says a lot about the design of the system. By this measure, template type deduction in C++ is a tremendous success. Millions of programmers have passed arguments to template \u2026"
+    },
+    {
+      "id": "rule-cpp-item-002",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 32,
+      "rule": "Item 2: Understand auto type deduction.",
+      "takeaway": "If you\u2019ve read Item 1 on template type deduction, you already know almost everything you need to know about auto type deduction, because, with only one curious exception, auto type deduction is template type deduction. But how can that be? Template type deduction involves templat\u2026"
+    },
+    {
+      "id": "rule-cpp-item-003",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 38,
+      "rule": "Item 3: Understand decltype.",
+      "takeaway": "decltype is an odd creature. Given a name or an expression, decltype tells you the name\u2019s or the expression\u2019s type. Typically, what it tells you is exactly what you\u2019d predict. Occasionally however, it provides results that leave you scratching your head and turning to reference w\u2026"
+    },
+    {
+      "id": "rule-cpp-item-005",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 53,
+      "rule": "Item 5: Prefer auto to explicit type",
+      "takeaway": "Wait. Damn. I forgot to initialize x, so its value is indeterminate. Maybe. It might actually be initialized to zero. Depends on the context. Sigh. Never mind. Let\u2019s move on to the simple joy of declaring a local variable to be initialized by dereferencing an iterator: template<t\u2026"
+    },
+    {
+      "id": "rule-cpp-item-006",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 60,
+      "rule": "Item 6: Use the explicitly typed initializer",
+      "takeaway": "idiom when auto deduces undesired types. Item 5 explains that using auto to declare variables offers a number of technical advantages over explicitly specifying types, but sometimes auto\u2019s type deduction zigs when you want it to zag. For example, suppose I have a function that ta\u2026"
+    },
+    {
+      "id": "rule-cpp-item-007",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 68,
+      "rule": "Item 7: Distinguish between () and {}",
+      "takeaway": "when creating objects. Depending on your perspective, syntax choices for object initialization in C++11 embody either an embarrassment of riches or a confusing mess. As a general rule, initialization values may be specified with parentheses, an equals sign, or braces: int x(0);\u2026"
+    },
+    {
+      "id": "rule-cpp-item-008",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 78,
+      "rule": "Item 8: Prefer nullptr to 0 and NULL.",
+      "takeaway": "So here\u2019s the deal: the literal 0 is an int, not a pointer. If C++ finds itself looking at 0 in a context where only a pointer can be used, it\u2019ll"
+    },
+    {
+      "id": "rule-cpp-item-009",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 83,
+      "rule": "Item 9: Prefer alias declarations to",
+      "takeaway": "typedefs. I\u2019m confident we can agree that using STL containers is a good idea, and I hope that Item 18 convinces you that using std::unique_ptr is a good idea, but my guess is that neither of us is fond of writing types like"
+    },
+    {
+      "id": "rule-cpp-item-010",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 89,
+      "rule": "Item 10: Prefer scoped enums to unscoped",
+      "takeaway": "enums. As a general rule, declaring a name inside curly braces limits the visibility of that name to the scope defined by the braces. Not so for the enumerators declared in C++98-style enums. The names of such enumerators belong to the scope containing the enum, and that means th\u2026"
+    },
+    {
+      "id": "rule-cpp-item-011",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 97,
+      "rule": "Item 11: Prefer deleted functions to private",
+      "takeaway": "undefined ones. If you\u2019re providing code to other developers, and you want to prevent them from calling a particular function, you generally just don\u2019t declare the function. No function declaration, no function to call. Easy, peasy. But sometimes C++ declares functions for you, a\u2026"
+    },
+    {
+      "id": "rule-cpp-item-012",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 103,
+      "rule": "Item 12: Declare overriding functions",
+      "takeaway": "override. The world of object-oriented programming in C++ revolves around classes, inheritance, and virtual functions. Among the most fundamental ideas in this world is that virtual function implementations in derived classes override the implementations of their base class count\u2026"
+    },
+    {
+      "id": "rule-cpp-item-013",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 110,
+      "rule": "Item 13: Prefer const_iterators to",
+      "takeaway": "iterators. const_iterators are the STL equivalent of pointers-to-const. They point to values that may not be modified. The standard practice of using const whenever possible dictates that you should use const_iterators any time you need an iterator, yet have no need to modify wha\u2026"
+    },
+    {
+      "id": "rule-cpp-item-014",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 115,
+      "rule": "Item 14: Declare functions noexcept if they",
+      "takeaway": "won\u2019t emit exceptions. In C++98, exception specifications were rather temperamental beasts. You had to summarize the exception types a function might emit, so if the function\u2019s implementation was modified, the exception specification might require revision, too. Changing an excep\u2026"
+    },
+    {
+      "id": "rule-cpp-item-015",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 123,
+      "rule": "Item 15: Use constexpr whenever possible.",
+      "takeaway": "If there were an award for the most confusing new word in C++11, constexpr would probably win it. When applied to objects, it\u2019s essentially a beefed-up form of const, but when applied to functions, it has a quite different meaning. Cutting through the confusion is worth the troub\u2026"
+    },
+    {
+      "id": "rule-cpp-item-016",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 131,
+      "rule": "Item 16: Make const member functions",
+      "takeaway": "thread safe. If we\u2019re working in a mathematical domain, we might find it convenient to have a class representing polynomials. Within this class, it would probably be useful to have a function to compute the root(s) of a polynomial, i.e., values where the polynomial evaluates to z\u2026"
+    },
+    {
+      "id": "rule-cpp-item-017",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 137,
+      "rule": "Item 17: Understand special member",
+      "takeaway": "function generation. In official C++ parlance, the special member functions are the ones that C++ is willing to generate on its own. C++98 has four such functions: the default constructor, the destructor, the copy constructor, and the copy assignment operator. There\u2019s fine print,\u2026"
+    },
+    {
+      "id": "rule-cpp-item-018",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 149,
+      "rule": "Item 18: Use std::unique_ptr for exclusiveownership resource management.",
+      "takeaway": "When you reach for a smart pointer, std::unique_ptr should generally be the one closest at hand. It\u2019s reasonable to assume that, by default, std::unique_ptrs are the same size as raw pointers, and for most operations (including dereferencing), they execute exactly the same instru\u2026"
+    },
+    {
+      "id": "rule-cpp-item-019",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 156,
+      "rule": "Item 19: Use std::shared_ptr for sharedownership resource management.",
+      "takeaway": "Programmers using languages with garbage collection point and laugh at what C++ programmers go through to prevent resource leaks. \u201cHow primitive!\u201d they jeer. \u201cDidn\u2019t you get the memo from Lisp in the 1960s? Machines should manage resource lifetimes, not humans.\u201d C++ developers ro\u2026"
+    },
+    {
+      "id": "rule-cpp-item-020",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 168,
+      "rule": "Item 20: Use std::weak_ptr for",
+      "takeaway": "std::shared_ptr-like pointers that can dangle. Paradoxically, it can be convenient to have a smart pointer that acts like a std::shared_ptr (see Item 19), but that doesn\u2019t participate in the shared ownership of the pointed-to resource. In other words, a pointer like std::shared_p\u2026"
+    },
+    {
+      "id": "rule-cpp-item-021",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 174,
+      "rule": "Item 21: Prefer std::make_unique and",
+      "takeaway": "std::make_shared to direct use of new. Let\u2019s begin by leveling the playing field for std::make_unique and std::make_shared. std::make_shared is part of C++11, but, sadly, std::make_unique isn\u2019t. It joined the Standard Library as of C++14. If you\u2019re using C++11, never fear, becaus\u2026"
+    },
+    {
+      "id": "rule-cpp-item-023",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 196,
+      "rule": "Item 23: Understand std::move and",
+      "takeaway": "std::forward. It\u2019s useful to approach std::move and std::forward in terms of what they don\u2019t do. std::move doesn\u2019t move anything. std::forward doesn\u2019t forward anything. At runtime, neither does anything at all. They generate no executable code. Not a single byte."
+    },
+    {
+      "id": "rule-cpp-item-024",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 203,
+      "rule": "Item 24: Distinguish universal references",
+      "takeaway": "from rvalue references. It\u2019s been said that the truth shall set you free, but under the right circumstances, a well-chosen lie can be equally liberating. This Item is such a lie. Because we\u2019re dealing with software, however, let\u2019s eschew the word \u201clie\u201d and instead say that this I\u2026"
+    },
+    {
+      "id": "rule-cpp-item-025",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 209,
+      "rule": "Item 25: Use std::move on rvalue",
+      "takeaway": "references, std::forward on universal references. Rvalue references bind only to objects that are candidates for moving. If you have an rvalue reference parameter, you know that the object it\u2019s bound to may be moved: class Widget { Widget(Widget&& rhs); \u2026 };"
+    },
+    {
+      "id": "rule-cpp-item-026",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 219,
+      "rule": "Item 26: Avoid overloading on universal",
+      "takeaway": "references. Suppose you need to write a function that takes a name as a parameter, logs the current date and time, then adds the name to a global data structure. You might come up with a function that looks something like this: std::multiset<std::string> names;"
+    },
+    {
+      "id": "rule-cpp-item-027",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 227,
+      "rule": "Item 27: Familiarize yourself with",
+      "takeaway": "alternatives to overloading on universal references. Item 26 explains that overloading on universal references can lead to a variety of problems, both for freestanding and for member functions (especially constructors). Yet it also gives examples where such overloading could be u\u2026"
+    },
+    {
+      "id": "rule-cpp-item-028",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 243,
+      "rule": "Item 28: Understand reference collapsing.",
+      "takeaway": "Item 23 remarks that when an argument is passed to a template function, the type deduced for the template parameter encodes whether the argument is an lvalue or an rvalue. The Item fails to mention that this happens only when the argument is used to initialize a parameter that\u2019s \u2026"
+    },
+    {
+      "id": "rule-cpp-item-029",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 250,
+      "rule": "Item 29: Assume that move operations are",
+      "takeaway": "not present, not cheap, and not used."
+    },
+    {
+      "id": "rule-cpp-item-030",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 257,
+      "rule": "Item 30: Familiarize yourself with perfect",
+      "takeaway": "forwarding failure cases. One of the features most prominently emblazoned on the C++11 box is perfect forwarding. Perfect forwarding. It\u2019s perfect! Alas, tear the box open, and you\u2019ll find that there\u2019s \u201cperfect\u201d (the ideal), and then there\u2019s \u201cperfect\u201d (the reality). C++11\u2019s perfe\u2026"
+    },
+    {
+      "id": "rule-cpp-item-031",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 270,
+      "rule": "Item 31: Avoid default capture modes.",
+      "takeaway": "There are two default capture modes in C++11: by-reference and byvalue. Default by-reference capture can lead to dangling references. Default by-value capture lures you into thinking you\u2019re immune to that problem (you\u2019re not), and it lulls you into thinking your closures are self\u2026"
+    },
+    {
+      "id": "rule-cpp-item-032",
+      "language": "cpp",
+      "book": "Effective Modern C++",
+      "folder": "cpp",
+      "page": 278,
+      "rule": "Item 32: Use init capture to move objects",
+      "takeaway": "into closures. Sometimes neither by-value capture nor by-reference capture is what you want. If you have a move-only object (e.g., a std::unique_ptr or a std::future) that you want to get into a closure, C++11 offers no way to do it. If you have an object that\u2019s expensive to copy\u2026"
+    },
+    {
+      "id": "rule-rust-cur-01",
+      "language": "rust",
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 46,
+      "rule": "Memory Layout: Alignment, Padding & repr(C)",
+      "takeaway": "NOTE Another useful representation is repr(transparent), which can be used only on types with a single field and which guarantees that the layout of the outer type is exactly the same as that of the inner type. This comes in handy in combination with the \u201cnewt"
+    },
+    {
+      "id": "rule-rust-cur-02",
+      "language": "rust",
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 35,
+      "rule": "Interior Mutability: Cell vs RefCell vs Mutex",
+      "takeaway": "Under the hood, these types (and those like them) all rely on a type called UnsafeCell, whose name should immediately make you hesitate to use it. We will cover UnsafeCell in more detail in Chapter 9, but for now you should know that it is the only correct way"
+    },
+    {
+      "id": "rule-rust-cur-03",
+      "language": "rust",
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 40,
+      "rule": "Lifetimes, Variance & Subtyping Rules",
+      "takeaway": "This flipped relationship indicates that Fn(T) is contravariant in T. So why do you need to learn about variance when it comes to lifetimes? Variance becomes relevant when you consider how generic lifetime parameters interact with the borrow checker. Consider a type like the one \u2026"
+    },
+    {
+      "id": "rule-rust-cur-04",
+      "language": "rust",
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 57,
+      "rule": "Trait Coherence & the Orphan Rule",
+      "takeaway": "applies to a wide range of types. Only the crate that defines a trait is allowed to write a blanket implementation, and adding a blanket implementation to an existing trait is considered a breaking change. If it were not, a downstream crate that contained impl"
+    },
+    {
+      "id": "rule-rust-cur-05",
+      "language": "rust",
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 52,
+      "rule": "Static Dispatch (impl Trait) vs Trait Objects (dyn)",
+      "takeaway": "Every vtable also contains information about the concrete type\u2019s layout and alignment since that information is always needed to work with a type. If you want an example of what an explicit vtable looks like, take a look at the std::task::RawWakerVTable type."
+    },
+    {
+      "id": "rule-rust-cur-06",
+      "language": "rust",
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 25,
+      "rule": "Zero-Cost Abstractions & Borrow Checker Desugaring",
+      "takeaway": "Listing 1-2: Illegal flows that the borrow checker will catch First, we cannot use x before it is initialized, because we have nowhere to draw the flow from. Only when we assign a value to x can we draw flows from it. This code has two flows: one exclusive (&m"
+    },
+    {
+      "id": "rule-rust-cur-07",
+      "language": "rust",
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 92,
+      "rule": "Error Handling: Enum Errors vs Erased Box<dyn Error>",
+      "takeaway": "enables your error type to be used more easily with type-erased error types, as we\u2019ll see shortly."
+    },
+    {
+      "id": "rule-rust-cur-08",
+      "language": "rust",
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 177,
+      "rule": "Pin<P> & Self-Referential Async Futures",
+      "takeaway": "Listing 8-7: Moving a future after polling it The try_forward function polls forward only once, to forward as many messages as possible without blocking. If the receiver may still produce more messages (that is, if it returned Poll::Pending instead of Poll::Re"
+    },
+    {
+      "id": "rule-rust-cur-09",
+      "language": "rust",
+      "book": "Rust for Rustaceans",
+      "folder": "rust",
+      "page": 223,
+      "rule": "Writing Sound Unsafe Code & Safety Invariants",
+      "takeaway": "Read and Write Documentation It goes without saying that if you write an unsafe function, you must document the conditions under which that function is safe to call. Here, both clarity and completeness are important. Don\u2019t leave any invariants out, even if you\u2019ve already written \u2026"
+    },
+    {
+      "id": "rule-rust-cur-10",
+      "language": "rust",
+      "book": "Rust Atomics & Locks",
+      "folder": "rust",
+      "page": 88,
+      "rule": "Memory Ordering: Relaxed vs Acquire-Release",
+      "takeaway": "In essence, a release-store can be split into a release fence followed by a (relaxed) store, and an acquire-load can be split into a (relaxed) load followed by an acquire fence: The store of a release-acquire relationship, a.store(1, Release);"
+    },
+    {
+      "id": "rule-rust-cur-11",
+      "language": "rust",
+      "book": "Rust Atomics & Locks",
+      "folder": "rust",
+      "page": 159,
+      "rule": "Compare-and-Exchange (CAS) vs compare_exchange_weak",
+      "takeaway": "Compare-and-exchange on ARM The compare_exchange operation maps quite nicely onto this LL/SC pattern by using a conditional branch instruction to skip the store instruction if the comparison failed. Let\u2019s look at the generated assembly: Rust source"
+    },
+    {
+      "id": "rule-rust-cur-12",
+      "language": "rust",
+      "book": "Rust Atomics & Locks",
+      "folder": "rust",
+      "page": 25,
+      "rule": "Scoped Threads: Borrowing Stack Data Safely",
+      "takeaway": "Here, the value returned by the thread\u2019s closure ( ) is sent back to the main thread through the join method ( ). If numbers had been empty, the thread would\u2019ve panicked while trying to divide by zero ( ), and join would\u2019ve returned that panic message instead, causing the main th\u2026"
+    },
+    {
+      "id": "rule-rust-cur-13",
+      "language": "rust",
+      "book": "Rust Atomics & Locks",
+      "folder": "rust",
+      "page": 36,
+      "rule": "Send & Sync Auto-Traits Explained",
+      "takeaway": "atomics are used to say something about other data, things can get surprisingly complicated."
+    },
+    {
+      "id": "rule-rust-cur-14",
+      "language": "rust",
+      "book": "Rust Atomics & Locks",
+      "folder": "rust",
+      "page": 96,
+      "rule": "Building a Spin Lock Without Data Races",
+      "takeaway": "All we need is a single boolean that indicates whether it is locked or not. We use an atomic boolean, since we want more than one thread to be able to interact with it simultaneously. Then all we need is a constructor function, and the lock and unlock methods: impl SpinLock { pub\u2026"
+    },
+    {
+      "id": "rule-rust-cur-15",
+      "language": "rust",
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 197,
+      "rule": "Ownership Moves vs Copy Types on the Stack",
+      "takeaway": "struct Label { number: u32 } fn print(l: Label) { println!(\"STAMP: {}\", l.number); } let l = Label { number: 3 }; print(l); println!(\"My label number is: {}\", l.number);"
+    },
+    {
+      "id": "rule-rust-cur-16",
+      "language": "rust",
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 1411,
+      "rule": "Closures: Fn, FnMut, and FnOnce Captures",
+      "takeaway": "j. TryFrom and TryInto k. ToOwned l. Borrow and ToOwned at Work: The Humble Cow 15. 14. Closures a. Capturing Variables i. Closures That Borrow ii. Closures That Steal b. Function and Closure Types c. Closure Performance d. Closures and Safety i. Closures That Kill ii. FnOnce iii\u2026"
+    },
+    {
+      "id": "rule-rust-cur-17",
+      "language": "rust",
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 716,
+      "rule": "Iterator Adapters & Zero-Allocation Pipelines",
+      "takeaway": "predicate returns false, but fold always consumes the entire iterator. If you are implementing your own iterator type, it\u2019s worth investigating whether your iterator could implement try_fold more efficiently than the default definition from the Iterator trait. If you can speed up\u2026"
+    },
+    {
+      "id": "rule-rust-cur-18",
+      "language": "rust",
+      "book": "Programming Rust (2e)",
+      "folder": "rust",
+      "page": 1349,
+      "rule": "Smart Pointers: Box, Rc, Arc, and Cow",
+      "takeaway": "C++ versus Rust, Ownership-Ownership Cow, Borrow and ToOwned at Work: The Humble Cow iteration and, Handling Command-Line Arguments moves, Moves-Moves and Indexed Content Rc, Rc and Arc: Shared Ownership-Rc and Arc: Shared Ownership shared, Rc and Arc: Shared Ownership-Rc and Arc\u2026"
+    },
+    {
+      "id": "rule-c-cur-19",
+      "language": "c",
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 282,
+      "rule": "Pointer Arithmetic & Array Decay Rules",
+      "takeaway": "Section L2.5 wraps up the chapter by expJoring the relationship between pointers and variable-length arrays. a C99 feature."
+    },
+    {
+      "id": "rule-c-cur-20",
+      "language": "c",
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 693,
+      "rule": "Undefined Behavior & Sequence Points",
+      "takeaway": "Single-Byte/Wide-Ch.aracter Conversion Fu,zctions wint t btowc(int c); int wctob(wint t c) ;"
+    },
+    {
+      "id": "rule-c-cur-21",
+      "language": "c",
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 338,
+      "rule": "const Pointers: Read Right-to-Left",
+      "takeaway": "Modify Programming Projecl 14 rro,n Chapter 8 so thal il stores the words in a two<.li mensional char array as iL reads Lhe c;encence, with each ro,y of the array storing a single word. Assume that the scnLence contains no more than 30 word-; and no \\Vord is n1ore than 20 charact\u2026"
+    },
+    {
+      "id": "rule-c-cur-22",
+      "language": "c",
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 447,
+      "rule": "malloc, calloc, realloc & Preventing Memory Leaks",
+      "takeaway": "\u2022 If real loc is called with O as its second argument, it frees the memory block."
+    },
+    {
+      "id": "rule-c-cur-23",
+      "language": "c",
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 466,
+      "rule": "Function Pointers & qsort Comparators",
+      "takeaway": "zero if *p js \"equal to\" *q. and positive if *pis ..greater than\u00b7\u00b7 *q. The ter1ns \u00b7\u00b7Jess than,\" \"equal to,\" and \"greater than\" are in quotes because it's our responsibility to determine how *p and *q are compared. qsort has the following prototype: void qsort(void *base, size_t n\u2026"
+    },
+    {
+      "id": "rule-c-cur-24",
+      "language": "c",
+      "book": "C: A Modern Approach (King 2e)",
+      "folder": "c",
+      "page": 535,
+      "rule": "Bit Fields, Masks & Portable Fixed-Width Types",
+      "takeaway": "Bitwise Shift Operators The bitwise shift operators can transform the binary representation or an integer by s hifting its bits to the left or right. C provides two shift operators, which are s hown in Table 20.1."
+    },
+    {
+      "id": "rule-c-cur-25",
+      "language": "c",
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 281,
+      "rule": "restrict Pointers & Aliasing Optimization",
+      "takeaway": "the only access to the object it points to. Thus the compiler can make the assumption that changes to the object can only occur through that same pointer, and the object cannot change inadvertently. In other words, with restrict, we are telling the compiler that the object does n\u2026"
+    },
+    {
+      "id": "rule-c-cur-26",
+      "language": "c",
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 57,
+      "rule": "Struct Padding, Alignment & offsetof",
+      "takeaway": "Arithmetic Arithmetic operators form the first group in table 4.1 of operators that operate on values."
+    },
+    {
+      "id": "rule-c-cur-27",
+      "language": "c",
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 72,
+      "rule": "Integer Promotion & Signed Overflow Traps",
+      "takeaway": "Observe that among the narrow integer types, we have two prominent members: char and bool. The first is C\u2019s type that handles printable characters for text, and the second holds truth values, false and true. As we said earlier, for C, even these are just some sort of numbers. 2\u2026"
+    },
+    {
+      "id": "rule-c-cur-28",
+      "language": "c",
+      "book": "Modern C (Gustedt)",
+      "folder": "c",
+      "page": 341,
+      "rule": "Atomic Operations & Signal Safety in C17",
+      "takeaway": "#else inline void sh_count(int sig) { // empty } inline unsigned long sh_counted(int sig){ return 0; } #endif"
+    },
+    {
+      "id": "rule-c-cur-29",
+      "language": "c",
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 91,
+      "rule": "Pointers Are NOT Arrays (Linkage vs Definition)",
+      "takeaway": "Match Your Declarations to the Definition The problem of the external declaration of a pointer not matching the definition of an array is simple to fix\u2014change the declaration so it does match the definition, like this: file 1:"
+    },
+    {
+      "id": "rule-c-cur-30",
+      "language": "c",
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 69,
+      "rule": "The Clockwise/Spiral Rule for C Declarations",
+      "takeaway": "lines of machine-independent operating system source (and boy, are my arms tired). The results showed that structs are about one hundred times more common than unions. That's an indication of how much more frequently you'll encounter structs than unions in practice."
+    },
+    {
+      "id": "rule-c-cur-31",
+      "language": "c",
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 128,
+      "rule": "Stack Frames, Activation Records & setjmp",
+      "takeaway": "the stack grow by calling a function, and declaring some large local arrays. What's the address of the top of the stack now? The stack may be located at a different address on different architectures and for different OS revisions. Although we talk about the top of the stack, the\u2026"
+    },
+    {
+      "id": "rule-c-cur-32",
+      "language": "c",
+      "book": "Expert C: Deep C Secrets",
+      "folder": "c",
+      "page": 52,
+      "rule": "Why C Switch Fallthrough & Precedence Bite",
+      "takeaway": "In this case, the argument processing would make the mail program think it was being asked to read mail, not send it. Bingo! E-mail to users with an \"f\" as the second character of the name disappears! The fix was a one-liner: if you're looking at the next-to-last argument for a p\u2026"
+    },
+    {
+      "id": "rule-python-cur-33",
+      "language": "python",
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 233,
+      "rule": "Variables Are Sticky-Note Labels, Not Boxes",
+      "takeaway": "Create a list [1, 2, 3] and bind the variable a to it. Bind the variable b to the same value that a is referencing. Modify the list referenced by a, by appending another item. You can see the effect via the b variable. If we think of b as a box that stored a copy of the [1, 2, 3]\u2026"
+    },
+    {
+      "id": "rule-python-cur-34",
+      "language": "python",
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 34,
+      "rule": "The Python Data Model & Special Dunder Methods",
+      "takeaway": "obj[key] is supported by the __getitem__ special method. In order to evaluate my_collection[key], the interpreter calls my_collection.__getitem__(key)."
+    },
+    {
+      "id": "rule-python-cur-35",
+      "language": "python",
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 242,
+      "rule": "Shallow vs Deep Copy & Mutable Default Trap",
+      "takeaway": "Using copy and deepcopy, we create three distinct Bus instances. After bus1 drops 'Bill', he is also missing from bus2. Inspection of the passengers attributes shows that bus1 and bus2 share the same list object, because bus2 is a shallow copy of bus1. bus3 is a deep copy of bus1\u2026"
+    },
+    {
+      "id": "rule-python-cur-36",
+      "language": "python",
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 926,
+      "rule": "Descriptors: How Properties & Methods Really Work",
+      "takeaway": "Managed.non_over is a nonoverriding descriptor, so there is no __set__ to interfere with this assignment."
+    },
+    {
+      "id": "rule-python-cur-37",
+      "language": "python",
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 346,
+      "rule": "Closures, Free Variables & nonlocal Binding",
+      "takeaway": "After studying the use of nonlocal, let\u2019s summarize how Python\u2019s variable lookup works."
+    },
+    {
+      "id": "rule-python-cur-38",
+      "language": "python",
+      "book": "Fluent Python (2e)",
+      "folder": "python",
+      "page": 815,
+      "rule": "Asyncio Event Loop & Native Coroutines",
+      "takeaway": "yield expressions in the latter. Your code sits between the asyncio library and the asynchronous libraries you are using, such as HTTPX. This is illustrated in Figure 21-1."
+    },
+    {
+      "id": "rule-cpp-cur-39",
+      "language": "cpp",
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 211,
+      "rule": "RAII: Resource Acquisition Is Initialization",
+      "takeaway": "not be complicated or closely tied to a mass of other functions and types to be useful."
+    },
+    {
+      "id": "rule-cpp-cur-40",
+      "language": "cpp",
+      "book": "A Tour of C++ (3e)",
+      "folder": "cpp",
+      "page": 125,
+      "rule": "Concepts & Constraining C++20 Templates",
+      "takeaway": "template<typename Seq, typename Num> requires Sequence<Seq> && Number<Num> && Arithmetic<Value_type<Seq>,Num> Num sum(Seq s, Num n);"
+    },
+    {
+      "id": "rule-cpp-cur-41",
+      "language": "cpp",
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 111,
+      "rule": "std::expected<T, E> Monadic Error Handling",
+      "takeaway": "9.2 std::expected<> Types and Operations Operation expected{} expected{val} expected{std::in_place, args} expected{std::unexpected{val}} expected{std::unexpect, args} destructor = emplace(args) has_value() conversion to bool * -> value() value_or(val) error() error_or(val) and_th\u2026"
+    },
+    {
+      "id": "rule-cpp-cur-42",
+      "language": "cpp",
+      "book": "C++23: The Complete Guide",
+      "folder": "cpp",
+      "page": 150,
+      "rule": "Ranges, Views & Lazy Pipelines",
+      "takeaway": "128 12.2 Chapter 12: Views Overview of All Views Table All Views and Pipeline Components of C++20 and C++23 lists all views and other useful pipeline components available with C++23. The table includes all views introduced with C++20 (and one from C++17). As y"
+    },
+    {
+      "id": "rule-systems-cur-43",
+      "language": "systems",
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 678,
+      "rule": "CPU Caches, Spatial Locality & Stride-1 Loops",
+      "takeaway": "Slopes of spatial locality Core i7 Haswell 2.1 GHz 32 KB L1 d-cache 256 KB L2 cache 8 MB L3 cache 64 B block size"
+    },
+    {
+      "id": "rule-systems-cur-44",
+      "language": "systems",
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 288,
+      "rule": "x86-64 Calling Convention & Stack Frame Layout",
+      "takeaway": "When procedure proc is called, the program will begin executing the code shown in Figure 3.29(b). As shown in Figure 3.30, arguments 7 and 8 are now at offsets 8 and 16 relative to the stack pointer, because the return address was pushed onto the stack. When the program returns t\u2026"
+    },
+    {
+      "id": "rule-systems-cur-45",
+      "language": "systems",
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 863,
+      "rule": "Virtual Memory, Page Tables & TLB Hits",
+      "takeaway": "862 Chapter 9 Virtual Memory 32/64 CPU L2, L3, and main memory Result Virtual address (VA) 36 12 VPN VPO 32 4 TLBT TLBI L1 miss L1 hit L1 d-cache (64 sets, 8 lines/set) TLB hit ... ... TLB miss L1 TLB (16 sets, 4 entries/set) 9 9 9 9 VPN1 VPN2 VPN3 VPN4 40 12 "
+    },
+    {
+      "id": "rule-systems-cur-46",
+      "language": "systems",
+      "book": "CS:APP (3e)",
+      "folder": "systems",
+      "page": 901,
+      "rule": "Dynamic Memory Allocation & Heap Fragmentation",
+      "takeaway": "Practice Problem 9.10 (solution page 921) Describe a reference pattern that results in severe external fragmentation in an allocator based on simple segregated storage."
+    },
+    {
+      "id": "rule-systems-cur-47",
+      "language": "systems",
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 321,
+      "rule": "Locks, Condition Variables & Spurious Wakeups",
+      "takeaway": "// Use this to keep your code clean but check for failures // Only use if exiting program is OK upon failure void Pthread_mutex_lock(pthread_mutex_t *mutex) { int rc = pthread_mutex_lock(mutex); assert(rc == 0); }"
+    },
+    {
+      "id": "rule-systems-cur-48",
+      "language": "systems",
+      "book": "OSTEP (Operating Systems)",
+      "folder": "systems",
+      "page": 401,
+      "rule": "Deadlock: The 4 Necessary Conditions & Ordering",
+      "takeaway": "C OMMON C ONCURRENCY P ROBLEMS 365 Conditions for Deadlock Four conditions need to hold for a deadlock to occur [C+71]: \u2022 Mutual exclusion: Threads claim exclusive control of resources that they require (e.g., a thread grabs a lock). \u2022 Hold-and-wait: Threads h"
+    }
+  ]
+}

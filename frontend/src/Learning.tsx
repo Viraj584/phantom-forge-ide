@@ -31,6 +31,7 @@ import type {
   BuiltinRef,
   ChatTurn,
   CustomDrill,
+  FeynmanProof,
   Language,
   PopQuizQuestion,
   Progress,
@@ -436,6 +437,7 @@ export function LectureCanvas({
 }) {
   const ref = useRef<HTMLElement>(null);
   const [sel, setSel] = useState<{ text: string; top: number; left: number } | null>(null);
+  const [readPct, setReadPct] = useState(0);
 
   function checkSelection() {
     const s = window.getSelection();
@@ -456,14 +458,25 @@ export function LectureCanvas({
     setSel({ text: txt.slice(0, 600), top, left });
   }
 
+  function handleScroll() {
+    if (sel) setSel(null);
+    const el = ref.current;
+    if (!el) return;
+    const max = Math.max(1, el.scrollHeight - el.clientHeight);
+    setReadPct(Math.min(100, Math.round((el.scrollTop / max) * 100)));
+  }
+
   return (
     <section
       ref={ref}
       className="lecture-pane scroll"
       onMouseUp={checkSelection}
       onKeyUp={checkSelection}
-      onScroll={() => sel && setSel(null)}
+      onScroll={handleScroll}
     >
+      <div className="read-progress-track" aria-hidden="true">
+        <div className="read-progress-fill" style={{ width: `${readPct}%` }} />
+      </div>
       {sel && (
         <button
           type="button"
@@ -480,6 +493,85 @@ export function LectureCanvas({
         </button>
       )}
       <div className="lecture-measure">{children}</div>
+    </section>
+  );
+}
+
+export function FeynmanSection({
+  lessonId,
+  language,
+  topic,
+  lectureMd,
+  existing,
+}: {
+  lessonId: string;
+  language: Language;
+  topic: string;
+  lectureMd?: string;
+  existing?: FeynmanProof;
+}) {
+  const [text, setText] = useState(existing?.explanation ?? "");
+  const [result, setResult] = useState<FeynmanProof | null>(existing ?? null);
+
+  useEffect(() => {
+    setText(existing?.explanation ?? "");
+    setResult(existing ?? null);
+  }, [lessonId, existing?.created_at]);
+
+  const gradeMut = useMutation({
+    mutationFn: () =>
+      api("POST /api/feynman/grade", {
+        lesson_id: lessonId,
+        language,
+        topic,
+        explanation: text,
+        lecture_md: lectureMd,
+      }),
+    onSuccess: (res) => {
+      setResult(res);
+      refresh();
+    },
+  });
+
+  return (
+    <section className="lecture-section">
+      <div className="row gap-sm" style={{ marginBottom: 6 }}>
+        <h3 className="section-eyebrow fill" style={{ margin: 0 }}>
+          60-Second Feynman Mastery Proof → Tracewise
+        </h3>
+        {result?.passed && (
+          <span className="mono ok">VERIFIED · {result.score}/100</span>
+        )}
+      </div>
+      <p className="muted-copy" style={{ marginTop: 0, marginBottom: 10 }}>
+        Explain <strong>{topic}</strong> in 2–3 plain sentences (how it works under the hood and what trap it avoids). Verified proofs sync directly into Tracewise.
+      </p>
+      <textarea
+        rows={3}
+        className="predict-input"
+        placeholder="Write your own plain-English explanation (min 20 chars)…"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <div className="row gap-sm" style={{ marginTop: 10 }}>
+        <button
+          type="button"
+          className="subtle micro"
+          disabled={text.trim().length < 20 || gradeMut.isPending}
+          onClick={() => gradeMut.mutate()}
+        >
+          {gradeMut.isPending ? "Grading against 13 books…" : "Verify Feynman Proof"}
+        </button>
+        {gradeMut.error && <small className="bad">{gradeMut.error.message}</small>}
+      </div>
+      {result && (
+        <div className="drill-feedback" style={{ marginTop: 10 }}>
+          <div className={result.passed ? "ok mono" : "gold-text mono"}>
+            SCORE {result.score}/100 · {result.passed ? "SAVED TO TRACEWISE PROOFS" : "DEEPEN EXPLANATION"}
+          </div>
+          <p style={{ margin: "6px 0 0", fontSize: 13 }}>{result.feedback}</p>
+        </div>
+      )}
     </section>
   );
 }
@@ -929,21 +1021,30 @@ export function Clock({
   start,
   now,
   exam,
+  onExpire,
 }: {
   minutes: number;
   end?: number;
   start: (end: number) => void;
   now: number;
   exam: boolean;
+  onExpire?: () => void;
 }) {
   const left = end ? Math.max(0, Math.ceil((end - now) / 1000)) : minutes * 60;
+  const firedRef = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (end && left === 0 && firedRef.current !== end) {
+      firedRef.current = end;
+      onExpire?.();
+    }
+  }, [end, left, onExpire]);
   return (
     <div className={"clock-inline " + (left <= 60 ? "urgent" : "")}>
-      <Timer />
-      <strong className="mono">
-        {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
+      <strong className="doto clock-digits">
+        {String(Math.floor(left / 60)).padStart(2, "0")}:
+        {String(left % 60).padStart(2, "0")}
       </strong>
-      {!left && <small className="bad">Up</small>}
+      {!left && <small className="bad mono">UP</small>}
       {exam ? (
         <button
           className="ghost micro"

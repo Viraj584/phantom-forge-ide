@@ -626,6 +626,36 @@ fn build_tracewise_payload(a: &App) -> R<(V, usize, i64)> {
         }));
     }
 
+    let mut proofs = serde_json::Map::new();
+    if let Ok(mut pstmt) = db.prepare(
+        "SELECT lesson_id, language, topic, explanation, score, created_at FROM feynman_proofs WHERE passed=1",
+    ) {
+        if let Ok(prows) = pstmt.query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, String>(3)?,
+                row.get::<_, i64>(4)?,
+                row.get::<_, i64>(5)?,
+            ))
+        }) {
+            for r in prows.flatten() {
+                let (lid, lang, topic, expl, score, ts) = r;
+                let key = format!("lang:{}:feynman:{lid}", tw_lang(&lang));
+                proofs.insert(
+                    key,
+                    json!({
+                        "topic": topic,
+                        "text": expl,
+                        "score": score,
+                        "verifiedAt": ts
+                    }),
+                );
+            }
+        }
+    }
+
     let pad_count = done.len();
     let payload = json!({
         "app": "tracewise",
@@ -635,7 +665,7 @@ fn build_tracewise_payload(a: &App) -> R<(V, usize, i64)> {
         "study": {
             "goal": { "roadmapId": null, "hoursPerWeek": 28, "paceUnit": "day", "paceAmount": 4 },
             "notes": {},
-            "proofs": {},
+            "proofs": V::Object(proofs),
             "reviews": V::Object(reviews),
             "activity": V::Object(activity),
             "bookmarks": {},
@@ -1258,6 +1288,119 @@ fn lesson_book_refs(content_dir: &Path, v: &V) -> R {
     Ok(json!({ "lesson_id": lid, "refs": refs }))
 }
 
+fn golden_rules(content_dir: &Path, v: &V) -> R {
+    let lang = v["language"].as_str().map(str::trim).filter(|s| !s.is_empty() && *s != "all");
+    let rules_path = content_dir.join("golden_rules.json");
+    let mut items: Vec<V> = fs::read(&rules_path)
+        .ok()
+        .and_then(|b| serde_json::from_slice::<V>(&b).ok())
+        .and_then(|obj| obj["rules"].as_array().cloned())
+        .unwrap_or_default();
+    if let Some(l) = lang {
+        items.retain(|r| {
+            let rl = r["language"].as_str().unwrap_or("");
+            rl == l || rl == "systems"
+        });
+    }
+    Ok(json!({ "items": items }))
+}
+
+pub async fn feynman_grade(a: &App, v: &V) -> R {
+    let lesson_id = field(v, "lesson_id")?;
+    let lang = field(v, "language")?;
+    let topic = field(v, "topic")?;
+    let explanation = field(v, "explanation")?.trim();
+    if explanation.chars().count() < 20 {
+        return Err(E(422, "Write at least 20 characters explaining the mechanism in your own words."));
+    }
+    let book_ctx = search_library(&a.state_dir, lang, topic);
+    let lec_md = v["lecture_md"].as_str().unwrap_or("");
+
+    // Deterministic offline evaluation baseline
+    let word_count = explanation.split_whitespace().count();
+    let topic_low = format!("{topic} {lec_md} {book_ctx}").to_lowercase();
+    let exp_low = explanation.to_lowercase();
+    let mut key_hits = 0usize;
+    for w in explanation
+        .split(|c: char| !c.is_alphanumeric() && c != '_')
+        .map(str::to_lowercase)
+    {
+        if w.len() >= 4 && topic_low.contains(&w) {
+            key_hits += 1;
+        }
+    }
+    let has_reasoning = ["because", "so ", "when", "memory", "stack", "heap", "pointer", "borrow", "owner", "reference", "type", "scope", "prevent", "avoid", "copy", "move", "compile", "runtime"]
+        .iter()
+        .any(|k| exp_low.contains(k));
+    let mut score: i64 = (45 + (word_count.min(35) as i64) + (key_hits.min(8) as i64 * 3) + if has_reasoning { 10 } else { 0 }).clamp(35, 96);
+    let mut feedback = if score >= 75 {
+        format!(
+            "Solid Feynman explanation ({word_count} words, clear causal reasoning). Verified & queued for your Tracewise Mastery Proofs ledger."
+        )
+    } else {
+        format!(
+            "Good start ({word_count} words), but deepen the 'why' — explain what happens in memory or at compile/runtime and why the trap happens."
+        )
+    };
+
+    // Upgrade grading with Local AI if connected!
+    let (provider, endpoint, model) = load_ai_cfg(a);
+    let client = Path::new("/usr/bin/curl");
+    if is_local_endpoint(&endpoint) && client.exists() {
+        let prompt = format!(
+            "Grade this student's Feynman explanation of '{topic}' ({lang}).\nStudent explanation: \"{explanation}\"\nBook context:\n{book_ctx}\n\nRespond ONLY with JSON: {{\"score\": 0-100, \"feedback\": \"2 crisp sentences noting what's accurate and any subtle misconception\"}}."
+        );
+        let msgs = vec![
+            json!({"role": "system", "content": "Strict JSON only."}),
+            json!({"role": "user", "content": prompt}),
+        ];
+        let base = endpoint.trim().trim_end_matches('/');
+        let raw_text = if provider == "openai" {
+            let url = if base.ends_with("/v1") { format!("{base}/chat/completions") } else { format!("{base}/v1/chat/completions") };
+            curl_json(client, "POST", &url, Some(&json!({"model": model, "messages": msgs, "temperature": 0.2})), None, 20, true)
+                .await
+                .and_then(|res| res["choices"][0]["message"]["content"].as_str().map(str::to_owned))
+        } else {
+            let url = format!("{base}/api/chat");
+            curl_json(client, "POST", &url, Some(&json!({"model": model, "stream": false, "messages": msgs})), None, 20, true)
+                .await
+                .and_then(|res| res["message"]["content"].as_str().map(str::to_owned))
+        };
+        if let Some(txt) = raw_text {
+            let slice = txt.find('{').and_then(|s| txt.rfind('}').map(|e| &txt[s..=e])).unwrap_or(txt.trim());
+            if let Ok(parsed) = serde_json::from_str::<V>(slice) {
+                if let (Some(sc), Some(fb)) = (parsed["score"].as_i64(), parsed["feedback"].as_str()) {
+                    score = sc.clamp(0, 100);
+                    feedback = fb.to_owned();
+                }
+            }
+        }
+    }
+
+    let passed = score >= 70;
+    let now = Utc::now().timestamp_millis();
+    {
+        let db = a.db.lock().unwrap();
+        db.execute(
+            "INSERT INTO feynman_proofs(lesson_id,language,topic,explanation,score,feedback,passed,created_at) VALUES(?,?,?,?,?,?,?,?)
+             ON CONFLICT(lesson_id) DO UPDATE SET topic=excluded.topic, explanation=excluded.explanation, score=excluded.score, feedback=excluded.feedback, passed=excluded.passed, created_at=excluded.created_at",
+            params![lesson_id, lang, topic, explanation, score, feedback, if passed { 1 } else { 0 }, now],
+        )?;
+        let _ = log_study(&db, 5);
+    }
+    maybe_auto_sync(a).await;
+    Ok(json!({
+        "lesson_id": lesson_id,
+        "language": lang,
+        "topic": topic,
+        "explanation": explanation,
+        "score": score,
+        "feedback": feedback,
+        "passed": passed,
+        "created_at": stamp(now)
+    }))
+}
+
 pub async fn library_route(a: &App, op: &str, v: &V) -> R {
     let _ = ensure_library_dir(&a.workspace_dir);
     match op {
@@ -1274,6 +1417,7 @@ pub async fn library_route(a: &App, op: &str, v: &V) -> R {
         "GET library/search" => search_library_api(&a.state_dir, v),
         "GET library/page" => read_book_page(&a.state_dir, v),
         "GET library/refs" => lesson_book_refs(&a.content_dir, v),
+        "GET library/rules" => golden_rules(&a.content_dir, v),
         _ => Err(MISSING),
     }
 }

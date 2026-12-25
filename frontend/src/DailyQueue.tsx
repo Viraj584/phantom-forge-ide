@@ -14,9 +14,12 @@ import {
 import { api, refresh } from "./api";
 import { Editor } from "./Editor";
 import type {
+  GoldenRule,
   Kata,
   KataGradeResult,
   Language,
+  Lesson,
+  Progress,
 } from "../../shared/api-types";
 
 interface PortProblem {
@@ -117,12 +120,21 @@ print("".join(f"{ch}{len(list(g))}" for ch, g in groupby(s)))`,
 export function DailyQueue({
   language,
   strict,
+  progress,
+  lessons,
+  onOpenBookPage,
+  onJumpLesson,
 }: {
   language: Language;
   strict: boolean;
+  progress?: Progress;
+  lessons?: Lesson[];
+  onOpenBookPage?: (book: string, page: number) => void;
+  onJumpLesson?: (lesson: Lesson) => void;
 }) {
-  const [subTab, setSubTab] = useState<"katas" | "port">("katas");
+  const [subTab, setSubTab] = useState<"katas" | "port" | "rules" | "telemetry">("katas");
   const [selectedId, setSelectedId] = useState<string>("");
+  const [ruleFilter, setRuleFilter] = useState("");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [showHint, setShowHint] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -144,6 +156,17 @@ export function DailyQueue({
     queryKey: ["katas-due", language],
     queryFn: ({ signal }) =>
       api("GET /api/katas/due", { language, limit: 20 }, signal),
+  });
+
+  const rulesQuery = useQuery({
+    queryKey: ["golden-rules", language],
+    queryFn: ({ signal }) =>
+      api("GET /api/library/rules", { language }, signal),
+  });
+
+  const rules: GoldenRule[] = (rulesQuery.data?.items ?? []).filter((r) => {
+    const q = ruleFilter.trim().toLowerCase();
+    return !q || `${r.rule} ${r.takeaway} ${r.book}`.toLowerCase().includes(q);
   });
 
   const items: Kata[] = katasQuery.data?.items ?? [];
@@ -234,27 +257,45 @@ export function DailyQueue({
     <section className="grow column daily-root">
       <div className="sub-bar daily-subbar">
         <button
-          className="ghost micro"
+          className="ghost micro tab-word"
           aria-pressed={subTab === "katas"}
           onClick={() => setSubTab("katas")}
         >
-          <Brain /> FSRS Daily Katas
+          FSRS KATAS
           {(katasQuery.data?.due_count ?? 0) > 0 && (
             <span className="count-tag">{katasQuery.data?.due_count}</span>
           )}
         </button>
         <button
-          className="ghost micro"
+          className="ghost micro tab-word"
           aria-pressed={subTab === "port"}
           onClick={() => setSubTab("port")}
         >
-          <ArrowRightLeft /> Port This (Python → Rust / C++ / C)
+          PORT THIS
+        </button>
+        <button
+          className="ghost micro tab-word"
+          aria-pressed={subTab === "rules"}
+          onClick={() => setSubTab("rules")}
+        >
+          BOOK RULES ({rulesQuery.data?.items.length ?? 0})
+        </button>
+        <button
+          className="ghost micro tab-word"
+          aria-pressed={subTab === "telemetry"}
+          onClick={() => setSubTab("telemetry")}
+        >
+          TELEMETRY
         </button>
         <span className="fill" />
         <small className="muted-copy mono">
           {subTab === "katas"
-            ? `${katasQuery.data?.due_count ?? 0} due · ${katasQuery.data?.total_count ?? 0} total (${language.toUpperCase()})`
-            : "Cross-language transfer drills"}
+            ? `${katasQuery.data?.due_count ?? 0} DUE · ${katasQuery.data?.total_count ?? 0} TOTAL (${language.toUpperCase()})`
+            : subTab === "port"
+              ? "PYTHON → RUST / C++20 / C17"
+              : subTab === "rules"
+                ? "DISTILLED FROM YOUR 13 UPLOADED PDFS"
+                : "MASTERY VELOCITY & ERROR TELEMETRY"}
         </small>
       </div>
 
@@ -435,6 +476,145 @@ export function DailyQueue({
               </section>
             </div>
           ) : null}
+        </div>
+      ) : subTab === "rules" ? (
+        <div className="grow scroll pad-lg">
+          <div className="rules-wrap">
+            <div className="row gap-sm" style={{ marginBottom: 16 }}>
+              <div className="fill">
+                <div className="section-eyebrow">13-BOOK DISTILLATION · {language.toUpperCase()} + SYSTEMS</div>
+                <h1 className="lecture-h1" style={{ margin: "4px 0" }}>
+                  Golden Rules &amp; Idioms Deck
+                </h1>
+              </div>
+              <input
+                className="line-input"
+                style={{ width: 280 }}
+                placeholder="Filter items, traps, books…"
+                value={ruleFilter}
+                onChange={(e) => setRuleFilter(e.target.value)}
+              />
+            </div>
+            <div className="book-refs-list">
+              {rules.map((r) => (
+                <div key={r.id} className="rule-row">
+                  <div className="row gap-sm">
+                    <strong className="fill rule-title">{r.rule}</strong>
+                    <button
+                      type="button"
+                      className="ghost micro gold-text"
+                      onClick={() => onOpenBookPage?.(r.book, r.page)}
+                    >
+                      {r.book} · p. {r.page} →
+                    </button>
+                  </div>
+                  <p className="book-ref-excerpt">{r.takeaway}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : subTab === "telemetry" ? (
+        <div className="grow scroll pad-lg">
+          <div className="rules-wrap">
+            <div className="section-eyebrow">PERFORMANCE TELEMETRY &amp; HEATMAP</div>
+            <h1 className="lecture-h1" style={{ margin: "4px 0 20px" }}>
+              Mastery Velocity &amp; Weak-Spot Radar
+            </h1>
+
+            <div className="tel-kpi-strip">
+              <div className="tel-kpi">
+                <span className="tel-val doto">
+                  {progress?.completed.filter((c) => c.kind === "lesson").length ?? 0}
+                  <small>/{lessons?.length ?? 100}</small>
+                </span>
+                <span className="tel-lbl">CHAPTERS MASTERED</span>
+              </div>
+              <div className="tel-kpi">
+                <span className="tel-val doto">
+                  {progress?.feynman_proofs?.filter((p) => p.passed).length ?? 0}
+                </span>
+                <span className="tel-lbl">FEYNMAN PROOFS</span>
+              </div>
+              <div className="tel-kpi">
+                <span className="tel-val doto gold-text">
+                  {progress?.weak_spots?.length ?? 0}
+                </span>
+                <span className="tel-lbl">ACTIVE WEAK SPOTS</span>
+              </div>
+              <div className="tel-kpi">
+                <span className="tel-val doto">
+                  {progress?.study_minutes_today ?? 0}m
+                </span>
+                <span className="tel-lbl">STUDIED TODAY</span>
+              </div>
+            </div>
+
+            <h3 className="section-eyebrow" style={{ marginTop: 28 }}>
+              4-LANGUAGE MASTERY SEGMENTS
+            </h3>
+            <div className="tel-lang-list">
+              {(["python", "rust", "c", "cpp"] as const).map((lg) => {
+                const track = (lessons ?? []).filter((l) => l.language === lg);
+                const doneSet = new Set(
+                  (progress?.completed ?? [])
+                    .filter((c) => c.kind === "lesson")
+                    .map((c) => c.id),
+                );
+                const doneCount = track.filter((l) => doneSet.has(l.id)).length;
+                const remMins = track
+                  .filter((l) => !doneSet.has(l.id))
+                  .reduce((acc, l) => acc + (l.sprint_minutes ?? 30), 0);
+                const pct = Math.round((doneCount / Math.max(1, track.length)) * 100);
+                return (
+                  <div key={lg} className="tel-lang-row">
+                    <div className="row gap-sm">
+                      <strong className="mono" style={{ width: 78 }}>
+                        {lg === "cpp" ? "C++20" : lg.toUpperCase()}
+                      </strong>
+                      <div className="seg-bar fill">
+                        {track.map((l) => (
+                          <button
+                            key={l.id}
+                            type="button"
+                            title={`Ch ${l.module ?? "?"}: ${l.title}`}
+                            className={"seg-cell " + (doneSet.has(l.id) ? "done" : "")}
+                            onClick={() => onJumpLesson?.(l)}
+                          />
+                        ))}
+                      </div>
+                      <span className="doto tel-pct">{pct}%</span>
+                      <span className="mono muted-copy" style={{ width: 96, textAlign: "right" }}>
+                        {doneCount}/{track.length} · ~{Math.ceil(remMins / 60)}h
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <h3 className="section-eyebrow" style={{ marginTop: 28 }}>
+              COMPILER &amp; RUNTIME ERROR PATTERNS (SQLITE TELEMETRY)
+            </h3>
+            {!(progress?.top_errors?.length) ? (
+              <p className="muted-copy">
+                Zero logged errors yet — run code with Strict Coach ON to automatically map your blind spots.
+              </p>
+            ) : (
+              <div className="book-refs-list">
+                {progress.top_errors.map((er, i) => (
+                  <div key={`${er.language}-${er.category}-${i}`} className="rule-row">
+                    <div className="row gap-sm">
+                      <span className="mono accent-text">{er.language.toUpperCase()}</span>
+                      <strong className="fill">{er.category.replace(/_/g, " ")}</strong>
+                      <span className="doto gold-text">{er.seen_count}×</span>
+                    </div>
+                    <p className="book-ref-excerpt mono">{er.message}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       ) : (
         <div className="split grow">

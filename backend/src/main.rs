@@ -149,7 +149,7 @@ async fn guard(State(a): State<Shared>, req: Request, next: axum::middleware::Ne
     h.insert("ratelimit-limit", "120".parse().unwrap());
     h.insert("ratelimit-remaining", remaining.max(0).into());
     h.insert("ratelimit-reset", reset.into());
-    h.insert("content-security-policy",format!("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://{}/ws/pty; frame-ancestors 'none'; object-src 'none'",a.host).parse().unwrap());
+    h.insert("content-security-policy",format!("default-src 'self'; img-src 'self' data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://{}/ws/pty; frame-ancestors 'none'; object-src 'none'",a.host).parse().unwrap());
     res
 }
 fn page(mut rows: Vec<V>, q: &V, key: &str) -> R {
@@ -216,6 +216,7 @@ async fn dispatch(a: &App, op: &str, q: V, req: Request) -> R<Response> {
             | "POST practice/grade"
             | "POST boss-exams/grade"
             | "POST katas/grade"
+            | "POST memory/trace"
             | "POST projects/milestone/verify"
     ) {
         Some(a.jobs.try_acquire().map_err(|_| BUSY)?)
@@ -249,7 +250,10 @@ async fn dispatch(a: &App, op: &str, q: V, req: Request) -> R<Response> {
         | "POST library/reindex"
         | "GET library/search"
         | "GET library/page"
-        | "GET library/refs" => learning::library_route(a, op, &v).await?,
+        | "GET library/refs"
+        | "GET library/rules" => learning::library_route(a, op, &v).await?,
+        "POST feynman/grade" => learning::feynman_grade(a, &v).await?,
+        "POST memory/trace" => engine::memory_trace(&v).await?,
         "GET tracewise/status"
         | "POST tracewise/config"
         | "GET tracewise/export"

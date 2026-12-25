@@ -1,7 +1,7 @@
 use super::*;
 use rusqlite::{params, OptionalExtension, TransactionBehavior::Immediate};
 mod bridge;
-pub use bridge::{ai_route, custom_drill, library_route, sensei, tracewise_route};
+pub use bridge::{ai_route, custom_drill, feynman_grade, library_route, sensei, tracewise_route};
 
 fn load(path: &Path, key: &str, out: &mut Vec<V>) {
     if path.is_symlink() {
@@ -187,7 +187,17 @@ pub fn open(state: &Path, c: &V) -> R<Connection> {
                  last_seen_at INTEGER NOT NULL,
                  PRIMARY KEY (language, category)
              ) STRICT, WITHOUT ROWID;
-             PRAGMA user_version = 4;
+             CREATE TABLE IF NOT EXISTS feynman_proofs (
+                 lesson_id TEXT PRIMARY KEY,
+                 language TEXT NOT NULL,
+                 topic TEXT NOT NULL,
+                 explanation TEXT NOT NULL,
+                 score INTEGER NOT NULL CHECK (score BETWEEN 0 AND 100),
+                 feedback TEXT NOT NULL,
+                 passed INTEGER NOT NULL CHECK (passed IN (0, 1)),
+                 created_at INTEGER NOT NULL
+             ) STRICT;
+             PRAGMA user_version = 5;
              COMMIT;",
         )?,
         2 => db.execute_batch(
@@ -221,7 +231,17 @@ pub fn open(state: &Path, c: &V) -> R<Connection> {
                  last_seen_at INTEGER NOT NULL,
                  PRIMARY KEY (language, category)
              ) STRICT, WITHOUT ROWID;
-             PRAGMA user_version = 4;
+             CREATE TABLE IF NOT EXISTS feynman_proofs (
+                 lesson_id TEXT PRIMARY KEY,
+                 language TEXT NOT NULL,
+                 topic TEXT NOT NULL,
+                 explanation TEXT NOT NULL,
+                 score INTEGER NOT NULL CHECK (score BETWEEN 0 AND 100),
+                 feedback TEXT NOT NULL,
+                 passed INTEGER NOT NULL CHECK (passed IN (0, 1)),
+                 created_at INTEGER NOT NULL
+             ) STRICT;
+             PRAGMA user_version = 5;
              COMMIT;",
         )?,
         3 => db.execute_batch(
@@ -245,10 +265,35 @@ pub fn open(state: &Path, c: &V) -> R<Connection> {
                  last_seen_at INTEGER NOT NULL,
                  PRIMARY KEY (language, category)
              ) STRICT, WITHOUT ROWID;
-             PRAGMA user_version = 4;
+             CREATE TABLE IF NOT EXISTS feynman_proofs (
+                 lesson_id TEXT PRIMARY KEY,
+                 language TEXT NOT NULL,
+                 topic TEXT NOT NULL,
+                 explanation TEXT NOT NULL,
+                 score INTEGER NOT NULL CHECK (score BETWEEN 0 AND 100),
+                 feedback TEXT NOT NULL,
+                 passed INTEGER NOT NULL CHECK (passed IN (0, 1)),
+                 created_at INTEGER NOT NULL
+             ) STRICT;
+             PRAGMA user_version = 5;
              COMMIT;",
         )?,
-        4 => (),
+        4 => db.execute_batch(
+            "BEGIN IMMEDIATE;
+             CREATE TABLE IF NOT EXISTS feynman_proofs (
+                 lesson_id TEXT PRIMARY KEY,
+                 language TEXT NOT NULL,
+                 topic TEXT NOT NULL,
+                 explanation TEXT NOT NULL,
+                 score INTEGER NOT NULL CHECK (score BETWEEN 0 AND 100),
+                 feedback TEXT NOT NULL,
+                 passed INTEGER NOT NULL CHECK (passed IN (0, 1)),
+                 created_at INTEGER NOT NULL
+             ) STRICT;
+             PRAGMA user_version = 5;
+             COMMIT;",
+        )?,
+        5 => (),
         _ => return Err(E(500, "Unsupported schema")),
     }
     let tx = db.transaction_with_behavior(Immediate)?;
@@ -375,6 +420,27 @@ fn progress(db: &Connection) -> R {
             .collect::<Result<Vec<_>, _>>()?;
         out
     };
+    let feynman_proofs: Vec<V> = {
+        let mut st = db.prepare(
+            "SELECT lesson_id, language, topic, explanation, score, feedback, passed, created_at FROM feynman_proofs ORDER BY created_at DESC LIMIT 60",
+        )?;
+        let out = st
+            .query_map([], |r| {
+                let ts: i64 = r.get(7)?;
+                Ok(json!({
+                    "lesson_id": r.get::<_, String>(0)?,
+                    "language": r.get::<_, String>(1)?,
+                    "topic": r.get::<_, String>(2)?,
+                    "explanation": r.get::<_, String>(3)?,
+                    "score": r.get::<_, i64>(4)?,
+                    "feedback": r.get::<_, String>(5)?,
+                    "passed": r.get::<_, i64>(6)? != 0,
+                    "created_at": stamp(ts),
+                }))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        out
+    };
     let now_ms = Utc::now().timestamp_millis();
     let due_katas_count: i64 = db
         .query_row(
@@ -402,6 +468,7 @@ fn progress(db: &Connection) -> R {
         "quiz_scores": quiz_scores(db)?,
         "weak_spots": weak_spots,
         "top_errors": top_errors,
+        "feynman_proofs": feynman_proofs,
         "due_katas_count": due_katas_count,
         "study_minutes_today": mins,
         "active_sprint": active_sprint

@@ -48,6 +48,7 @@ import {
   Reader,
   LectureCanvas,
   BuiltinsTable,
+  FeynmanSection,
   SyntaxDrillSection,
   CheckpointQuiz,
   PopQuizModal,
@@ -64,10 +65,16 @@ import { CommandPalette } from "./CommandPalette";
 import { SyntaxSheet } from "./SyntaxSheet";
 import { DailyQueue } from "./DailyQueue";
 import { BookSearchModal, BookRefsStrip } from "./BookSearch";
+import "@fontsource-variable/doto";
+import "@fontsource/space-grotesk/400.css";
+import "@fontsource/space-grotesk/500.css";
+import "@fontsource/space-grotesk/600.css";
+import "@fontsource/space-grotesk/700.css";
+import "@fontsource-variable/newsreader";
 import "@fontsource/barlow-condensed/latin-800-italic.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "./style.css";
-import { Console } from "./Console";
+import { Console, type ConsoleTab } from "./Console";
 
 const modes = {
   Learn: BookOpen,
@@ -106,10 +113,10 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
     [boss, setBoss] = useState(false);
   const [skin, theme] = useState(() => {
     const saved = localStorage.getItem("skin");
-    return saved === "Obsidian Pro" || saved === "Obsidian Precision"
-      ? "Obsidian Pro"
-      : "Refined P5R";
+    if (saved === "NOTHING // OLED" || saved === "WASHI // PAPER") return saved;
+    return "PHANTOM // NOIR";
   });
+  const [pomodoroPrompt, setPomodoroPrompt] = useState(false);
   const [sensei, show] = useState(false),
     [tracewiseOpen, setTracewiseOpen] = useState(false),
     [popQuizOpen, setPopQuizOpen] = useState(false),
@@ -134,7 +141,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
   const [ray, xray] = useState(false),
     [debug, step] = useState(false),
     [line, hover] = useState<number | null>(null);
-  const [terminal, panel] = useState<"output" | "shell" | "stdin">("output");
+  const [terminal, panel] = useState<ConsoleTab>("output");
   const now = useNow();
 
   const health = useQuery({
@@ -343,6 +350,19 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
         ),
       ).length ?? 0)
     : 0;
+  const langLessons = (lessons.data ?? []).filter((l) => l.language === language);
+  const completedLessonIds = new Set(
+    (progress.data?.completed ?? [])
+      .filter((c) => c.kind === "lesson")
+      .map((c) => c.id),
+  );
+  const langDoneCount = langLessons.filter((l) => completedLessonIds.has(l.id)).length;
+  const langPct = Math.round((langDoneCount / Math.max(1, langLessons.length)) * 100);
+  const remainingMins = langLessons
+    .filter((l) => !completedLessonIds.has(l.id))
+    .reduce((sum, l) => sum + (l.sprint_minutes ?? 30), 0);
+  const remHours = Math.floor(remainingMins / 60);
+  const remRemMins = remainingMins % 60;
   const langWeakSpots =
     progress.data?.weak_spots?.filter((w) => w.language === language) ?? [];
 
@@ -474,6 +494,8 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
         input={input}
         code={code}
         language={info.name}
+        langId={language}
+        source={source}
         result={result}
         pending={!!current && output.isPending}
         error={current ? output.error : null}
@@ -483,31 +505,41 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
 
   const readerNode = item && (
     <LectureCanvas onAskSelection={askAboutHighlight}>
-      {lessonItem && (
-        <div className="lecture-kicker">
-          <span className="mono gold-text">
-            {lessonItem.phase_title
-              ? `${lessonItem.phase_title.toUpperCase()} · `
-              : ""}
-            CH {String(lessonItem.module ?? 1).padStart(2, "0")} ·{" "}
-            {lessonItem.sprint_minutes ?? 30}M SPRINT
-          </span>
-          <span className="fill" />
-          <button
-            className="ghost micro"
-            onClick={() => {
-              setTracewiseOpen(false);
-              show(true);
-            }}
-          >
-            <MessageSquareCode /> Ask Local AI
-          </button>
+      <header className="chapter-masthead">
+        {lessonItem && (
+          <div className="lecture-kicker">
+            <span className="mono gold-text">
+              {lessonItem.phase_title
+                ? `${lessonItem.phase_title.toUpperCase()} · `
+                : ""}
+              {lessonItem.sprint_minutes ?? 30}M SPRINT
+            </span>
+            <span className="fill" />
+            <button
+              className="ghost micro tab-word"
+              onClick={() => {
+                setTracewiseOpen(false);
+                show(true);
+              }}
+            >
+              ASK LOCAL AI
+            </button>
+          </div>
+        )}
+        <div className="masthead-row">
+          {lessonItem && (
+            <span className="doto masthead-folio" aria-hidden="true">
+              {String(lessonItem.module ?? 1).padStart(2, "0")}
+            </span>
+          )}
+          <div className="fill">
+            <h1 className="lecture-h1">{item.title}</h1>
+            {lessonItem?.summary && (
+              <p className="lecture-lead">{lessonItem.summary}</p>
+            )}
+          </div>
         </div>
-      )}
-      <h1 className="lecture-h1">{item.title}</h1>
-      {lessonItem?.summary && (
-        <p className="lecture-lead">{lessonItem.summary}</p>
-      )}
+      </header>
       <Reader
         text={"body_md" in item ? item.body_md : item.prompt_md}
         onLoadCode={loadSnippetIntoEditor}
@@ -533,6 +565,15 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
             language={lessonItem.language}
             questions={lessonItem.quiz}
           />
+          <FeynmanSection
+            lessonId={lessonItem.id}
+            language={lessonItem.language}
+            topic={lessonItem.title}
+            lectureMd={lessonItem.body_md}
+            existing={progress.data?.feynman_proofs?.find(
+              (p) => p.lesson_id === lessonItem.id,
+            )}
+          />
           <div className="lecture-foot row gap-sm">
             <button
               className="primary"
@@ -544,10 +585,10 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                 })
               }
             >
-              Mark Complete
+              MARK CHAPTER COMPLETE
             </button>
-            <button className="ghost" onClick={() => setPopQuizOpen(true)}>
-              <Zap /> Rapid Pop-Quiz
+            <button className="ghost tab-word" onClick={() => setPopQuizOpen(true)}>
+              RAPID POP-QUIZ
             </button>
           </div>
         </>
@@ -579,8 +620,15 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
     </LectureCanvas>
   );
 
+  const skinClass =
+    skin === "NOTHING // OLED"
+      ? "nothing"
+      : skin === "WASHI // PAPER"
+        ? "washi"
+        : "phantom";
+
   return (
-    <main className={skin === "Obsidian Pro" ? "obsidian" : "phantom"}>
+    <main className={skinClass}>
       <header className="top-header">
         <div className="brand">
           <svg viewBox="0 0 44 40" aria-hidden="true">
@@ -593,36 +641,32 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
           PHANTOM <em>FORGE</em>
         </div>
         <span className="sep-v" />
-        <nav className="mode-nav">
-          {(Object.keys(modes) as (keyof typeof modes)[]).map((m) => {
-            const Icon = modes[m];
-            return (
-              <button
-                key={m}
-                className="mode-tab"
-                aria-pressed={mode === m}
-                onClick={() => {
-                  navigate(m);
-                  setFocusReader(false);
-                  panel("output");
-                }}
-              >
-                <Icon />
-                {m}
-              </button>
-            );
-          })}
+        <nav className="mode-nav" aria-label="Workspace modes">
+          {(Object.keys(modes) as (keyof typeof modes)[]).map((m) => (
+            <button
+              key={m}
+              className="mode-tab tab-word"
+              aria-pressed={mode === m}
+              onClick={() => {
+                navigate(m);
+                setFocusReader(false);
+                panel("output");
+              }}
+            >
+              {m.toUpperCase()}
+            </button>
+          ))}
         </nav>
         <span className="fill" />
         <button
-          className="ghost cmd-trigger"
+          className="ghost cmd-trigger tab-word"
           title="Command Palette (Ctrl+K)"
           onClick={() => setPaletteOpen(true)}
         >
-          <Search /> <span>Command</span> <kbd>⌃K</kbd>
+          <span>CMD</span> <kbd>⌃K</kbd>
         </button>
         <select
-          className="ghost-select"
+          className="ghost-select tab-word"
           aria-label="Visual skin"
           value={skin}
           onChange={(e) => {
@@ -630,34 +674,60 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
             localStorage.setItem("skin", e.target.value);
           }}
         >
-          <option>Refined P5R</option>
-          <option>Obsidian Pro</option>
+          <option>PHANTOM // NOIR</option>
+          <option>NOTHING // OLED</option>
+          <option>WASHI // PAPER</option>
         </select>
         <button
-          className="ghost"
+          className="ghost tab-word"
           aria-pressed={tracewiseOpen}
           onClick={() => {
             setTracewiseOpen(!tracewiseOpen);
             if (!tracewiseOpen) show(false);
           }}
         >
-          <GitBranch /> Tracewise
+          TRACEWISE
           {progress.data?.completed.length ? (
             <span className="count-tag">{progress.data.completed.length}</span>
           ) : null}
         </button>
         <button
-          className="ghost"
+          className="ghost tab-word"
           aria-pressed={sensei}
           onClick={() => {
             show(!sensei);
             if (!sensei) setTracewiseOpen(false);
           }}
         >
-          <MessageSquareCode /> Local AI
+          AI TUTOR
           <span className={"status-dot " + (aiStatus.data?.connected ? "ok" : "muted")} />
         </button>
       </header>
+
+      {pomodoroPrompt && (
+        <div role="status" className="notice pomodoro-notice">
+          <span className="mono">
+            SPRINT BLOCK COMPLETE — Lock in retention with a 2-minute Weak-Spot Recall Quiz?
+          </span>
+          <div className="row gap-sm">
+            <button
+              className="primary micro"
+              onClick={() => {
+                setPomodoroPrompt(false);
+                setPopQuizOpen(true);
+              }}
+            >
+              START RECALL QUIZ
+            </button>
+            <button
+              className="ghost micro"
+              onClick={() => setPomodoroPrompt(false)}
+            >
+              DISMISS
+            </button>
+          </div>
+        </div>
+      )}
 
       {(task.error || task.data || progress.error || task.isPending) && (
         <div role="status" className="notice">
@@ -712,7 +782,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
         {learn && (
           <>
             <button
-              className="ghost"
+              className="ghost tab-word"
               aria-pressed={!lab && !dailyRecall}
               onClick={() => {
                 setLab(false);
@@ -720,24 +790,24 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
               }}
               title="5-Phase Mastery Curriculum Track"
             >
-              Track
+              TRACK
             </button>
             <button
-              className="ghost"
+              className="ghost tab-word"
               aria-pressed={dailyRecall}
               onClick={() => {
                 setLab(false);
                 setDailyRecall(true);
               }}
-              title="FSRS Write-From-Memory Daily Recall Queue & Port-This (Alt+R)"
+              title="FSRS Katas, Port-This, 108 Book Rules & Telemetry (Alt+R)"
             >
-              <Brain /> Recall
+              RECALL
               {(progress.data?.due_katas_count ?? 0) > 0 && (
                 <span className="count-tag">{progress.data?.due_katas_count}</span>
               )}
             </button>
             <button
-              className="ghost"
+              className="ghost tab-word"
               aria-pressed={lab && !dailyRecall}
               onClick={() => {
                 setDailyRecall(false);
@@ -745,18 +815,18 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
               }}
               title="Interactive Compiler Pipeline Lab"
             >
-              Pipeline
+              PIPELINE
             </button>
             <span className="sep-v" />
           </>
         )}
         {projects && (
           <>
-            <button className="ghost" aria-pressed={!boss} onClick={() => setBoss(false)}>
-              Blueprints
+            <button className="ghost tab-word" aria-pressed={!boss} onClick={() => setBoss(false)}>
+              BLUEPRINTS
             </button>
-            <button className="ghost" aria-pressed={boss} onClick={() => setBoss(true)}>
-              <Swords /> Boss Exams
+            <button className="ghost tab-word" aria-pressed={boss} onClick={() => setBoss(true)}>
+              BOSS EXAMS
             </button>
             <span className="sep-v" />
           </>
@@ -764,61 +834,59 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
         {!gallery && !pipeline && (
           <>
             <select
-              className="ghost-select lang-select"
+              className="ghost-select lang-select tab-word"
               aria-label="Language"
               value={language}
               onChange={(e) => pick(e.target.value as Language)}
             >
               {languages.map((l) => (
                 <option key={l.id} value={l.id}>
-                  {l.name}
+                  {l.name.toUpperCase()}
                 </option>
               ))}
             </select>
             <span className="sep-v" />
             <button
-              className="ghost"
+              className="ghost tab-word"
               onClick={() => setSyntaxOpen(true)}
               title="Syntax Cheat-Sheet & 4-Language Rosetta Bridge (Alt+S)"
             >
-              <BookMarked /> Syntax
+              SYNTAX
             </button>
             <button
-              className="ghost"
+              className="ghost tab-word"
               onClick={() => setBooksModal({ open: true })}
-              title="Search & Read Your 13 Uploaded Books (Alt+B)"
+              title="Search & Read Your 13 Uploaded Books — 8,179 Pages (Alt+B)"
             >
-              <BookOpen /> Books
+              BOOKS
             </button>
             {learn && !recallView && (
               <button
-                className="ghost"
+                className="ghost tab-word"
                 aria-pressed={predictMode}
                 onClick={() => setPredictMode((v) => !v)}
                 title="PRIMM Predict-Before-Run: require output prediction before inline Run reveals stdout"
               >
-                <Eye /> Predict
+                PREDICT
               </button>
             )}
             {(learn || mode === "Practice") && (
-              <>
-                <button
-                  className="ghost"
-                  onClick={() => setPopQuizOpen(true)}
-                  title="Timed 5-question rapid-fire quiz (Weak Spots prioritized)"
-                >
-                  <Zap /> Quiz
-                  {langWeakSpots.length > 0 && (
-                    <span className="count-tag">{langWeakSpots.length}</span>
-                  )}
-                </button>
-              </>
+              <button
+                className="ghost tab-word"
+                onClick={() => setPopQuizOpen(true)}
+                title="Timed 5-question rapid-fire quiz (Weak Spots prioritized)"
+              >
+                QUIZ
+                {langWeakSpots.length > 0 && (
+                  <span className="count-tag">{langWeakSpots.length}</span>
+                )}
+              </button>
             )}
             {code && (
               <>
                 <span className="sep-v" />
                 <select
-                  className="ghost-select"
+                  className="ghost-select tab-word"
                   aria-label="Optimization"
                   value={opt_level}
                   disabled={info.opt_levels.length < 2}
@@ -829,7 +897,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                   ))}
                 </select>
                 <button
-                  className="ghost"
+                  className="ghost tab-word"
                   aria-pressed={scanning}
                   disabled={!info.xray}
                   onClick={() => {
@@ -837,15 +905,15 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                     xray(!ray);
                   }}
                 >
-                  <ScanLine /> X-Ray
+                  X-RAY
                 </button>
                 <button
-                  className="ghost"
+                  className="ghost tab-word"
                   aria-pressed={debug && info.debug}
                   disabled={!info.debug}
                   onClick={() => step(!debug)}
                 >
-                  <Cpu /> Stepper
+                  STEPPER
                 </button>
               </>
             )}
@@ -862,35 +930,35 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                   exam={exam}
                   end={end}
                   start={(value) => start({ ...timers, [key]: value })}
+                  onExpire={() => setPomodoroPrompt(true)}
                 />
               </>
             )}
             <span className="fill" />
-            {learn && (
+            {learn && !recallView && (
               <button
-                className="ghost"
+                className="ghost tab-word"
                 aria-pressed={focusReader}
                 onClick={() => setFocusReader((v) => !v)}
                 title="Expand lecture reader for distraction-free study"
               >
-                {focusReader ? <Minimize2 /> : <Maximize2 />}
-                <span>{focusReader ? "Split" : "Focus"}</span>
+                {focusReader ? "SPLIT" : "FOCUS"}
               </button>
             )}
             {!info.available && (
               <small className="bad">Missing {info.missing_tools.join(", ")}</small>
             )}
             <button
-              className={"ghost " + (strictMode ? "gold-text" : "")}
+              className={"ghost tab-word " + (strictMode ? "gold-text" : "")}
               aria-pressed={strictMode}
               onClick={() => setStrictMode((v) => !v)}
               title="Strict Coach Mode: C/C++ ASan+UBSan+-Wall, Rust Clippy, Python AST trap lint"
             >
-              <ShieldCheck /> Strict
+              STRICT
             </button>
             {!recallView && (
               <button
-                className={grading ? "subtle" : "primary"}
+                className={(grading ? "subtle" : "primary") + " hw-run-btn"}
                 disabled={
                   !info.available ||
                   locked ||
@@ -899,34 +967,83 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                 }
                 onClick={() => run()}
               >
-                <Play />
+                <span className={"run-led " + (output.isPending ? "busy" : "")} />
                 {output.isPending
-                  ? "Running…"
-                  : info.mode === "compile"
-                    ? "Run"
-                    : info.mode === "assemble"
-                      ? "Assemble"
-                      : "Run"}
+                  ? "RUNNING"
+                  : info.mode === "assemble"
+                    ? "ASSEMBLE"
+                    : "RUN"}
               </button>
             )}
             {grading && (
               <button
-                className="primary"
+                className="primary tab-word"
                 disabled={
                   !challenge || locked || output.isPending || !info.available
                 }
                 onClick={() => run(true)}
               >
-                {exam ? "Submit Exam" : "Grade"}
+                {exam ? "SUBMIT EXAM" : "GRADE"}
               </button>
             )}
           </>
         )}
       </div>
 
+      {!gallery && !pipeline && langLessons.length > 0 && (
+        <div className="master-progress-bar" aria-label="Course mastery progress">
+          <span className="doto mp-label">
+            {info.name.toUpperCase()} // {String(langDoneCount).padStart(2, "0")}/
+            {String(langLessons.length).padStart(2, "0")}
+          </span>
+          <div className="seg-bar fill">
+            {langLessons.map((l) => {
+              const isDone = completedLessonIds.has(l.id);
+              const isCur = item?.id === l.id;
+              return (
+                <button
+                  key={l.id}
+                  type="button"
+                  title={`Ch ${String(l.module ?? 1).padStart(2, "0")}: ${l.title}${isDone ? " (Mastered)" : ""}`}
+                  className={
+                    "seg-cell " +
+                    (isCur ? "current " : "") +
+                    (isDone ? "done" : "")
+                  }
+                  onClick={() => {
+                    navigate("Learn");
+                    setLab(false);
+                    setDailyRecall(false);
+                    selectItem(l.id, l.language);
+                  }}
+                />
+              );
+            })}
+          </div>
+          <span className="doto mp-pct">{langPct}%</span>
+          <span className="mono mp-eta">
+            {remainingMins > 0
+              ? `${remHours}H ${String(remRemMins).padStart(2, "0")}M LEFT`
+              : "MASTERED"}
+          </span>
+        </div>
+      )}
+
       <div className="work">
         {recallView ? (
-          <DailyQueue language={language} strict={strictMode} />
+          <DailyQueue
+            language={language}
+            strict={strictMode}
+            progress={progress.data}
+            lessons={lessons.data}
+            onOpenBookPage={(book, page) => setBooksModal({ open: true, book, page })}
+            onJumpLesson={(l) => {
+              navigate("Learn");
+              setLab(false);
+              setDailyRecall(false);
+              selectItem(l.id, l.language);
+            }}
+          />
         ) : pipeline ? (
           <Pipeline />
         ) : gallery ? (
@@ -1019,8 +1136,22 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                                   {doneInPhase}/{group.items.length}
                                 </span>
                               </button>
-                              <div className="phase-bar">
-                                <div className="phase-bar-fill" style={{ width: `${pct}%` }} />
+                              <div className="phase-segs" aria-hidden="true">
+                                {group.items.map((e) => {
+                                  const isDone = progress.data?.completed.some(
+                                    (c) => c.id === e.id && c.kind === "lesson",
+                                  );
+                                  return (
+                                    <span
+                                      key={e.id}
+                                      className={
+                                        "phase-seg " +
+                                        (item?.id === e.id ? "current " : "") +
+                                        (isDone ? "done" : "")
+                                      }
+                                    />
+                                  );
+                                })}
                               </div>
                               {!isCollapsed &&
                                 group.items.map((entry, idx) => {

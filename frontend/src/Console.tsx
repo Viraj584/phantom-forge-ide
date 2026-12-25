@@ -1,8 +1,10 @@
 import { lazy, Suspense, useState } from "react";
-import { TerminalSquare } from "lucide-react";
-import type { RunResult, Grade } from "../../shared/api-types";
+import type { RunResult, Grade, Language } from "../../shared/api-types";
+import { MemoryTracePanel } from "./MemoryTrace";
+
 const Shell = lazy(() => import("./Shell"));
-type Tab = "output" | "shell" | "stdin";
+export type ConsoleTab = "output" | "memory" | "shell" | "stdin";
+
 export function Console({
   terminal,
   panel,
@@ -10,16 +12,20 @@ export function Console({
   input,
   code,
   language,
+  langId,
+  source,
   result,
   pending,
   error,
 }: {
-  terminal: Tab;
-  panel: (tab: Tab) => void;
+  terminal: ConsoleTab;
+  panel: (tab: ConsoleTab) => void;
   stdin: string;
   input: (value: string) => void;
   code: boolean;
   language: string;
+  langId: Language;
+  source: string;
   result?: RunResult | Grade;
   pending: boolean;
   error: Error | null;
@@ -29,33 +35,49 @@ export function Console({
     <section className="bottom column">
       <div className="bar">
         <button
+          className="tab-word"
           aria-pressed={terminal === "output"}
           onClick={() => panel("output")}
         >
-          <TerminalSquare /> Run Output
+          OUTPUT
         </button>
         <button
+          className="tab-word"
+          aria-pressed={terminal === "memory"}
+          onClick={() => panel("memory")}
+          title="Visual Stack, Heap & Ownership Memory Stepper"
+        >
+          MEMORY
+        </button>
+        <button
+          className="tab-word"
           aria-pressed={terminal === "stdin"}
           onClick={() => panel("stdin")}
         >
-          stdin
+          STDIN
         </button>
         {code && (
           <button
+            className="tab-word"
             aria-pressed={terminal === "shell"}
             onClick={() => panel("shell")}
           >
-            Terminal
+            SHELL
           </button>
         )}
         <span className="fill" />
         {result && "stage" in result && (
-          <small>
-            {result.stage} / {result.duration_ms} ms
+          <small className="mono">
+            {result.strict ? "STRICT · " : ""}
+            {result.stage.toUpperCase()} / {result.duration_ms}ms
           </small>
         )}
       </div>
-      {terminal === "stdin" ? (
+      {terminal === "memory" ? (
+        <div className="scroll pad">
+          <MemoryTracePanel language={langId} source={source} stdin={stdin} />
+        </div>
+      ) : terminal === "stdin" ? (
         <textarea
           className="grow"
           placeholder="Standard input for Run"
@@ -74,7 +96,7 @@ export function Console({
       ) : (
         <div role="status" className="scroll pad">
           {pending ? (
-            "Running…"
+            "Executing…"
           ) : error ? (
             error.message
           ) : result ? (
@@ -82,8 +104,8 @@ export function Console({
               {"passed" in result ? (
                 <>
                   <b className={result.passed ? "ok" : "bad"}>
-                    {result.passed ? "Passed" : "Failed"} ·{" "}
-                    {result.passed_tests}/{result.total_tests} tests
+                    {result.passed ? "PASSED" : "FAILED"} ·{" "}
+                    {result.passed_tests}/{result.total_tests} TESTS
                   </b>
                   <pre>{result.feedback}</pre>
                 </>
@@ -91,25 +113,25 @@ export function Console({
                 <>
                   <pre>{result.stdout}</pre>
                   <pre className="bad">{result.stderr}</pre>
-                  <small>
+                  <small className="mono">
                     {result.timed_out
-                      ? "Timed out"
+                      ? "TIMED OUT"
                       : result.signal
-                        ? "Signal " + result.signal
-                        : "Exit " + (result.exit_code ?? "—")}{" "}
-                    {result.truncated && "· Truncated"}
+                        ? "SIGNAL " + result.signal
+                        : "EXIT " + (result.exit_code ?? "—")}{" "}
+                    {result.truncated && "· TRUNCATED"}
                   </small>
                 </>
               )}
               {result.diagnostics.map((d, i) => (
-                <p key={i}>
+                <p key={i} className="mono">
                   {d.line}:{d.col} {d.message}
                 </p>
               ))}
             </>
           ) : (
-            <small>
-              Ready · {language} {code && " / Ctrl + Enter to run"}
+            <small className="mono">
+              READY · {language.toUpperCase()} {code && " · CTRL+ENTER TO RUN"}
             </small>
           )}
         </div>

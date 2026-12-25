@@ -568,6 +568,48 @@ def test_v5_learning_accelerator():
     else:
         fail(f"v5:library-refs: unexpected {refs!r}")
 
+    # 7. V6: Book Golden Rules, Visual Memory & Ownership Trace, Feynman Proofs -> Tracewise
+    status, gr, _, _ = request("GET", "/api/library/rules?language=python")
+    if expect_status("v6:golden-rules", status, {200}) and len(gr.get("items", [])) >= 30:
+        ok(f"v6:golden-rules: {len(gr['items'])} Python+Systems book rules loaded")
+    else:
+        fail(f"v6:golden-rules: unexpected {gr!r}")
+
+    status, mt, _, _ = request("POST", "/api/memory/trace", {
+        "language": "python",
+        "source": "a = [1, 2]\nb = a\nb.append(3)\nprint(a)\n",
+    })
+    if expect_status("v6:memory-trace-py", status, {200}) and len(mt.get("steps", [])) >= 3 and any(s.get("heap") for s in mt["steps"]):
+        ok(f"v6:memory-trace-py: traced {len(mt['steps'])} steps with live heap aliasing")
+    else:
+        fail(f"v6:memory-trace-py: unexpected {mt!r}")
+
+    status, mt_rs, _, _ = request("POST", "/api/memory/trace", {
+        "language": "rust",
+        "source": "fn main() {\n    let s = String::from(\"hi\");\n    let t = s;\n    println!(\"{t}\");\n}\n",
+    })
+    if expect_status("v6:memory-trace-rust", status, {200}) and len(mt_rs.get("steps", [])) >= 2:
+        ok(f"v6:memory-trace-rust: traced {len(mt_rs['steps'])} Rust ownership/move steps")
+    else:
+        fail(f"v6:memory-trace-rust: unexpected {mt_rs!r}")
+
+    status, fp, _, _ = request("POST", "/api/feynman/grade", {
+        "lesson_id": "py-05-data-model",
+        "language": "python",
+        "topic": "Sticky-note references and mutable aliasing",
+        "explanation": "In Python variables are sticky-note references pointing to heap objects rather than boxes, so assigning b = a makes both names point to the same mutable list in memory and mutating through b changes a too.",
+    })
+    if expect_status("v6:feynman-grade", status, {200}) and fp.get("passed") and fp.get("score", 0) >= 70:
+        ok(f"v6:feynman-grade: verified Feynman proof (score={fp['score']}/100)")
+    else:
+        fail(f"v6:feynman-grade: unexpected {fp!r}")
+
+    status, exp2, _, _ = request("GET", "/api/tracewise/export")
+    if expect_status("v6:tracewise-proofs", status, {200}) and "lang:python:feynman:py-05-data-model" in (exp2 or {}).get("study", {}).get("proofs", {}):
+        ok("v6:tracewise-proofs: verified Feynman proof exported into Tracewise v3 study.proofs!")
+    else:
+        fail(f"v6:tracewise-proofs: missing proof in export {exp2!r}")
+
 
 TESTS = [
     test_health,

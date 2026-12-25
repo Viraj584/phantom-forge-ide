@@ -1,8 +1,8 @@
-# DESIGN.md — Phantom Forge IDE v3
+# DESIGN.md — Phantom Forge IDE v6 (Marathon Study Instrument)
 
 > Portable visual and interaction specification. Read this file before creating or modifying any UI component, page, or stylesheet.
 
-**Design School / Reference Base:** Option 06 Precision Workbench (`DS-02` Scandinavian Restraint) + Option 05 Refined P5R Phantom Skin + Option 10 Highlight-to-Ask AI
+**Design School / Reference Base:** `DS-01` Nothing Industrial Monochrome × Shibuya P5R Editorial Print × Braun Iconless Restraint × `DS-02` Washi Paper Anti-Fatigue Mode
 **Contract Reference:** `./frontend/design-contract.md`
 **Last Updated:** 2026-12-25
 
@@ -10,49 +10,43 @@
 
 ## Visual Direction & Atmosphere
 
-- **Core intent:** A razor-sharp, Zed/Linear-grade engineering workbench wrapped in a restrained Persona 5 Royal dark editorial skin — silky smooth, completely unboxed, and built for 2–3 day intensive language mastery.
-- **Primary mode:** Dark-first with dual skins (`Refined P5R` default, `Obsidian Pro` toggle).
-- **Surface philosophy:** Open, flat tonal surfaces separated ONLY by generous whitespace and subtle `1px` hairlines (`#22222b`). **ZERO boxed cards around lecture blocks, ZERO heavy borders around toolbar buttons.**
-- **Density target:** Balanced high-craft workbench: spacious `72ch` lecture reading surface alongside a crisp CodeMirror 6 editor and compact `42px` single-row chrome.
-- **Hard bans:** No boxed button borders in toolbars, no nested cards-inside-cards, no purple/cyan gradients, no decorative neon glow, no pure `#000`/`#fff` reading pair, no wrapped dangling Run buttons.
+- **Core intent:** A bespoke hardware-editorial programming instrument built for 6–10 hour study marathons — warm obsidian & archival ivory by default, dot-matrix `Doto` telemetry numerals, segmented hardware mastery progress bars, iconless architectural typography, and 1-click sunlit `WASHI // PAPER` anti-fatigue reading mode.
+- **Primary mode:** 3 authored skins — `PHANTOM // NOIR` (default), `NOTHING // OLED` (`DS-01`), and `WASHI // PAPER` (`DS-02`).
+- **Surface philosophy:** Flat matte tonal surfaces separated strictly by `1px` hairlines and generous whitespace. Sharp `2px` machined chamfer geometry. **ZERO boxed cards, ZERO glassmorphism blur, ZERO neon glow, ZERO `Inter` + icon-before-every-word AI SaaS chrome.**
+- **Density target:** Calm high-craft marathon workbench: `70ch` editorial monograph with oversized dot-matrix chapter folio, live `2px` reading progress ribbon, clickable 20-segment language mastery bar, and crisp split CodeMirror 6 editor.
 
 ## Color Tokens & Surface Elevation
 
-| Token | Role | Refined P5R | Obsidian Pro | Contrast / usage notes |
+| Token | Role | PHANTOM // NOIR | NOTHING // OLED | WASHI // PAPER |
 | :--- | :--- | :--- | :--- | :--- |
-| `--ground` | Primary canvas (60% area) | `#0a0a0d` | `#0d1016` | Lecture reading & code editor background |
-| `--surface-1` | Sidebar rail & drawer (30% area) | `#111116` | `#131820` | Subtle tonal separation from `--ground` |
-| `--surface-2` | Hover tint / code block surface | `#17171e` | `#1a212c` | Soft translucent hover fill (`rgba(255,255,255,0.05)`) |
-| `--surface-3` | Popovers, floating highlight pill, `Ctrl+K` | `#1e1e28` | `#222b38` | Elevated overlay with subtle dual shadow |
-| `--border-subtle` | Structural pane & table hairlines | `#22222b` | `#232d3b` | `1px solid`, never boxed around every element |
-| `--border-strong` | Active input border / focus separator | `#353545` | `#344358` | ≥3:1 interactive boundary |
-| `--ink-primary` | Headings, lecture body, primary labels | `#f2f0ec` | `#e9eff7` | >16:1 on `--ground` |
-| `--ink-secondary` | Metadata, table headers, secondary controls | `#a4a2b0` | `#95a5bc` | >7:1 on `--ground` |
-| `--accent-primary` | Primary CTA (`Run`), active 2px indicator | `#e60012` | `#60a5fa` | Label `--on-accent`: `#ffffff` / `#0b111a` |
-| `--accent-secondary` | Sprint timers, trap left-bar, highlights | `#f7c948` | `#f59e0b` | High-legibility tabular timers & callouts |
-| `--status-success` | Passed quiz / verified pad | `#34d399` | `#34d399` | Always paired with check icon + label |
-| `--status-danger` | Error / overdue / wrong answer | `#ff4d5e` | `#f87171` | Always paired with icon + explanation |
+| `--ground` | Primary canvas (60%) | `#0d0b0c` | `#000000` | `#f5efe4` |
+| `--rail` | Sidebar & drawer (30%) | `#151214` | `#111111` | `#eae2d2` |
+| `--surface-2` | Code well / elevated | `#1c181b` | `#1a1a1a` | `#e0d6c3` |
+| `--border` | 1px structural hairline | `#2c262a` | `#262626` | `#d1c7b5` |
+| `--text` | Primary ink (≥14:1) | `#f2ece1` | `#f5f5f5` | `#22201c` |
+| `--secondary` | Metadata & secondary UI | `#a69e98` | `#9e9e9e` | `#5a554d` |
+| `--accent-1` | Primary `RUN` switch, active slash | `#d71921` | `#d71921` | `#c53d28` |
+| `--gold` | Timers, traps, brass telemetry | `#e5b546` | `#f5f5f5` | `#b87314` |
+| `--ok` | Mastered segments & verified tests | `#52c98a` | `#f5f5f5` | `#2c7a52` |
 
-## Typography Scale & Pairing
+## Typography Scale & Pairing (Zero `Inter`)
 
-- **Display brand:** `Barlow Condensed` (800 italic, `20px` compact header mark only)
-- **UI & Lecture Prose:** `Inter`, system-ui sans (`400 / 500 / 600`, lecture body `15px / 1.72`, max measure `72ch`)
-- **Code, Diagrams & Timers:** `JetBrains Mono` (`400 / 500`, `13.5px / 1.65`, `font-variant-numeric: tabular-nums`)
+- **Telemetry Display:** `Doto` (`600 / 700`, dot-matrix) — sprint clock (`30:00`), oversized chapter folio (`01`), mastery `%` (`40%`), KPI numerals only. Never for paragraphs.
+- **Display & UI:** `Space Grotesk` (`400 / 500 / 600 / 700`) — chapter titles (`36px`, `-0.03em`), iconless tracked uppercase navigation (`11.5px`, `+0.07em`), clean lecture body (`15px / 1.72`).
+- **Editorial Serif:** `Newsreader` (`400 / 500`) — chapter lead summaries, 13-book excerpts, and Washi Paper reading warmth.
+- **Code & Technical Specs:** `JetBrains Mono` (`400 / 500`, `13.5px / 1.65`, `font-variant-numeric: tabular-nums`).
 
-## Component Patterns (Unboxed Precision)
+## Component Patterns
 
-- **Top Header (`44px`) & Single-Row Toolbar (`40px`):** Borderless ghost buttons (`background: transparent; border: none; border-radius: 6px; padding: 6px 10px`). Hover reveals soft `--surface-2` pill. Active tab gets a crisp `2px` bottom indicator in `--accent-primary`. Groups separated by thin `1px × 16px` vertical hairlines (`--border-subtle`). **Never wraps onto two rows.** Primary `Run` button sits cleanly at far right with `--accent-primary` fill.
-- **Deep Lecture Reader (Unboxed Monograph):** Flows directly on `--ground` like a printed developer textbook (matching `conversation_export.md` screenshot):
-  - Numbered `H2` / `H3` sections with clean bottom hairline rules
-  - Syntax-highlighted code blocks on subtle `--surface-2` with zero border clutter + floating top-right `Copy` & `Load in Editor` ghost actions
-  - Full-width clean GFM comparison tables with crisp horizontal hairlines (`1px solid --border-subtle`) and no outer card chrome
-  - *Famous Trap + Official Fix* blockquotes with a thin `3px` gold/crimson left accent bar on open canvas (NO enclosed box!)
-  - **Highlight-to-Ask AI:** Selecting any text in the lecture pops a sleek floating `Ask Local AI` action pill above the selection (`AI-19`)
-- **Checkpoint Quizzes:** Unboxed clean list separated by hairlines, ghost option rows with crisp left letter badge (`A`, `B`, `C`, `D`) — zero nested boxes.
-- **Resizable Split Panes:** Smooth `4px` hit-area drag handles (`1px` visible hairline brightening on hover) between Syllabus ↔ Lecture Reader ↔ Code Editor ↔ Console.
+- **Iconless Architectural Chrome:** Top navigation tabs (`LEARN`, `CODE`, `PRACTICE`, `PROJECTS`) and workspace controls (`TRACK`, `RECALL`, `PIPELINE`, `SYNTAX`, `BOOKS`, `PREDICT`, `QUIZ`) use pure tracked typography without decorative prefix icons (`CR-16`). Active state uses a crisp `2px` `#d71921` bottom slash (`MD-29`).
+- **20-Segment Master Progress Bar:** Pinned cleanly below the toolbar (`28px` height): shows dot-matrix `LANG // 08/20`, 20 discrete `2px`-gap hardware segments (clickable to jump to any chapter!), completion `%`, and live remaining ETA (`~6h 00m LEFT`).
+- **Machined `2px` Geometry:** Every button, input, segment, and modal uses crisp `2px` chamfered corners (never generic `6px`/`12px` rounded SaaS bubbles).
+- **Hardware `RUN` Switch:** Solid `--accent-1` fill with a live `5px` status LED dot (`MD-34` pulse during execution).
 
 ## Learned Taste Rules
 
-- **[2026-12-25] [Global Chrome & Layout]:** **NO boxed information.** Never draw `1px` borders around every toolbar button, timer preset, quiz card, trap callout, or info block. Use borderless ghost controls, soft hover tints, vertical hairlines, and open editorial whitespace. *Why:* Boxed buttons wrapped awkwardly and felt clunky/amateurish in user's screenshot.
-- **[2026-12-25] [Lectures]:** Every module must be **textbook-deep** like `conversation_export.md` (numbered sub-topics, step-by-step ASCII arrow/memory diagrams, multi-example syntax-highlighted code with `# output` comments, Famous Trap + Official Fix, and side-by-side GFM comparison tables). *Why:* Short summary lessons felt shallow; detailed examples + visual diagrams help the user visualize and master languages in 2–3 days.
-- **[2026-12-25] [AI Integration]:** Support highlighting any lecture text to ask the local AI directly about that exact passage. *Why:* Seamless Q&A without copy-pasting while studying.
+- **[2026-12-25] [Global Chrome & Layout]:** **NO boxed information.** Never draw `1px` borders around every toolbar button, timer preset, quiz card, trap callout, or info block. Use borderless open layout, tonal stepping, and `1px` structural hairlines.
+- **[2026-12-25] [Anti-AI-Slop Identity]:** Never use `Inter` + `#0a0a0d` dark-grey SaaS + a tiny Lucide icon beside every single toolbar label. Use `Space Grotesk` + `Doto` dot-matrix telemetry + `Newsreader` + `JetBrains Mono` with sharp `2px` hardware geometry, warm obsidian/ivory tones, and a daylight `WASHI // PAPER` toggle for marathon sessions.
+- **[2026-12-25] [Motivation & Progress]:** Always keep a prominent segmented mastery progress bar + remaining chapters/time ETA visible so progress is tangible during multi-hour sessions.
+- **[2026-12-25] [Lectures]:** Every module must be textbook-deep with numbered sub-topics, ASCII diagrams, runnable inline examples, Famous Trap + Official Fix, Official Docs table, 13-book page links, and active verification.
+- **[2026-12-25] [AI Integration]:** Support Highlight-to-Ask Local AI with Socratic coaching and automatic `[Book · p. N]` citations from the user's 13 uploaded PDFs.

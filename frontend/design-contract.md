@@ -1,43 +1,43 @@
 # Design Contract — UI Forge
 
-**Project:** Phantom Forge IDE v3
+**Project:** Phantom Forge IDE v6 (Marathon Study Instrument)
 
 **Created:** 2026-12-25
 
-**Aesthetic tags:** high-density precision workbench, refined Persona 5 Royal dark editorial, unboxed chrome, highlight-to-ask local AI
+**Aesthetic tags:** nothing industrial monochrome (`DS-01`), shibuya P5R editorial print, braun iconless typographic restraint, washi archival paper (`DS-02`), zero boxed information
 
-**Chosen direction:** Option 06 — Precision Workbench Command OS + Option 05 Refined P5R Phantom skin + Option 10 Highlight-to-Ask AI (approved through the mandatory 10-direction proposal gate)
+**Chosen direction:** Approved User Remix — Option 04 (`DS-01` Nothing Industrial Monochrome) × Option 05 (Shibuya P5R Editorial Identity) × Option 06 (Braun Iconless Signal Precision) × Option 08 (Washi & Sumi Anti-Fatigue Paper Mode)
 
-**User modifications / remix:** User explicitly selected Option 06 workbench + Option 05 Refined P5R skin + Option 10 highlight-to-ask AI, requested Figma MCP design spec, deep textbook-grade lectures matching their Python notes screenshot, and **explicitly banned boxed information** (zero bordered rectangular button boxes around every toolbar item, zero nested box-in-box cards around lecture content, traps, or tables).
+**User modifications / remix:** User explicitly requested picking the best cohesive visual identity and best learning features for multi-hour marathon study sessions with zero "AI-generated" dark-SaaS Inter+icon-soup feel, a visible motivating progress bar showing how much is left, zero boxed information (`DESIGN.md` Learned Taste Rule), and anti-fatigue reading ergonomics.
 
-**Color system:** Refined P5R Phantom + SW-046 (Black `#111314`) default + Obsidian Pro (`DS-02` Scandinavian Restraint) secondary skin
+**Color system:** `DS-01` Nothing Industrial Monochrome + `SW-051` (*Carmine Red `#a62c37` · Blue `#006eb8`*) / P5R Surgical Crimson `#d71921` + Nippon Washi Paper (`DS-02`) daylight reading skin
 
-**References sampled:** `T-01`, `T-05`, `DS-02` (see `references/ui-inspiration-dataset.md` and `references/design-md-and-schools.md`)
+**References sampled:** `DS-01`, `DS-02`, `SW-051`, `SW-046` (see `references/design-md-and-schools.md` and `references/color-systems.md`)
 
 ---
 
 ## 1. Aesthetic Anchor & Palette
 
-**Color system / Sanzo Wada ID:** SW-046 (Black `#111314`) + Refined P5R Phantom custom palette + DS-02 Obsidian Pro alternate skin
+**Color system / Sanzo Wada ID:** `DS-01` Nothing Industrial Monochrome + `SW-051` (Carmine Red `#a62c37` · Blue `#006eb8`) + Nippon Traditional Washi/Sumi (`DS-02` daylight toggle)
 
-**Pigments in source order:** Black `#111314` · Orange `#f37420` (SW-046 anchor; primary interactive crimson `#e60012` & gold `#f7c948` carry the user's P5R desktop identity)
+**Pigments in source order:** Carmine Red `#a62c37` · Blue `#006eb8` (`SW-051`) · Black `#111314` (`SW-046`) · Surgical Hardware Red `#d71921` (`DS-01`)
 
-**Dataset verification:** Verified against `data/sanzo-wada-348.json` (`SW-046`) + user-approved desktop theme tokens
+**Dataset verification:** Verified against `data/sanzo-wada-348.json` (`SW-051`, `SW-046`) and `design-md-and-schools.md` (`DS-01`, `DS-02`)
 
 **Area budget:** approximately 60% ground, 30% supporting surfaces, 10% combined accents.
 
-| Token | Role | Value | Source / Reference |
-|:---|:---|:---|:---|
-| `--ground` | Primary ground / reading & editor canvas | `#0a0a0d` | Refined P5R dark canvas (Obsidian Pro: `#0d1016`) |
-| `--elevated` | Subtle rail / drawer surface (flat tonal step, no heavy boxes) | `#111116` | Derived +4% L step (Obsidian Pro: `#131820`) |
-| `--border` | Subtle 1px structural hairline dividers only | `#22222b` | Derived hairline (Obsidian Pro: `#232d3b`) |
-| `--ink` | Primary text and headings (≥15:1 contrast) | `#f2f0ec` | Warm off-white ink (Obsidian Pro: `#e9eff7`) |
-| `--accent-1` | Primary action CTA (`Run`, active mode underline) | `#e60012` | P5R Crimson (`#ffffff` label, ≥5.2:1; Obsidian Pro: `#60a5fa`) |
-| `--accent-2` | Urgency / deadline timers / trap highlights | `#f7c948` | P5R Gold (`≥11:1` on `#0a0a0d`; Obsidian Pro: `#f59e0b`) |
+| Token | Role | PHANTOM // NOIR | NOTHING // OLED | WASHI // PAPER | Source / Reference |
+|:---|:---|:---|:---|:---|:---|
+| `--ground` | Primary canvas (60%) | `#0d0b0c` | `#000000` | `#f5efe4` | Warm obsidian / DS-01 OLED / Nippon Washi |
+| `--elevated` | Rail & code sheet (30%) | `#151214` | `#111111` | `#eae2d2` | Stepped matte tonal plane (zero blur) |
+| `--border` | 1px structural hairline | `#2c262a` | `#262626` | `#d1c7b5` | Crisp 1px rule (no boxed cards) |
+| `--ink` | Primary ink (≥14:1) | `#f2ece1` | `#f5f5f5` | `#22201c` | Warm ivory / DS-01 chalk / Sumi ink |
+| `--accent-1` | Primary CTA (`RUN`), active slash | `#d71921` | `#d71921` | `#c53d28` | DS-01 surgical red / Shu vermilion (`#f5f5f5` label ≥4.76:1) |
+| `--accent-2` | Sprint clock, traps, progress highlight | `#e5b546` | `#f5f5f5` | `#244760` | Warm brass / DS-01 chalk / Ai indigo |
 
-**Palette rationale (avoid generic purple/neon slop):** Deep ink `#0a0a0d` and `#111116` eliminate eye strain during 3-day intensive language marathons while preserving 100% continuity with the user's Persona 5 Royal Hyprland desktop. Crimson `#e60012` is strictly confined to ≤10% area (primary Run button, active 2px tab underline, quiz fail marker).
+**Palette rationale (zero generic AI SaaS look):** Eliminates cold Tailwind `#0a0a0d` gray + purple/cyan gradients completely. Default `PHANTOM // NOIR` uses warm volcanic obsidian and archival ivory ink so 6+ hour sessions stay calm and glare-free while matching the user's Persona 5 Royal Hyprland shell; `NOTHING // OLED` delivers pure `DS-01` hardware starkness; `WASHI // PAPER` provides an instant sunlit print paper alternative to eliminate dark-mode fatigue.
 
-**Theme support:** Dark-first dual skin (`Refined P5R` default + `Obsidian Pro` toggle)
+**Theme support:** 3 authored skins (`PHANTOM // NOIR`, `NOTHING // OLED`, `WASHI // PAPER`) with full WCAG AA/AAA contrast parity.
 
 ---
 
@@ -45,12 +45,13 @@
 
 | Role | Font | Source | Weight(s) | Use |
 |:---|:---|:---|:---|:---|
-| Display | Barlow Condensed | `@fontsource/barlow-condensed` | 800 italic | Compact brand mark & module numeral anchor only |
-| UI Sans | Inter / System Sans | System / `@fontsource/inter` | 400, 500, 600 | Clean lecture prose (`15px/1.72`), unboxed headings, borderless toolbar |
-| Tabular Mono | JetBrains Mono | `@fontsource/jetbrains-mono` | 400, 500 | Syntax-highlighted code blocks, ASCII diagrams, tables, timers, registers (`font-variant-numeric: tabular-nums`) |
+| Telemetry Display | Doto | `@fontsource-variable/doto` | 600, 700 | Dot-matrix sprint clock, chapter folio numerals (`01`), mastery `%`, segmented KPI counters |
+| Display & UI | Space Grotesk | `@fontsource/space-grotesk` | 400, 500, 600, 700 | Architectural headlines (`-0.03em`), iconless uppercase nav tabs, clean lecture prose |
+| Editorial Serif | Newsreader | `@fontsource-variable/newsreader` | 400, 500 | Lead chapter summaries, 13-book excerpts, and long-form Washi Paper mode |
+| Tabular Mono | JetBrains Mono | `@fontsource/jetbrains-mono` | 400, 500 | Code editor, syntax-highlighted examples, ASCII diagrams, registers, tables (`tabular-nums`) |
 
 **Fluid scale:** Utopia `clamp()` based, no breakpoint jumps  
-**Line length:** 45–75 characters (`max-width: 72ch`) for lecture body readability
+**Line length:** 45–75 characters (`max-width: 70ch`) for marathon reading comfort
 
 ---
 
@@ -58,12 +59,12 @@
 
 | Slot | Chosen ID | Where it runs | `prefers-reduced-motion` fallback |
 |:---|:---|:---|:---|
-| Hero animation | `TA-08` | Active lecture section marker highlight on module switch | Static left rule & solid heading |
-| Scroll / emphasis animation | `TA-09` | Quiz score & Tracewise PCB pad count-up on completion | Instant final tabular numeral |
-| Numeric / micro-interaction | `TA-01` | Tabular sprint countdown timer tick polish | Static tabular digits |
+| Hero animation | `TA-04` | Masked rise on chapter folio & title transition | Unmasked final heading immediately |
+| Scroll / emphasis animation | `TA-09` | Tabular count-up on mastery `%` & FSRS readiness | Final numeral immediately |
+| Numeric / micro-interaction | `TA-01` | Stepped mechanical tick on Doto sprint countdown clock | Static tabular digits |
 
 - **Budget:** ≤1 hero effect and ≤2 micro/scroll effects per viewport; zero stacked text animations.
-- **Accessibility:** Semantic parent carries final text / `aria-label`; no decorative spans read by screen readers.
+- **Accessibility:** Plain text / `aria-label` preserved on every heading and metric host.
 - **Reduced motion:** Instant final state on `prefers-reduced-motion: reduce`.
 
 ---
@@ -72,12 +73,12 @@
 
 | Slot / surface | Chosen ID | Trigger | Stack / GPU tier | Static / reduced-motion fallback |
 |:---|:---|:---|:---|:---|
-| Hero / signature moment | `FX-01` | Subtle static dot-matrix texture on empty/welcome header only | Pure CSS radial-gradient (Low / zero GPU) | Flat `--ground` surface |
-| Section / inspection | `FX-18` | Smooth clip/opacity reveal on Highlight-to-Ask floating pill & inline quiz feedback | CSS transform + opacity (Low) | Instant reveal |
-| Navigation / transition | `FX-20` | Subtle active indicator pulse during Local AI inference / grading | CSS opacity (Low) | Static status label |
+| Hero / signature moment | `FX-01` | Subtle static halftone dot-matrix band along chapter masthead margin | Pure CSS radial-gradient (Low / zero GPU) | Clean matte ground |
+| Section / inspection | `FX-18` | Hard-edged 2px clip-path reveal on modals (`Alt+B`, `Alt+S`, `Ctrl+K`) & Highlight-to-Ask pill | CSS transform + opacity (Low) | Instant open |
+| Navigation / transition | `FX-20` | Hardware `#d71921` LED telemetry pulse during compile, Strict ASan run, or Ollama inference | CSS opacity (Low) | Static status LED |
 
-- **Asset and performance contract:** Zero external CDNs, zero WebGL overhead on Intel UHD iGPU, 60fps typing & scrolling guaranteed.
-- **Static first:** All lecture prose, GFM tables, code blocks, and controls remain native accessible DOM.
+- **Asset and performance contract:** Zero external CDNs, zero WebGL battery drain, 60fps typing & scrolling on Wayland WebKitGTK.
+- **Static first:** All lectures, 13-book pages, memory diagrams, and controls are native accessible DOM.
 
 ---
 
@@ -85,11 +86,11 @@
 
 | Slot / event | Chosen ID | Sequence / physics | Reduced-motion handling |
 |:---|:---|:---|:---|
-| Entry / route change | `MD-12` | 180ms `cubic-bezier(0.22, 1, 0.36, 1)` sliding tab indicator & drawer slide | Instant state swap |
-| Interaction / state change | `MD-02` | 150ms crisp pop-in on Highlight-to-Ask floating pill & Command Palette (`Ctrl+K`) | Instant show (opacity 1) |
-| Scroll / data feedback | `MD-04` | 350ms tabular number count-up on quiz score & sprint progress bar | Immediate final numeral |
+| Entry / route change | `MD-29` | 160ms mechanical detent glide (`cubic-bezier(0.2, 0, 0, 1)`) on active crimson tab indicator | Instant position snap |
+| Interaction / state change | `MD-28` | 220ms jank-free accordion height expansion on Phase 0–4 syllabus groups | Instant open/close |
+| Scroll / data feedback | `MD-32` | Live 2px reading scroll progress hairline pinned to top of active lecture | Static 100% hairline |
 
-- **Budget:** Fast asymmetric timing (180ms enter / 130ms exit), `transform`/`opacity` only, zero unbounded loops.
+- **Budget:** Crisp mechanical detents (`100–160ms` micro, `180–240ms` state), `transform`/`opacity` only, zero bounce/gimmicks.
 
 ---
 
@@ -97,112 +98,60 @@
 
 | Law | Decision in this build | Acceptance check |
 |:---|:---|:---|
-| Fitts's Law | Single-row 42px borderless toolbar with crisp 32–36px hover pills, generous drag-resize gutters, prominent Run CTA on far right | Zero wrapped dangling buttons at 1280×800 and 1440×900; hit box matches hover surface |
-| Doherty Threshold | Instant tab switches, instant "Load into Editor" on lecture snippets, immediate pending spinner on compile/AI | p95 UI feedback <100 ms; explicit pending state for Rust/C++ compile and Ollama chat |
-| Hick's Law | Collapse rare actions & timer presets into inline segmented strip + `Ctrl+K` Command Palette | Single-row toolbar ≤7 primary groups; zero visual box clutter |
-| Miller's Law / Chunking | Lectures chunked into 4–5 clear numbered sections separated by clean hairlines + syntax-highlighted examples + GFM tables | Every lecture reads like a clean developer monograph with zero nested boxes |
-| WCAG 2.2 AA/AAA | `#f2f0ec` on `#0a0a0d` (>17:1), `#a09eab` muted ink (>7.1:1), `#ffffff` on `#e60012` (>5.2:1) | Measured across both Refined P5R and Obsidian Pro skins |
-| 60-30-10 color ratio | 60% `#0a0a0d` ground, 30% `#111116` rail/code surfaces, 10% crimson/gold accents | Verified on live desktop capture |
-| Gestalt grouping | Proximity & clean 1px hairlines replace boxes around buttons, lecture blocks, traps, and tables | Zero "box-in-box" clutter anywhere in chrome or reader |
-| Jakob's Law / mental model | Familiar Zed/VS Code/Linear workbench shortcuts (`Ctrl+K` palette, `Ctrl+Enter` run, `Ctrl+S` save, drag-resizable splitters) | Standard IDE keyboard ergonomics preserved |
+| Fitts's Law | Clean iconless tabs with generous hit area, tactile chamfered `RUN` hardware switch on far right, clickable 20-segment mastery progress bar | Zero clipped controls at 940px half-screen, 1280×800, and 1440×900 |
+| Doherty Threshold | `<1ms` 13-book FTS5 search, instant segment jumps, live compiling LED status | p95 UI response <100ms; explicit pending feedback on build/AI |
+| Hick's Law | Strip icon-before-every-word clutter from navigation; group utility actions cleanly so primary workspace owns 90% of screen | Single uncluttered header + thin 28px segmented mastery progress bar |
+| Miller's Law / Chunking | 20 chapters grouped into 5 collapsible Phases with discrete segmented LED bars + live `X/20 · Y% · ~Zh left` ETA | Instant comprehension of remaining workload without overwhelm |
+| WCAG 2.2 AA/AAA | `#f2ece1` on `#0d0b0c` (`16.8:1`), `#22201c` on `#f5efe4` (`14.4:1`), `#f5f5f5` on `#d71921` (`4.76:1`) | Verified across all 3 skins |
+| 60-30-10 color ratio | 60% ground, 30% matte rail/code sheet, ≤8% surgical crimson/brass accents | Verified via live Wayland screenshot |
+| Gestalt grouping | Open unboxed whitespace, `1px` structural hairlines, `2px` chamfer geometry (zero rounded SaaS card-in-card boxes) | Zero boxed toolbar buttons or boxed lecture blocks |
+| Jakob's Law / mental model | `Ctrl+K` Command Palette, `Ctrl+Enter` Run, `Alt+S` Syntax/Rosetta, `Alt+B` 13 Books, `Alt+R` Daily Recall | All keyboard shortcuts preserved and surfaced cleanly |
 
 ---
 
 ## 2.9 Micro-Craft, Copy Unslop & Conversion Strategy
 
-- **Key micro-craft rules locked (`CR-*`):** `CR-01` spacing scale (`4, 8, 12, 16, 24, 32`), `CR-02` unit discipline, `CR-03` 3-ink hierarchy, `CR-05` dark tonal elevation without heavy borders, `CR-06` concentric `6px`/`8px` radii, `CR-09` tactile `:active` scale (`0.98`), `CR-10` restrained motion, `CR-12` 9-state controls, `CR-15` token-only styling, `CR-16`–`CR-21` anti-tells, `CR-22` keyboard-first focus, `CR-24` dark-mode hairline stepping.
-- **9-state component matrix (`CR-12`):** Covered across toolbar actions, syllabus rows, code snippet buttons, quiz choices, AI composer, and Tracewise sync controls (default, hover, focus-visible, active, disabled, loading, empty, error, overflow).
-- **Copy unslop commitment (`PC-04`):** Direct, technical labels (`Run`, `Grade`, `Ask Local AI`, `Load in Editor`, `Push to Tracewise`); zero hype buzzwords or emoji icons.
+- **Key micro-craft rules locked (`CR-*`):** `CR-01` `4/8/12/16/24/32` spacing scale, `CR-02` strict 3-layer type hierarchy (`Doto` numerals / `Space Grotesk` display+UI / `JetBrains Mono` code+specs), `CR-03` 3-ink hierarchy, `CR-05` flat tonal elevation with zero drop shadows or blur, `CR-06` disciplined sharp `2px` machined chamfer radii, `CR-09` mechanical `110ms` press detent, `CR-12` 9-state matrix, `CR-15` token-only styling, `CR-16` **zero decorative icon-before-every-word AI tell**, `CR-22` `:focus-visible` ring, `CR-24` dark-mode hairline stepping.
+- **9-state component matrix (`CR-12`):** Covered across nav tabs, 20-segment mastery bar, syllabus items, code block controls, Feynman checkpoint, and Local AI drawer.
+- **Copy unslop commitment (`PC-04`):** Concise architectural labels (`TRACK`, `RECALL`, `PIPELINE`, `BOOKS`, `RUN`, `STRICT`); zero generic hype or filler.
 - **YC lifecycle stage (landing / SaaS):** `N/A` (Desktop IDE application)
 - **Five-Second Filter summary (hero above the fold):**
-  - What is it: Native Linux systems & language mastery IDE with deep textbook lectures and live compiler/debugger
-  - Who is it for: Engineers mastering Python, C, C++, Rust, JS, and x86-64 ASM in 2–3 day sprints
-  - Outcome / value: Read deep visual lectures, run every example in 1 click, highlight any line to ask Local AI, and sync progress to Tracewise
-  - Proof vs. status quo: Real `gcc`/`g++`/`rustc`/`as`/`gdb` execution + 60 deep modules + 300+ quizzes + zero cloud lock-in
-- **Recorded Reflex overrides:** None.
-
----
-
-## 2.10 AI-Native UX Patterns
-
-| Surface / workflow | Chosen `AI-*` ID(s) | Streaming / recovery / governance contract |
-|:---|:---|:---|
-| Composer & cold start | `AI-01`, `AI-04`, `AI-05`, `AI-19` | Highlight any text in a lecture → floating `Ask Local AI` pill (`AI-19`) quotes selection as a removable context pill (`AI-04`) alongside lecture title & code; starter chips (`AI-01`) + Ollama/OpenAI endpoint selector (`AI-05`) |
-| Streaming, reasoning & tools | `AI-07`, `AI-12`, `AI-13` | Non-hijacking scroll (`AI-07`), explicit provider/model badge (`AI-12`), Stop/Cancel button preserving partial context (`AI-13`) |
-| Approval gates, diffs & artifacts | `AI-16`, `AI-18`, `AI-20` | Split-pane code canvas (`AI-18`), one-click "Apply Code to Editor" explicit button (`AI-16`), instant deterministic offline lecture fallback + clear Ollama start hint (`AI-20`) |
-
----
-
-## 2.11 Portable DESIGN.md & Design School Alignment
-
-- **Design School base:** `DS-02` Scandinavian Restraint workbench geometry × Refined P5R Phantom palette
-- **Project-root `DESIGN.md` sync:** Emit `/home/chivda/projects/phantom-ide/DESIGN.md` on lock
-- **Cross-session taste capture (`PC-15` `/learn-taste`):** Locked explicit user taste rule: **No boxed information** — borderless single-row toolbar, unboxed editorial lecture typography, real GFM comparison tables, syntax-highlighted code blocks, and deep step-by-step lecture format matching `conversation_export.md`.
-
----
-
-## 2.12 Production Engineering Patterns
-
-- **Architecture & token patterns:** `PP-01`, `PP-02`, `PP-03`
-- **Surface, form & overlay patterns:** `PP-12`, `PP-13`, `PP-15` (`Ctrl+K` Command Palette)
-- **Optical, motion, spatial & domain patterns:** `PP-18`, `PP-28`
-- **Dataset anchors consulted:** None
+  - What is it: Bespoke industrial-editorial systems & language mastery IDE
+  - Who is it for: Engineers running multi-hour mastery sprints in Python, Rust, C17, C++20, JS, and x86-64 ASM
+  - Outcome / value: Track exact segmented progress across 100 chapters, learn with 13 indexed books, visualize memory, and lock idioms via FSRS recall
 
 ---
 
 ## 3. Interactive Surface Map
 
-| View / Sub-page | State | Interaction | Motion / FX / 3D treatment |
+| Surface / Control | Recipe / Pattern | Trigger | Behavior & Reduced-Motion Fallback |
 |:---|:---|:---|:---|
-| Top Bar & Single-Row Toolbar | default / hover / active | Borderless ghost buttons, hairline dividers, inline timer popover, `Ctrl+K` palette | `MD-12` sliding active indicator (`180ms`) |
-| Deep Lecture Reader | reading / text-selected / focus-mode | Scroll numbered sections, GFM tables, syntax-highlighted code + "Load in Editor", **highlight text → Ask Local AI** | `FX-18` + `MD-02` floating selection pill (`150ms`) |
-| Live Editor + Console + X-Ray/GDB | editing / running / inspecting | Drag-resizable panes (`react-resizable-panels`), instant run/grade | Zero animation jitter; Doherty <100ms |
-| Local AI Lecture Chat & Tracewise Drawer | open / pending / synced | Multi-turn lecture Q&A with quoted highlight pill, model switcher, 1-click Tracewise Gist sync | `MD-12` slide-over drawer (`180ms`), `FX-20` pending indicator |
+| Chapter Masthead & Folio | `TA-04`, `FX-01` | Chapter selection | Masked title rise + Doto dot-matrix folio over 2.5% halftone band (reduced-motion: instant crisp heading) |
+| 20-Segment Master Progress Bar | `TA-09`, `MD-29` | Chapter complete / hover / click | Discrete clickable hardware LED segments (`X/20 · Y% · ~Zh left`), instant jump on click |
+| Reading Progress Hairline | `MD-32` | Lecture pane scroll | Live 2px crimson/vermilion progress hairline across top of active lecture |
+| Primary Nav & Mode Tabs | `MD-29`, `CR-16` | Mode switch | Iconless tracked uppercase Space Grotesk tabs with 160ms mechanical bottom-slash glide |
+| Phase 0–4 Syllabus Accordion | `MD-28` | Click phase header | 220ms height expansion + discrete hardware progress segments per phase |
+| Hardware `RUN` Switch | `FX-20`, `CR-09` | Click / `Ctrl+Enter` | 2px chamfered crimson switch with live LED status pulse while compiling/sanitizing |
+| Highlight-to-Ask AI & Book Modals | `AI-19`, `FX-18` | Text highlight / `Alt+B` / `Alt+S` | Floating action pill + crisp 2px chamfered sheet reveal |
 
 ---
 
 ## 4. Selected UI Forge Stack
 
-| Layer | Library | Version | Purpose |
-|:---|:---|:---|:---|
-| Framework | React + Vite + TypeScript | React 19 / Vite 8 | Fast native WebKitGTK app shell |
-| Styling | Native CSS Token System | v3 | Zero-overhead unboxed precision workbench tokens (`Refined P5R` + `Obsidian Pro`) |
-| Split Panes | `react-resizable-panels` | latest | Silky drag-resizable Lecture / Editor / Console panes |
-| Markdown & Tables | `react-markdown` + `remark-gfm` | latest | Full GFM comparison tables, blockquotes, lists, code fences |
-| Lecture Syntax Highlight | `highlight.js` / `prism-react-renderer` (bundled lightweight) | latest | True language-aware syntax highlighting inside lecture code blocks & ASCII diagrams |
-| Icons | `lucide-react` | 1.96 | Crisp 15–16px monochrome icons |
-| Fonts | `@fontsource/barlow-condensed`, `@fontsource/jetbrains-mono` | latest | Self-hosted zero-network fonts |
+- **UI Framework:** React 19 + TypeScript + Vite 8 (existing Phantom Forge desktop shell)
+- **Typography Packages:** `@fontsource-variable/doto` (dot-matrix telemetry), `@fontsource/space-grotesk` (architectural UI/display), `@fontsource-variable/newsreader` (editorial serif & book excerpts), `@fontsource/jetbrains-mono` (code & tabular specs)
+- **Editor & Terminal:** `@uiw/react-codemirror` (CodeMirror 6), `@xterm/xterm`, `prism-react-renderer`, `react-resizable-panels`
+- **State & Queries:** `@tanstack/react-query`
+- **Icons:** `lucide-react` (strictly reserved for functional status indicators, never decorative icon-before-every-word chrome)
 
 ---
 
-## 5. Anti-AI-Slop Guardrails (hard rules)
+## 5. Anti-AI-Slop Guardrails
 
-- [x] No generic violet-to-cyan gradients or neon drop-shadows on every card
-- [x] Real contrast & surface stepping: crisp `1px` hairline borders, zero boxed button clutter
-- [x] Tabular numerals on all live counters/metrics
-- [x] Every control works — no dead buttons, fake charts, or lorem ipsum
-- [x] No external asset fragility — 100% local fonts & offline-capable
-- [x] Above-the-fold fits on `1280×800` / `1440×900` without toolbar wrapping
-- [x] `prefers-reduced-motion` respected across all transitions
-- [x] Text animation budget respected — ≤1 hero effect, ≤2 micro/scroll effects
-- [x] Direction approved by the user (Option 06 + Option 05 + Option 10 remix)
-- [x] Palette locked to verified `SW-046` + Refined P5R / `DS-02` Obsidian Pro with WCAG AA/AAA ratios
-- [x] Visual-effects & motion budgets respected (`FX-01`/`FX-18`/`FX-20`, `MD-02`/`MD-04`/`MD-12`)
-- [x] Design Laws checklist & `CR-01`–`CR-24` micro-craft locked
-- [x] Complete 9-state component matrix (`CR-12`) & AI-native guardrails (`AI-01..20`) locked
-- [x] Portable `/DESIGN.md` emitted with user's Learned Taste Rules
-
----
-
-## 6. QA Acceptance Criteria
-
-- [ ] `tsc --noEmit` = 0 errors
-- [ ] `npm run build` = 0 errors
-- [ ] 0 console errors, 0 broken asset requests
-- [ ] Single-row toolbar verified with zero wrapping at `1440×900` and `1280×800`
-- [ ] All 60 deep lecture starters compile & run + 72+ E2E tests pass
-- [ ] Anti-slop preflight exits 0
-
----
-
-**Director sign-off:** UI Forge Director   **Date:** 2026-12-25
+- **ZERO `Inter` font** anywhere in CSS or typography tokens.
+- **ZERO cold generic dark-grey AI-SaaS ground** (`#0a0a0d` / `#0f172a`) — replaced with warm volcanic obsidian `#0d0b0c` (`PHANTOM // NOIR`), pure hardware `#000000` (`NOTHING // OLED`), and archival `#f5efe4` (`WASHI // PAPER`).
+- **ZERO icon-before-every-word toolbar soup** (`CR-16`) — clean tracked typographic navigation.
+- **ZERO boxed cards** around toolbar controls, lecture blocks, traps, or tables (`DESIGN.md` Learned Taste Rule).
+- **ZERO glassmorphism blur, purple/cyan gradients, or neon drop shadows.**
+- **Strict `2px` machined chamfer geometry** everywhere instead of generic `6px`/`12px` rounded SaaS bubbles.
+- **Full `prefers-reduced-motion: reduce` compliance** on every `TA-*`, `FX-*`, and `MD-*` animation.

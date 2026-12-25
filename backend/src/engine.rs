@@ -541,6 +541,343 @@ for node in ast.walk(tree):
     )
 }
 
+pub async fn memory_trace(v: &V) -> R {
+    let lang = field(v, "language")?;
+    let src = field(v, "source")?;
+    let input = v.get("stdin").map_or(Ok(""), |_| field(v, "stdin"))?;
+    if src.len() > 262144 {
+        return Err(LARGE);
+    }
+    match lang {
+        "python" => {
+            let mut j = Job {
+                dir: tempfile::tempdir()?,
+                start: Instant::now(),
+                timeout: Duration::from_millis(5000),
+                out: vec![],
+                err: vec![],
+                timed: false,
+                truncated: false,
+                code: None,
+                signal: None,
+                stage: "",
+            };
+            fs::write(j.dir.path().join("user_code.py"), src)?;
+            let tracer = r#"import io, json, sys, contextlib
+
+src = open('user_code.py', encoding='utf-8').read()
+lines = src.splitlines()
+steps = []
+MAX_STEPS = 60
+HEAP_TYPES = (list, dict, set, tuple, bytearray)
+
+def snap(frame):
+    locs = frame.f_locals
+    id_to_names = {}
+    items = []
+    for k, val in locs.items():
+        if k.startswith('__') or callable(val) or type(val).__name__ == 'module':
+            continue
+        oid = f"0x{id(val) & 0xFFFFF:05x}"
+        id_to_names.setdefault(oid, []).append(k)
+        items.append((k, val, oid))
+    stack = []
+    heap_map = {}
+    for k, val, oid in items:
+        tname = type(val).__name__
+        rep = repr(val)
+        if len(rep) > 64:
+            rep = rep[:61] + '...'
+        is_heap = isinstance(val, HEAP_TYPES) or hasattr(val, '__dict__')
+        shared = [n for n in id_to_names.get(oid, []) if n != k]
+        stack.append({
+            "name": k,
+            "value": rep,
+            "type_name": tname,
+            "addr": oid,
+            "mut_kind": "heap_ptr" if is_heap else "value",
+            "shared_with": shared,
+        })
+        if is_heap and oid not in heap_map:
+            heap_map[oid] = {
+                "addr": oid,
+                "label": tname,
+                "value": rep,
+                "refs": len(id_to_names.get(oid, [k])),
+            }
+    return stack, list(heap_map.values())
+
+def trace(frame, event, arg):
+    if frame.f_code.co_filename != 'user_code.py':
+        return trace
+    if event in ('line', 'return') and len(steps) < MAX_STEPS:
+        lno = frame.f_lineno
+        code_line = lines[lno - 1].strip() if 1 <= lno <= len(lines) else ''
+        st, hp = snap(frame)
+        note = None
+        aliased = [b["name"] for b in st if b["shared_with"]]
+        if aliased:
+            note = f"Shared heap object alias detected between: {', '.join(aliased)}"
+        steps.append({
+            "step": len(steps) + 1,
+            "line": lno,
+            "code": code_line,
+            "stack": st,
+            "heap": hp,
+            "note": note,
+        })
+    return trace
+
+buf = io.StringIO()
+err_msg = ""
+try:
+    compiled = compile(src, 'user_code.py', 'exec')
+    ns = {"__name__": "__main__"}
+    with contextlib.redirect_stdout(buf):
+        sys.settrace(trace)
+        try:
+            exec(compiled, ns, ns)
+        finally:
+            sys.settrace(None)
+except Exception as e:
+    err_msg = f"{type(e).__name__}: {e}"
+print("@@TRACE@@" + json.dumps({"steps": steps, "stdout": buf.getvalue(), "stderr": err_msg}))
+"#;
+            fs::write(j.dir.path().join("tracer.py"), tracer)?;
+            let _ = j
+                .invoke("execute", "python3", &["-I", "tracer.py"], input, false)
+                .await?;
+            let out_str = String::from_utf8_lossy(&j.out);
+            let mut parsed = json!({"steps": [], "stdout": "", "stderr": String::from_utf8_lossy(&j.err)});
+            for l in out_str.lines() {
+                if let Some(rest) = l.strip_prefix("@@TRACE@@") {
+                    if let Ok(v) = serde_json::from_str::<V>(rest) {
+                        parsed = v;
+                    }
+                }
+            }
+            Ok(json!({
+                "language": "python",
+                "mode": "python_trace",
+                "steps": parsed["steps"],
+                "stdout": parsed["stdout"],
+                "stderr": parsed["stderr"],
+            }))
+        }
+        "rust" => {
+            // Compile first to surface real borrow-checker diagnostics alongside ownership model
+            let run_res = run("POST run", &json!({"language": "rust", "source": src, "stdin": input})).await?;
+            let mut steps = vec![];
+            let mut owned: Vec<(String, String, String, bool)> = vec![]; // (name, type_hint, addr, is_heap)
+            let mut moved = std::collections::HashSet::<String>::new();
+            let mut borrows: Vec<(String, String, bool)> = vec![]; // (ref_name, target, is_mut)
+            let mut next_addr: u32 = 0x1000;
+            let re_let = regex::Regex::new(r"^\s*let\s+(mut\s+)?([a-zA-Z_]\w*)(?:\s*:\s*([^=]+))?\s*=\s*(.+?);?\s*$").unwrap();
+            let re_ident = regex::Regex::new(r"^[a-zA-Z_]\w*$").unwrap();
+            for (idx, raw_line) in src.lines().enumerate() {
+                let trimmed = raw_line.trim();
+                if trimmed.is_empty() || trimmed.starts_with("//") {
+                    continue;
+                }
+                let mut note: Option<String> = None;
+                if let Some(cap) = re_let.captures(raw_line) {
+                    let is_mut = cap.get(1).is_some();
+                    let name = cap[2].to_owned();
+                    let rhs = cap[4].trim().trim_end_matches(';').to_owned();
+                    if let Some(target) = rhs.strip_prefix("&mut ") {
+                        let t = target.trim().split(&['[', '.', ' '][..]).next().unwrap_or(target).to_owned();
+                        borrows.push((name.clone(), t.clone(), true));
+                        note = Some(format!("Exclusive mutable borrow `&mut {t}` active via `{name}`"));
+                    } else if let Some(target) = rhs.strip_prefix('&') {
+                        let t = target.trim().split(&['[', '.', ' '][..]).next().unwrap_or(target).to_owned();
+                        borrows.push((name.clone(), t.clone(), false));
+                        note = Some(format!("Shared immutable borrow `&{t}` active via `{name}`"));
+                    } else {
+                        let is_heap = rhs.contains("String::")
+                            || rhs.contains("vec!")
+                            || rhs.contains("Vec::")
+                            || rhs.contains("Box::")
+                            || rhs.contains("HashMap::")
+                            || rhs.contains(".to_string()");
+                        if re_ident.is_match(&rhs) {
+                            if let Some(src_var) = owned.iter().find(|o| o.0 == rhs && o.3).cloned() {
+                                moved.insert(rhs.clone());
+                                owned.push((name.clone(), src_var.1, src_var.2, true));
+                                note = Some(format!("Ownership MOVED from `{rhs}` → `{name}` (`{rhs}` is now invalid!)"));
+                            } else {
+                                next_addr += 0x10;
+                                owned.push((name.clone(), rhs.clone(), format!("0x{next_addr:04x}"), false));
+                                note = Some(format!("Stack Copy from `{rhs}` into `{name}`"));
+                            }
+                        } else {
+                            next_addr += 0x10;
+                            let kind = if is_mut { format!("mut {rhs}") } else { rhs.clone() };
+                            owned.push((name.clone(), kind, format!("0x{next_addr:04x}"), is_heap));
+                            if is_heap {
+                                note = Some(format!("`{name}` owns heap allocation at 0x{next_addr:04x}"));
+                            }
+                        }
+                    }
+                } else if trimmed == "}" && (!owned.is_empty() || !borrows.is_empty()) {
+                    borrows.clear();
+                    note = Some("Scope exit: active borrows end and owned heap values run Drop::drop()".into());
+                } else {
+                    continue;
+                }
+                let mut stack = vec![];
+                let mut heap = vec![];
+                for (nm, val, addr, is_heap) in &owned {
+                    let is_moved = moved.contains(nm);
+                    stack.push(json!({
+                        "name": nm,
+                        "value": if is_moved { "<moved>".to_owned() } else { val.chars().take(48).collect() },
+                        "type_name": if *is_heap { "Heap Owner" } else { "Stack Copy" },
+                        "addr": addr,
+                        "mut_kind": if is_moved { "moved" } else { "owned" },
+                    }));
+                    if *is_heap && !is_moved {
+                        heap.push(json!({
+                            "addr": addr,
+                            "label": nm,
+                            "value": val.chars().take(48).collect::<String>(),
+                            "refs": 1 + borrows.iter().filter(|b| b.1 == *nm).count(),
+                        }));
+                    }
+                }
+                for (rname, target, is_mut) in &borrows {
+                    let t_addr = owned
+                        .iter()
+                        .find(|o| o.0 == *target)
+                        .map(|o| o.2.clone())
+                        .unwrap_or_else(|| "0x0000".into());
+                    stack.push(json!({
+                        "name": rname,
+                        "value": format!("{}{target}", if *is_mut { "&mut " } else { "&" }),
+                        "type_name": if *is_mut { "&mut T" } else { "&T" },
+                        "addr": t_addr,
+                        "mut_kind": if *is_mut { "mut_ref" } else { "shared_ref" },
+                        "shared_with": [target],
+                    }));
+                }
+                steps.push(json!({
+                    "step": steps.len() + 1,
+                    "line": idx + 1,
+                    "code": trimmed,
+                    "stack": stack,
+                    "heap": heap,
+                    "note": note,
+                }));
+            }
+            Ok(json!({
+                "language": "rust",
+                "mode": "rust_ownership",
+                "steps": steps,
+                "stdout": run_res["stdout"],
+                "stderr": run_res["stderr"],
+            }))
+        }
+        "c" | "cpp" => {
+            if lang == "c" {
+                let dbg = run("POST debug/step", &json!({"language": "c", "source": src, "stdin": input, "steps": 24})).await?;
+                let lines: Vec<&str> = src.lines().collect();
+                let mut steps = vec![];
+                if let Some(snaps) = dbg["snapshots"].as_array() {
+                    for s in snaps {
+                        let lno = s["line"].as_u64().unwrap_or(1) as usize;
+                        let code = lines
+                            .get(lno.saturating_sub(1))
+                            .copied()
+                            .unwrap_or("")
+                            .trim()
+                            .to_owned();
+                        let mut stack = vec![];
+                        if let Some(regs) = s["registers"].as_object() {
+                            for k in ["rsp", "rbp", "rax", "rdi", "rsi", "rdx"] {
+                                if let Some(val) = regs.get(k).and_then(V::as_str) {
+                                    stack.push(json!({
+                                        "name": k.to_uppercase(),
+                                        "value": val,
+                                        "type_name": "reg64",
+                                        "addr": val,
+                                        "mut_kind": if k == "rsp" || k == "rbp" { "heap_ptr" } else { "value" },
+                                    }));
+                                }
+                            }
+                        }
+                        let mut heap = vec![];
+                        if let Some(st_slots) = s["stack"].as_array() {
+                            for slot in st_slots.iter().take(6) {
+                                heap.push(json!({
+                                    "addr": slot["address"].as_str().unwrap_or("0x0"),
+                                    "label": "stack[qword]",
+                                    "value": slot["value"].as_str().unwrap_or("?"),
+                                    "refs": 1,
+                                }));
+                            }
+                        }
+                        steps.push(json!({
+                            "step": s["step"],
+                            "line": lno,
+                            "code": if code.is_empty() { s["instruction"].as_str().unwrap_or("").to_owned() } else { code },
+                            "stack": stack,
+                            "heap": heap,
+                            "note": s["instruction"],
+                        }));
+                    }
+                }
+                let run_res = run("POST run", &json!({"language": "c", "source": src, "stdin": input, "strict": true})).await?;
+                return Ok(json!({
+                    "language": "c",
+                    "mode": "c_stack",
+                    "steps": steps,
+                    "stdout": run_res["stdout"],
+                    "stderr": run_res["stderr"],
+                }));
+            }
+            let run_res = run("POST run", &json!({"language": "cpp", "source": src, "stdin": input, "strict": true})).await?;
+            let mut steps = vec![];
+            let mut scope_objs: Vec<(String, String, String)> = vec![];
+            let mut next_addr: u32 = 0x2000;
+            for (idx, line) in src.lines().enumerate() {
+                let t = line.trim();
+                if t.contains("make_unique") || t.contains("std::vector") || t.contains("std::string") || t.contains("std::move") || t.contains("new ") {
+                    next_addr += 0x18;
+                    scope_objs.push((format!("obj_{}", scope_objs.len() + 1), t.chars().take(44).collect(), format!("0x{next_addr:04x}")));
+                    let stack: Vec<V> = scope_objs.iter().map(|(n, v, a)| json!({
+                        "name": n,
+                        "value": v,
+                        "type_name": if v.contains("move") { "rvalue&&" } else { "RAII" },
+                        "addr": a,
+                        "mut_kind": if v.contains("move") { "moved" } else { "owned" },
+                    })).collect();
+                    let heap: Vec<V> = scope_objs.iter().map(|(n, v, a)| json!({
+                        "addr": a,
+                        "label": n,
+                        "value": v,
+                        "refs": 1,
+                    })).collect();
+                    steps.push(json!({
+                        "step": steps.len() + 1,
+                        "line": idx + 1,
+                        "code": t,
+                        "stack": stack,
+                        "heap": heap,
+                        "note": if t.contains("std::move") { "std::move casts lvalue to rvalue ref for O(1) resource transfer" } else { "RAII object constructed — destructor guaranteed on scope exit" },
+                    }));
+                }
+            }
+            Ok(json!({
+                "language": "cpp",
+                "mode": "c_stack",
+                "steps": steps,
+                "stdout": run_res["stdout"],
+                "stderr": run_res["stderr"],
+            }))
+        }
+        _ => Err(BAD),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
