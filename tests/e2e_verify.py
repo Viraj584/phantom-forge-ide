@@ -84,7 +84,7 @@ def _source_for(language):
         "c": '#include <stdio.h>\nint main(void) { printf("4\\n"); return 0; }\n',
         "cpp": '#include <iostream>\nint main() { std::cout << 4 << "\\n"; }\n',
         "rust": 'fn main() { println!("4"); }\n',
-        "asm_x86_64": "section .text\nglobal _start\n_start:\n    mov eax, 60\n    xor edi, edi\n    syscall\n",
+        "asm_x86_64": ".intel_syntax noprefix\n.global _start\n.section .text\n_start:\n    mov rax, 60\n    xor rdi, rdi\n    syscall\n",
     }[language]
 
 
@@ -182,7 +182,7 @@ def test_xray():
 def test_debug_step():
     print("== POST /api/debug/step (C & ASM register snapshots) ==")
     c_source = "int main(void) { return 0; }\n"
-    asm_source = "section .text\nglobal _start\n_start:\n    mov eax, 60\n    xor edi, edi\n    syscall\n"
+    asm_source = ".intel_syntax noprefix\n.global _start\n.section .text\n_start:\n    mov rax, 60\n    xor rdi, rdi\n    syscall\n"
     for lang, source in (("c", c_source), ("asm_x86_64", asm_source)):
         status, body, _, _ = request("POST", "/api/debug/step",
                                      {"language": lang, "source": source, "steps": 1})

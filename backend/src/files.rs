@@ -37,6 +37,33 @@ fn directory(root: &File, path: &str) -> R<File> {
     }
     Ok(dir)
 }
+fn ensure_directory(root: &File, path: &str) -> R<File> {
+    let mut dir = root.try_clone()?;
+    if !path.is_empty() {
+        validate(path)?;
+        for part in path.split('/') {
+            let p = anchor(&dir).join(part);
+            if p.is_symlink() {
+                return Err(BLOCK);
+            }
+            if !p.exists() {
+                fs::create_dir(&p)?;
+            }
+            dir = File::options()
+                .read(true)
+                .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+                .open(p)?;
+        }
+    }
+    Ok(dir)
+}
+fn parent_create(root: &File, path: &str) -> R<(File, PathBuf)> {
+    validate(path)?;
+    let (base, name) = path.rsplit_once('/').unwrap_or(("", path));
+    let dir = ensure_directory(root, base)?;
+    let path = anchor(&dir).join(name);
+    Ok((dir, path))
+}
 fn parent(root: &File, path: &str) -> R<(File, PathBuf)> {
     validate(path)?;
     let (base, name) = path.rsplit_once('/').unwrap_or(("", path));
@@ -111,7 +138,7 @@ pub fn handle(a: &App, op: &str, v: &V, status: &mut u16) -> R {
             if data.len() > 1048576 {
                 return Err(LARGE);
             }
-            let (_dir, p) = parent(&a.root, path)?;
+            let (_dir, p) = parent_create(&a.root, path)?;
             match check(&p) {
                 Ok(_) => (),
                 Err(E(404, _)) => *status = 201,
