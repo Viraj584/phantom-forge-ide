@@ -17,6 +17,8 @@ import {
   Copy,
   Check,
   Code2,
+  Play,
+  Wrench,
   X,
 } from "lucide-react";
 import { api, client, refresh } from "./api";
@@ -29,6 +31,8 @@ import type {
   Progress,
   QuizGradeResult,
   QuizQuestion,
+  RunResult,
+  SyntaxDrill,
 } from "../../shared/api-types";
 import type { Draft } from "./Editor";
 
@@ -44,18 +48,39 @@ function normalizePrismLang(raw?: string): string {
   return l;
 }
 
+function toRunLanguage(raw?: string): Language | null {
+  const l = (raw ?? "").toLowerCase().trim();
+  if (l === "py" || l === "python" || l === "python3") return "python";
+  if (l === "rs" || l === "rust") return "rust";
+  if (l === "c") return "c";
+  if (l === "cpp" || l === "c++" || l === "cc") return "cpp";
+  if (l === "js" || l === "javascript" || l === "node") return "javascript";
+  if (l === "asm" || l === "nasm" || l === "gas" || l === "x86" || l === "asm_x86_64") return "asm_x86_64";
+  return null;
+}
+
 function CodeBlock({
   code,
   lang,
   onLoadCode,
+  allowInlineRun = false,
 }: {
   code: string;
   lang: string;
   onLoadCode?: (src: string) => void;
+  allowInlineRun?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
+  const [inlineOut, setInlineOut] = useState<RunResult | null>(null);
   const prismLang = normalizePrismLang(lang);
+  const runLang = allowInlineRun ? toRunLanguage(lang) : null;
   const isDiagram = prismLang === "plain";
+
+  const inlineRun = useMutation({
+    mutationFn: () =>
+      api("POST /api/run", { language: runLang!, source: code, opt_level: "-O0" }),
+    onSuccess: (res) => setInlineOut(res),
+  });
 
   function copy() {
     void navigator.clipboard?.writeText(code);
@@ -69,6 +94,17 @@ function CodeBlock({
         <div className="code-actions">
           <span className="code-lang">{lang || prismLang}</span>
           <span className="fill" />
+          {runLang && (
+            <button
+              type="button"
+              className="ghost micro ok"
+              disabled={inlineRun.isPending}
+              onClick={() => inlineRun.mutate()}
+              title="Run this snippet inline right inside the lecture"
+            >
+              <Play /> {inlineRun.isPending ? "Running…" : "Run"}
+            </button>
+          )}
           <button type="button" className="ghost micro" onClick={copy}>
             {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy"}
           </button>
@@ -100,6 +136,30 @@ function CodeBlock({
           )}
         </Highlight>
       )}
+      {(inlineOut || inlineRun.error) && (
+        <div className="inline-run-out">
+          <div className="row gap-sm">
+            <small className={inlineOut?.exit_code === 0 ? "ok mono" : "bad mono"}>
+              {inlineRun.error
+                ? inlineRun.error.message
+                : `exit ${inlineOut?.exit_code ?? "?"} · ${inlineOut?.duration_ms ?? 0}ms`}
+            </small>
+            <span className="fill" />
+            <button
+              type="button"
+              className="ghost icon-only micro"
+              onClick={() => {
+                setInlineOut(null);
+                inlineRun.reset();
+              }}
+            >
+              <X />
+            </button>
+          </div>
+          {inlineOut?.stdout && <pre className="inline-stdout">{inlineOut.stdout}</pre>}
+          {inlineOut?.stderr && <pre className="inline-stderr">{inlineOut.stderr}</pre>}
+        </div>
+      )}
     </div>
   );
 }
@@ -107,9 +167,11 @@ function CodeBlock({
 export function Reader({
   text,
   onLoadCode,
+  allowInlineRun = true,
 }: {
   text: string;
   onLoadCode?: (code: string) => void;
+  allowInlineRun?: boolean;
 }) {
   return (
     <article className="monograph">
@@ -130,6 +192,7 @@ export function Reader({
               <CodeBlock
                 code={raw}
                 lang={match?.[1] ?? "text"}
+                allowInlineRun={allowInlineRun}
                 onLoadCode={match?.[1] && normalizePrismLang(match[1]) !== "plain" ? onLoadCode : undefined}
               />
             );
@@ -146,6 +209,91 @@ export function Reader({
         {text}
       </Markdown>
     </article>
+  );
+}
+
+export function SyntaxDrillSection({
+  lessonId,
+  language,
+  drill,
+  currentSource,
+  onLoadBroken,
+}: {
+  lessonId: string;
+  language: Language;
+  drill?: SyntaxDrill;
+  currentSource: string;
+  onLoadBroken: (code: string) => void;
+}) {
+  const [verdict, setVerdict] = useState<{ ok: boolean; msg: string; got?: string } | null>(null);
+
+  useEffect(() => {
+    setVerdict(null);
+  }, [lessonId]);
+
+  const checkFix = useMutation({
+    mutationFn: async () => {
+      const res = await api("POST /api/run", {
+        language,
+        source: currentSource,
+        opt_level: "-O0",
+      });
+      const got = res.stdout.replace(/\r\n/g, "\n").trim();
+      const exp = (drill?.expected_stdout ?? "").replace(/\r\n/g, "\n").trim();
+      const ok = res.stage === "execute" && res.exit_code === 0 && got === exp;
+      return {
+        ok,
+        msg: ok
+          ? "Syntax drill PASSED! Your fixed code compiles and matches expected output."
+          : res.stage !== "execute" || res.exit_code !== 0
+            ? `Build/Run error: ${(res.stderr || res.diagnostics[0]?.message || "check syntax").slice(0, 220)}`
+            : `Output mismatch — expected "${exp}", got "${got || "(empty)"}"`,
+        got,
+      };
+    },
+    onSuccess: (v) => setVerdict(v),
+  });
+
+  if (!drill) return null;
+
+  return (
+    <section className="lecture-section">
+      <div className="row gap-sm">
+        <Wrench className="gold-icon" />
+        <h2 className="section-eyebrow fill" style={{ margin: 0 }}>
+          Syntax Muscle-Memory Drill · Fix &amp; Run
+        </h2>
+        {verdict && (
+          <strong className={verdict.ok ? "ok mono" : "bad mono"}>
+            {verdict.ok ? "PASSED ✓" : "TRY AGAIN"}
+          </strong>
+        )}
+      </div>
+      <p className="muted-copy" style={{ marginTop: 10 }}>{drill.prompt}</p>
+      <CodeBlock code={drill.broken_code} lang={language} onLoadCode={onLoadBroken} />
+      <div className="row gap-sm wrap">
+        <small className="mono">
+          Expected stdout: <code className="inline-code">{drill.expected_stdout.trim()}</code>
+        </small>
+        <span className="fill" />
+        <button className="subtle micro" onClick={() => onLoadBroken(drill.broken_code)}>
+          <Code2 /> Load Broken Code
+        </button>
+        <button
+          className="primary micro"
+          disabled={checkFix.isPending}
+          onClick={() => checkFix.mutate()}
+        >
+          <Play /> {checkFix.isPending ? "Checking…" : "Check My Editor Fix"}
+        </button>
+      </div>
+      {verdict && (
+        <div className={"quiz-exp " + (verdict.ok ? "ok" : "bad")} style={{ marginTop: 10 }}>
+          {verdict.ok ? <CheckCircle2 /> : <XCircle />}
+          <span>{verdict.msg}</span>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -370,10 +518,12 @@ export function CheckpointQuiz({
 export function PopQuizModal({
   language,
   languageName,
+  weakSpotCount = 0,
   close,
 }: {
   language: Language;
   languageName: string;
+  weakSpotCount?: number;
   close: () => void;
 }) {
   const [questions, setQuestions] = useState<PopQuizQuestion[]>([]);
@@ -421,6 +571,7 @@ export function PopQuizModal({
           <Zap />
           <span className="drawer-title fill">
             Rapid Pop-Quiz · {languageName} ({questions.length} Questions)
+            {weakSpotCount > 0 ? ` · ${weakSpotCount} Weak Spots Prioritized` : ""}
           </span>
           <span className={"timer-readout " + (left <= 45 ? "urgent" : "")}>
             <Timer /> {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
@@ -525,7 +676,7 @@ export function SprintLauncher({
   now: number;
 }) {
   const start = useMutation({
-    mutationFn: (days: 2 | 3) =>
+    mutationFn: (days: 2 | 3 | 5) =>
       api("POST /api/sprints/start", { language, days, sync_desktop: true }),
     onSuccess: refresh,
   });
@@ -550,9 +701,10 @@ export function SprintLauncher({
       ) : (
         <small className="muted-label">HARDCORE SPRINT DEADLINES</small>
       )}
-      <div className="row gap-sm">
+      <div className="row gap-xs">
         <button
           className="ghost micro accent-text"
+          title="Start 48-hour Blitz sprint"
           disabled={start.isPending}
           onClick={() => start.mutate(2)}
         >
@@ -561,10 +713,20 @@ export function SprintLauncher({
         <span className="dot-sep">·</span>
         <button
           className="ghost micro"
+          title="Start 72-hour Mastery sprint"
           disabled={start.isPending}
           onClick={() => start.mutate(3)}
         >
-          72h Mastery
+          72h
+        </button>
+        <span className="dot-sep">·</span>
+        <button
+          className="ghost micro"
+          title="Start 5-day Complete Encyclopedia sprint"
+          disabled={start.isPending}
+          onClick={() => start.mutate(5)}
+        >
+          5d Full
         </button>
       </div>
       {start.data && (

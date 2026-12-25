@@ -23,6 +23,10 @@ import {
   Maximize2,
   Minimize2,
   Search,
+  BookMarked,
+  ChevronDown,
+  ChevronRight,
+  Download,
 } from "lucide-react";
 import type {
   Language,
@@ -41,6 +45,7 @@ import {
   Reader,
   LectureCanvas,
   BuiltinsTable,
+  SyntaxDrillSection,
   CheckpointQuiz,
   PopQuizModal,
   SprintLauncher,
@@ -53,6 +58,7 @@ import {
 import { Projects } from "./Projects";
 import { TracewisePanel } from "./Tracewise";
 import { CommandPalette } from "./CommandPalette";
+import { SyntaxSheet } from "./SyntaxSheet";
 import "@fontsource/barlow-condensed/latin-800-italic.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "./style.css";
@@ -103,8 +109,10 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
     [tracewiseOpen, setTracewiseOpen] = useState(false),
     [popQuizOpen, setPopQuizOpen] = useState(false),
     [paletteOpen, setPaletteOpen] = useState(false),
+    [syntaxOpen, setSyntaxOpen] = useState(false),
     [focusReader, setFocusReader] = useState(false),
-    [highlightQuote, setHighlightQuote] = useState("");
+    [highlightQuote, setHighlightQuote] = useState(""),
+    [collapsedPhases, setCollapsedPhases] = useState<Record<string, boolean>>({});
   const [language, pick] = useState<Language>(
     languages.find((l) => l.id === "python")?.id ?? languages[0].id,
   );
@@ -315,9 +323,16 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
         ),
       ).length ?? 0)
     : 0;
+  const langWeakSpots =
+    progress.data?.weak_spots?.filter((w) => w.language === language) ?? [];
 
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
+      if (e.altKey && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        setSyntaxOpen((v) => !v);
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setPaletteOpen((v) => !v);
@@ -439,8 +454,11 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
       {lessonItem && (
         <div className="lecture-kicker">
           <span className="mono gold-text">
-            MODULE {String(lessonItem.module ?? 1).padStart(2, "0")} · DAY{" "}
-            {lessonItem.day ?? 1} · {lessonItem.sprint_minutes ?? 30}M SPRINT
+            {lessonItem.phase_title
+              ? `${lessonItem.phase_title.toUpperCase()} · `
+              : ""}
+            CH {String(lessonItem.module ?? 1).padStart(2, "0")} ·{" "}
+            {lessonItem.sprint_minutes ?? 30}M SPRINT
           </span>
           <span className="fill" />
           <button
@@ -465,6 +483,13 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
       {lessonItem && (
         <>
           <BuiltinsTable builtins={lessonItem.builtins} />
+          <SyntaxDrillSection
+            lessonId={lessonItem.id}
+            language={lessonItem.language}
+            drill={lessonItem.syntax_drill}
+            currentSource={source}
+            onLoadBroken={loadSnippetIntoEditor}
+          />
           <CheckpointQuiz
             lessonId={lessonItem.id}
             language={lessonItem.language}
@@ -649,7 +674,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
         {learn && (
           <>
             <button className="ghost" aria-pressed={!lab} onClick={() => setLab(false)}>
-              10-Module Track
+              Mastery Track
             </button>
             <button className="ghost" aria-pressed={lab} onClick={() => setLab(true)}>
               Pipeline Lab
@@ -682,15 +707,25 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                 </option>
               ))}
             </select>
+            <span className="sep-v" />
+            <button
+              className="ghost"
+              onClick={() => setSyntaxOpen(true)}
+              title="Complete Language Syntax Cheat-Sheet (Alt+S)"
+            >
+              <BookMarked /> Syntax
+            </button>
             {(learn || mode === "Practice") && (
               <>
-                <span className="sep-v" />
                 <button
                   className="ghost"
                   onClick={() => setPopQuizOpen(true)}
-                  title="Timed 5-question rapid-fire quiz across all 10 modules"
+                  title="Timed 5-question rapid-fire quiz (Weak Spots prioritized)"
                 >
                   <Zap /> Rapid Test
+                  {langWeakSpots.length > 0 && (
+                    <span className="count-tag">{langWeakSpots.length}</span>
+                  )}
                 </button>
               </>
             )}
@@ -810,14 +845,29 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
               />
             ) : (
               <aside className="syllabus-rail scroll">
-                <div className="rail-head">
-                  <span className="mono">
+                <div className="rail-head row gap-sm">
+                  <span className="mono fill">
                     {learn
                       ? `${info.name.toUpperCase()} · ${langCompletedCount}/${list?.length ?? 0}`
                       : exam
                         ? "BOSS FIGHTS"
                         : "PRACTICE DRILLS"}
                   </span>
+                  {learn && language === "python" && langCompletedCount < 8 && (
+                    <button
+                      className="ghost micro"
+                      title="Pre-mark Python Chapters 1–8 from your conversation_export.md progress"
+                      disabled={task.isPending}
+                      onClick={() =>
+                        task.mutate(async () => {
+                          const r = await api("POST /api/progress/import-python-notes", {});
+                          return `Imported ${r.imported} Python notes chapters (1A–2B)`;
+                        })
+                      }
+                    >
+                      <Download /> Notes
+                    </button>
+                  )}
                 </div>
                 {learn && (
                   <SprintLauncher
@@ -832,50 +882,80 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                   ? <div className="pad-sm"><small>Loading…</small></div>
                   : !list?.length && <div className="pad-sm"><small>No entries for this language</small></div>}
                 {learn
-                  ? ([1, 2, 3] as const).map((dayNum) => {
-                      const dayLessons = (list as Lesson[] | undefined)?.filter(
-                        (l) => (l.day ?? 1) === dayNum,
-                      );
-                      if (!dayLessons?.length) return null;
-                      return (
-                        <div key={dayNum} className="day-group">
-                          <div className="day-label">
-                            DAY {dayNum} ·{" "}
-                            {dayNum === 1
-                              ? "FOUNDATIONS"
-                              : dayNum === 2
-                                ? "INTERMEDIATE"
-                                : "MASTERY"}
-                          </div>
-                          {dayLessons.map((entry, idx) => {
-                            const done = progress.data?.completed.some(
-                              (c) => c.id === entry.id && c.kind === "lesson",
-                            );
-                            const qScore = progress.data?.quiz_scores?.[entry.id];
-                            return (
+                  ? (() => {
+                      const phaseMap = new Map<number, { title: string; items: Lesson[] }>();
+                      for (const l of (list as Lesson[] | undefined) ?? []) {
+                        const p = l.phase ?? 1;
+                        const entry = phaseMap.get(p) ?? {
+                          title: l.phase_title ?? `Phase ${p}`,
+                          items: [],
+                        };
+                        entry.items.push(l);
+                        phaseMap.set(p, entry);
+                      }
+                      return [...phaseMap.entries()]
+                        .sort((a, b) => a[0] - b[0])
+                        .map(([pNum, group]) => {
+                          const pKey = `${language}:${pNum}`;
+                          const isCollapsed = !!collapsedPhases[pKey];
+                          const doneInPhase = group.items.filter((e) =>
+                            progress.data?.completed.some(
+                              (c) => c.id === e.id && c.kind === "lesson",
+                            ),
+                          ).length;
+                          const pct = Math.round((doneInPhase / Math.max(1, group.items.length)) * 100);
+                          return (
+                            <div key={pKey} className="phase-group">
                               <button
-                                key={entry.id}
-                                className="rail-item"
-                                aria-pressed={item?.id === entry.id}
-                                onClick={() => selectItem(entry.id)}
+                                type="button"
+                                className="phase-toggle"
+                                onClick={() =>
+                                  setCollapsedPhases((prev) => ({
+                                    ...prev,
+                                    [pKey]: !prev[pKey],
+                                  }))
+                                }
                               >
-                                <span className={"rail-idx mono " + (done ? "ok" : "")}>
-                                  {done
-                                    ? "✓"
-                                    : String(entry.module ?? idx + 1).padStart(2, "0")}
+                                {isCollapsed ? <ChevronRight /> : <ChevronDown />}
+                                <span className="fill phase-name">{group.title}</span>
+                                <span className="mono phase-cnt">
+                                  {doneInPhase}/{group.items.length}
                                 </span>
-                                <span className="fill rail-title">{entry.title}</span>
-                                {qScore && (
-                                  <span className="rail-score mono">
-                                    {qScore.best}/{qScore.total}
-                                  </span>
-                                )}
                               </button>
-                            );
-                          })}
-                        </div>
-                      );
-                    })
+                              <div className="phase-bar">
+                                <div className="phase-bar-fill" style={{ width: `${pct}%` }} />
+                              </div>
+                              {!isCollapsed &&
+                                group.items.map((entry, idx) => {
+                                  const done = progress.data?.completed.some(
+                                    (c) => c.id === entry.id && c.kind === "lesson",
+                                  );
+                                  const qScore = progress.data?.quiz_scores?.[entry.id];
+                                  return (
+                                    <button
+                                      key={entry.id}
+                                      className="rail-item"
+                                      aria-pressed={item?.id === entry.id}
+                                      onClick={() => selectItem(entry.id)}
+                                    >
+                                      <span className={"rail-idx mono " + (done ? "ok" : "")}>
+                                        {done
+                                          ? "✓"
+                                          : String(entry.module ?? idx + 1).padStart(2, "0")}
+                                      </span>
+                                      <span className="fill rail-title">{entry.title}</span>
+                                      {qScore && (
+                                        <span className="rail-score mono">
+                                          {qScore.best}/{qScore.total}
+                                        </span>
+                                      )}
+                                    </button>
+                                  );
+                                })}
+                            </div>
+                          );
+                        });
+                    })()
                   : list?.map((entry, i) => (
                       <button
                         key={entry.id}
@@ -975,7 +1055,16 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
         <PopQuizModal
           language={language}
           languageName={info.name}
+          weakSpotCount={langWeakSpots.length}
           close={() => setPopQuizOpen(false)}
+        />
+      )}
+
+      {syntaxOpen && (
+        <SyntaxSheet
+          language={language}
+          close={() => setSyntaxOpen(false)}
+          onLoadCode={loadSnippetIntoEditor}
         />
       )}
 
@@ -992,13 +1081,15 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
         }}
         onAction={(act) => {
           if (act === "pop-quiz") setPopQuizOpen(true);
+          else if (act === "syntax") setSyntaxOpen(true);
           else if (act === "ai") { setTracewiseOpen(false); show((v) => !v); }
           else if (act === "tracewise") { show(false); setTracewiseOpen((v) => !v); }
           else if (act === "focus") { navigate("Learn"); setLab(false); setFocusReader((v) => !v); }
-          else if (act === "sprint-2d" || act === "sprint-3d") {
+          else if (act === "sprint-2d" || act === "sprint-3d" || act === "sprint-5d") {
+            const d = act === "sprint-2d" ? 2 : act === "sprint-3d" ? 3 : 5;
             void api("POST /api/sprints/start", {
               language,
-              days: act === "sprint-2d" ? 2 : 3,
+              days: d,
               sync_desktop: true,
             }).then(refresh);
           }

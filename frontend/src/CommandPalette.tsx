@@ -8,7 +8,7 @@ export interface PaletteProps {
   lessons: Lesson[];
   languages: LanguageInfo[];
   onPickLesson: (lesson: Lesson) => void;
-  onAction: (action: "pop-quiz" | "ai" | "tracewise" | "focus" | "sprint-2d" | "sprint-3d" | "mode-code" | "mode-practice" | "mode-projects") => void;
+  onAction: (action: "pop-quiz" | "ai" | "tracewise" | "focus" | "syntax" | "sprint-2d" | "sprint-3d" | "sprint-5d" | "mode-code" | "mode-practice" | "mode-projects") => void;
 }
 
 export function CommandPalette({
@@ -39,12 +39,14 @@ export function CommandPalette({
   const items = useMemo(() => {
     const query = q.trim().toLowerCase();
     const actions: { id: string; group: string; label: string; meta: string; icon: "zap" | "flame" | "ai" | "tw" | "focus" | "book"; run: () => void }[] = [
-      { id: "act-quiz", group: "Quick Actions", label: "Start Rapid Pop-Quiz (5 timed questions)", meta: "Test Me", icon: "zap", run: () => onAction("pop-quiz") },
+      { id: "act-syntax", group: "Quick Actions", label: "Open Language Syntax Cheat-Sheet (Alt+S)", meta: "Syntax", icon: "book", run: () => onAction("syntax") },
+      { id: "act-quiz", group: "Quick Actions", label: "Start Rapid Pop-Quiz (Weak Spots Prioritized)", meta: "Test Me", icon: "zap", run: () => onAction("pop-quiz") },
       { id: "act-ai", group: "Quick Actions", label: "Toggle Local AI Lecture Tutor", meta: "AI Sensei", icon: "ai", run: () => onAction("ai") },
       { id: "act-tw", group: "Quick Actions", label: "Open Tracewise Progress Sync", meta: "Gist v3", icon: "tw", run: () => onAction("tracewise") },
       { id: "act-focus", group: "Quick Actions", label: "Toggle Focus Reader Mode", meta: "Wide Reading", icon: "focus", run: () => onAction("focus") },
       { id: "act-s2", group: "Quick Actions", label: "Arm 48h Hardcore Blitz Sprint (2 Days)", meta: "Deadlines", icon: "flame", run: () => onAction("sprint-2d") },
       { id: "act-s3", group: "Quick Actions", label: "Arm 72h Hardcore Mastery Sprint (3 Days)", meta: "Deadlines", icon: "flame", run: () => onAction("sprint-3d") },
+      { id: "act-s5", group: "Quick Actions", label: "Arm 5-Day Complete Encyclopedia Sprint (5 Days)", meta: "Deadlines", icon: "flame", run: () => onAction("sprint-5d") },
     ];
     const lessonItems = lessons.map((l) => ({
       id: l.id,

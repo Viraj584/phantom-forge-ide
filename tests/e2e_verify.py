@@ -45,6 +45,7 @@ def request(method, path, body=None, extra_headers=None):
     headers = {"Accept": "application/json"}
     if SESSION_TOKEN:
         headers["Cookie"] = f"phantom_session={SESSION_TOKEN}"
+        headers["Origin"] = BASE_URL
     if body is not None:
         data = json.dumps(body).encode("utf-8")
         headers["Content-Type"] = "application/json"
@@ -330,99 +331,131 @@ def test_deadlines_sync():
 
 
 def test_v2_curriculum_quizzes_sprints_ai_tracewise():
-    print("== V2: 60-Module Curriculum, Quizzes, Hardcore Sprints, Local AI & Tracewise ==")
-    # 1. Curriculum has 60 modules (10 per language), rich builtins, sanitized quizzes (no answer leaked)
+    print("== V4: 100-Chapter Mastery Curriculum, Weak-Spots, 5d Sprints, Python Notes Import, Local AI & Tracewise ==")
+    # 1. Curriculum has 100 chapters (20 each for Python/Rust/C/C++, 10 each for JS/ASM), phases, syntax_drill, builtins, sanitized quizzes
     status, body, _, _ = request("GET", "/api/curriculum?limit=100")
-    if expect_status("v2:curriculum-100", status, {200}):
+    if expect_status("v4:curriculum-100", status, {200}):
         items = body.get("items", [])
-        if len(items) == 60:
-            ok("v2:curriculum: 60 total modules (10 per language)")
+        if len(items) == 100:
+            ok("v4:curriculum: 100 total chapters")
         else:
-            fail(f"v2:curriculum: expected 60 modules, got {len(items)}")
+            fail(f"v4:curriculum: expected 100 chapters, got {len(items)}")
+        counts = {}
+        for it in items:
+            counts[it.get("language")] = counts.get(it.get("language"), 0) + 1
+        expected_counts = {"python": 20, "rust": 20, "c": 20, "cpp": 20, "javascript": 10, "asm_x86_64": 10}
+        if counts == expected_counts:
+            ok(f"v4:curriculum: exact per-language counts {counts}")
+        else:
+            fail(f"v4:curriculum: unexpected counts {counts}")
         first = items[0]
-        if first.get("builtins") and first.get("quiz") and "answer" not in first["quiz"][0]:
-            ok("v2:curriculum: builtins present and quiz answers stripped")
+        if (first.get("id") == "py-01-syntax-vars"
+                and first.get("phase") == 0
+                and first.get("phase_title")
+                and first.get("syntax_drill")
+                and first.get("builtins")
+                and first.get("quiz")
+                and len(first["quiz"]) == 5
+                and "answer" not in first["quiz"][0]):
+            ok("v4:curriculum: phase, syntax_drill, builtins, and sanitized 5-Q quiz verified")
         else:
-            fail("v2:curriculum: missing builtins/quiz or leaked answer")
+            fail(f"v4:curriculum: missing v4 fields or leaked answer in {first.get('id')!r}")
 
-    # 2. Pop-Quiz generator
-    status, pop, _, _ = request("GET", "/api/quiz/pop?language=python&count=5")
-    if expect_status("v2:quiz-pop", status, {200}) and len(pop.get("questions", [])) == 5:
-        ok("v2:quiz-pop: returned 5 randomized python questions")
-    else:
-        fail("v2:quiz-pop: unexpected response")
-
-    # 3. Grade Checkpoint Quiz & verify lesson auto-completion
+    # 2. Grade Checkpoint Quiz with 1 intentional miss (4/5 -> 80% pass + triggers weak-spot!)
     status, graded, _, _ = request("POST", "/api/quiz/grade", {
-        "lesson_id": "py-m01-data-model",
+        "lesson_id": "py-01-syntax-vars",
         "language": "python",
         "answers": [
-            {"question_id": "py-m01-q1", "selected": 1},
-            {"question_id": "py-m01-q2", "selected": 0},
-            {"question_id": "py-m01-q3", "selected": 2},
+            {"question_id": "py-01-syntax-vars-q1", "selected": 0},  # intentional miss (actual: 1)
+            {"question_id": "py-01-syntax-vars-q2", "selected": 2},
+            {"question_id": "py-01-syntax-vars-q3", "selected": 0},
+            {"question_id": "py-01-syntax-vars-q4", "selected": 1},
+            {"question_id": "py-01-syntax-vars-q5", "selected": 3},
         ],
     })
-    if expect_status("v2:quiz-grade", status, {200}) and graded.get("score") == 3 and graded.get("lesson_completed"):
-        ok("v2:quiz-grade: 3/3 scored and lesson auto-completed")
+    if expect_status("v4:quiz-grade", status, {200}) and graded.get("score") == 4 and graded.get("lesson_completed"):
+        ok("v4:quiz-grade: 4/5 scored (80%) and lesson auto-completed")
     else:
-        fail(f"v2:quiz-grade: unexpected {graded!r}")
+        fail(f"v4:quiz-grade: unexpected {graded!r}")
 
-    # 4. Hardcore 2-day Sprint Deadline Engine + delete
+    # 3. Verify Weak-Spot recorded in GET /api/progress AND prioritized first in GET /api/quiz/pop
+    status, prog, _, _ = request("GET", "/api/progress")
+    weak_ids = [w.get("question_id") for w in (prog or {}).get("weak_spots", [])]
+    if expect_status("v4:progress-weak-spots", status, {200}) and "py-01-syntax-vars-q1" in weak_ids:
+        ok("v4:weak-spots: missed question recorded in SQLite weak_spots")
+    else:
+        fail(f"v4:weak-spots: py-01-syntax-vars-q1 missing from {weak_ids!r}")
+
+    status, pop, _, _ = request("GET", "/api/quiz/pop?language=python&count=5")
+    pop_qs = (pop or {}).get("questions", [])
+    if expect_status("v4:quiz-pop", status, {200}) and len(pop_qs) == 5 and pop_qs[0].get("id") == "py-01-syntax-vars-q1":
+        ok("v4:quiz-pop: prioritized missed weak-spot question first!")
+    else:
+        fail(f"v4:quiz-pop: expected weak spot first, got {[q.get('id') for q in pop_qs]!r}")
+
+    # 4. Hardcore 5-day Complete Encyclopedia Sprint + deadline delete
     status, sp, _, _ = request("POST", "/api/sprints/start", {
-        "language": "python", "days": 2, "sync_desktop": False
+        "language": "python", "days": 5, "sync_desktop": False
     })
-    if expect_status("v2:sprint-2d", status, {201}) and sp.get("created") == 6:
-        ok("v2:sprint-2d: created 6 hardcore 48h deadlines")
+    if expect_status("v4:sprint-5d", status, {201}) and sp.get("created") == 6:
+        ok("v4:sprint-5d: created 6 hardcore 5-day encyclopedia deadlines")
         first_dl_id = sp["deadlines"][0]["id"]
         d_status, _, _, _ = request("DELETE", "/api/deadlines?" + urllib.parse.urlencode({"id": first_dl_id}))
-        expect_status("v2:deadline-delete", d_status, {204})
+        expect_status("v4:deadline-delete", d_status, {204})
     else:
-        fail(f"v2:sprint-2d: unexpected {sp!r}")
+        fail(f"v4:sprint-5d: unexpected {sp!r}")
 
-    # 5. Local AI status, config validation (rejects non-loopback!), and lecture Q&A chat
-    status, ai, _, _ = request("GET", "/api/ai/status")
-    if expect_status("v2:ai-status", status, {200}) and "connected" in ai and "endpoint" in ai:
-        ok(f"v2:ai-status: provider={ai['provider']} connected={ai['connected']}")
+    # 5. Python Notes Import (Ch 1-8)
+    status, imp, _, _ = request("POST", "/api/progress/import-python-notes", {})
+    if expect_status("v4:import-python-notes", status, {200}) and imp.get("imported") == 8:
+        ok("v4:import-python-notes: imported 8 Python chapters (Ch 1-8)")
     else:
-        fail("v2:ai-status: invalid payload")
+        fail(f"v4:import-python-notes: unexpected {imp!r}")
+
+    # 6. Local AI status, config validation (rejects non-loopback!), and lecture Q&A chat
+    status, ai, _, _ = request("GET", "/api/ai/status")
+    if expect_status("v4:ai-status", status, {200}) and "connected" in ai and "endpoint" in ai:
+        ok(f"v4:ai-status: provider={ai['provider']} connected={ai['connected']}")
+    else:
+        fail("v4:ai-status: invalid payload")
 
     bad_st, _, _, _ = request("POST", "/api/ai/config", {
         "provider": "openai", "endpoint": "https://evil.example.com/v1", "model": "x"
     })
     if bad_st == 403:
-        ok("v2:ai-config: rejected non-loopback endpoint (HTTP 403)")
+        ok("v4:ai-config: rejected non-loopback endpoint (HTTP 403)")
     else:
-        fail(f"v2:ai-config: expected 403 for non-loopback, got {bad_st}")
+        fail(f"v4:ai-config: expected 403 for non-loopback, got {bad_st}")
 
     status, chat, _, _ = request("POST", "/api/sensei", {
         "language": "python",
         "source": "a = [1, 2]; b = a; b.append(3)",
         "mode": "chat",
         "question": "Why did a change when I appended to b?",
-        "lecture_title": "M1 · Data Model",
+        "lecture_title": "Ch 5 · Data Model",
         "lecture_md": "Variables are sticky notes. Mutable lists edit in place when you call .append().",
         "history": [],
     })
-    if expect_status("v2:sensei-chat", status, {200}) and chat.get("answer"):
-        ok(f"v2:sensei-chat: answered via {chat.get('provider')}")
+    if expect_status("v4:sensei-chat", status, {200}) and chat.get("answer"):
+        ok(f"v4:sensei-chat: answered via {chat.get('provider')}")
     else:
-        fail("v2:sensei-chat: missing answer")
+        fail("v4:sensei-chat: missing answer")
 
-    # 6. Tracewise status & v3 backup export schema
+    # 7. Tracewise status & v3 backup export schema
     status, tw, _, _ = request("GET", "/api/tracewise/status")
-    if expect_status("v2:tracewise-status", status, {200}) and tw.get("mapped_pads", 0) >= 1:
-        ok(f"v2:tracewise-status: mapped_pads={tw['mapped_pads']} gh_user={tw.get('gh_user')}")
+    if expect_status("v4:tracewise-status", status, {200}) and tw.get("mapped_pads", 0) >= 8:
+        ok(f"v4:tracewise-status: mapped_pads={tw['mapped_pads']} gh_user={tw.get('gh_user')}")
     else:
-        fail(f"v2:tracewise-status: unexpected {tw!r}")
+        fail(f"v4:tracewise-status: unexpected {tw!r}")
 
     status, exp, _, _ = request("GET", "/api/tracewise/export")
-    if (expect_status("v2:tracewise-export", status, {200})
+    if (expect_status("v4:tracewise-export", status, {200})
             and exp.get("app") == "tracewise"
             and exp.get("version") == 3
-            and "lang:python:s0:py-m01-data-model" in exp.get("done", {})):
-        ok("v2:tracewise-export: valid Tracewise v3 JSON with mapped Python M1 pad!")
+            and "lang:python:s0:py-01-syntax-vars" in exp.get("done", {})):
+        ok("v4:tracewise-export: valid Tracewise v3 JSON with mapped Python Ch 1 pad!")
     else:
-        fail(f"v2:tracewise-export: unexpected export {exp!r}")
+        fail(f"v4:tracewise-export: unexpected export {exp!r}")
 
 
 TESTS = [

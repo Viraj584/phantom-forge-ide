@@ -5,7 +5,13 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from curriculum import python_track, c_track, cpp_track, rust_track, js_track, asm_track
+from curriculum import (
+    python_p1, python_p2,
+    rust_p1, rust_p2,
+    c_p1, c_p2,
+    cpp_p1, cpp_p2,
+    js_track, asm_track,
+)
 
 ROOT = Path("/home/chivda/projects/phantom-ide/content")
 for sub in ("lessons", "practice", "projects", "boss-exams"):
@@ -51,14 +57,30 @@ ASM_ADD = (
     "    syscall\n"
 )
 
-# ═══════════════ 1. 60 INTERACTIVE MODULES (10 PER LANGUAGE, 180 CHECKPOINT QUIZZES) ═══════════════
+# ═══════════════ 1. 100 DEEP TEXTBOOK CHAPTERS (20 EACH FOR PY/RS/C/CPP + 10 JS + 10 ASM, 500 QUIZZES) ═══════════════
+def _tag_phases(items, start_order):
+    out = []
+    for idx, item in enumerate(items, start=1):
+        it = dict(item)
+        it["order"] = start_order + idx - 1
+        if "phase" not in it:
+            day = it.get("day", 1)
+            it["phase"] = day
+            it["phase_title"] = {
+                1: "Phase 1 · Foundations",
+                2: "Phase 2 · Intermediate & Runtime",
+                3: "Phase 3 · Mastery & Capstone",
+            }.get(day, f"Phase {day}")
+        out.append(it)
+    return out
+
 lessons = (
-    python_track.lessons()
-    + c_track.lessons()
-    + cpp_track.lessons()
-    + rust_track.lessons()
-    + js_track.lessons()
-    + asm_track.lessons()
+    _tag_phases(python_p1.lessons() + python_p2.lessons(), 1)
+    + _tag_phases(rust_p1.lessons() + rust_p2.lessons(), 21)
+    + _tag_phases(c_p1.lessons() + c_p2.lessons(), 41)
+    + _tag_phases(cpp_p1.lessons() + cpp_p2.lessons(), 61)
+    + _tag_phases(js_track.lessons(), 81)
+    + _tag_phases(asm_track.lessons(), 91)
 )
 
 # ═══════════════ 2. 24 TIMED CLOSE-DEADLINE PRACTICE DRILLS (4 PER LANGUAGE) ═══════════════
