@@ -58,6 +58,8 @@ fn stamp(ms: i64) -> String {
 }
 struct App {
     root: fs::File,
+    workspace_dir: PathBuf,
+    state_dir: PathBuf,
     writes: Mutex<()>,
     db: Mutex<Connection>,
     catalog: V,
@@ -212,6 +214,7 @@ async fn dispatch(a: &App, op: &str, q: V, req: Request) -> R<Response> {
             | "POST debug/step"
             | "POST practice/grade"
             | "POST boss-exams/grade"
+            | "POST katas/grade"
             | "POST projects/milestone/verify"
     ) {
         Some(a.jobs.try_acquire().map_err(|_| BUSY)?)
@@ -232,9 +235,16 @@ async fn dispatch(a: &App, op: &str, q: V, req: Request) -> R<Response> {
         }
         "GET languages" => json!({"languages":a.langs}),
         "POST pipeline" => pipeline::run(field(&v, "source")?)?,
-        "POST run" | "POST xray" | "POST debug/step" => engine::run(op, &v).await?,
+        "POST run" => {
+            let res = engine::run(op, &v).await?;
+            learning::record_run_error(a, &v, &res);
+            res
+        }
+        "POST xray" | "POST debug/step" => engine::run(op, &v).await?,
         "POST sensei" => learning::sensei(a, &v).await?,
+        "POST ai/custom-drill" => learning::custom_drill(a, &v).await?,
         "GET ai/status" | "POST ai/config" => learning::ai_route(a, op, &v).await?,
+        "GET library" | "POST library/reindex" => learning::library_route(a, op, &v).await?,
         "GET tracewise/status"
         | "POST tracewise/config"
         | "GET tracewise/export"
@@ -310,7 +320,9 @@ async fn main() {
     let token = env::var("PHANTOM_SESSION_TOKEN").ok();
     assert!(token.as_deref() != Some(""));
     let a = Arc::new(App {
-        root: fs::File::open(root).unwrap(),
+        root: fs::File::open(&root).unwrap(),
+        workspace_dir: root,
+        state_dir: state,
         writes: Mutex::new(()),
         db: Mutex::new(db),
         catalog,

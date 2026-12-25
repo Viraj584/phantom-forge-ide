@@ -1551,3 +1551,120 @@ main.obsidian .inline-run-out {
 .syntax-sec {
   margin-top: 16px;
 }
+
+/* ─── v5 Learning Accelerator (Unboxed) ─────────────────────────────── */
+.predict-strip {
+  padding: 10px 12px;
+  border-top: 1px solid var(--hairline);
+  background: rgba(255, 200, 61, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.predict-input {
+  width: 100%;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  border-bottom: 1px solid var(--hairline-strong);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  padding: 6px 2px;
+  resize: vertical;
+  outline: none;
+}
+.predict-input:focus {
+  border-bottom-color: var(--gold);
+}
+.predict-diff {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding-top: 4px;
+}
+.daily-root {
+  min-height: 0;
+}
+.daily-subbar {
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--hairline);
+}
+.fsrs-pill {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  margin-left: auto;
+  padding: 1px 4px;
+}
+.fsrs-pill.due {
+  color: var(--accent);
+}
+.fsrs-pill.new {
+  color: var(--gold);
+}
+.fsrs-pill.ok {
+  color: var(--ok);
+}
+.fsrs-meta {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+}
+.fsrs-rate-row {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rosetta-table th,
+.rosetta-table td {
+  vertical-align: top;
+  font-size: 12px;
+}
+.rosetta-table code {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.gap-xs {
+  gap: 4px;
+}
+
+/* Keep single-row toolbar & inline code action headers crisp at half-screen width */
+.toolbar {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.toolbar::-webkit-scrollbar {
+  display: none;
+}
+.toolbar > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.code-actions {
+  gap: 8px;
+}
+.code-actions > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 1180px) {
+  .timer-presets {
+    display: none;
+  }
+  .toolbar {
+    gap: 4px;
+    padding: 0 10px;
+  }
+  .code-actions {
+    gap: 4px;
+    padding: 4px 8px;
+  }
+  .code-actions .ghost.micro {
+    padding: 2px 4px;
+    font-size: 11px;
+  }
+}

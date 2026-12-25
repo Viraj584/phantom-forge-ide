@@ -1,7 +1,7 @@
 use super::*;
 use rusqlite::{params, OptionalExtension, TransactionBehavior::Immediate};
 mod bridge;
-pub use bridge::{ai_route, sensei, tracewise_route};
+pub use bridge::{ai_route, custom_drill, library_route, sensei, tracewise_route};
 
 fn load(path: &Path, key: &str, out: &mut Vec<V>) {
     if path.is_symlink() {
@@ -77,6 +77,18 @@ pub fn catalog(dir: &Path) -> V {
         }
         catalog[key] = V::Array(rows);
     }
+    let mut katas = vec![];
+    for p in [dir.join("katas"), dir.join("katas.json")] {
+        load(&p, "katas", &mut katas);
+    }
+    let mut seen_k = std::collections::HashSet::new();
+    katas.retain(|v| {
+        v["title"].is_string()
+            && v["id"]
+                .as_str()
+                .is_some_and(|s| !s.is_empty() && seen_k.insert(s.to_owned()))
+    });
+    catalog["katas"] = V::Array(katas);
     catalog
 }
 
@@ -156,7 +168,26 @@ pub fn open(state: &Path, c: &V) -> R<Connection> {
                  updated_at INTEGER NOT NULL
              ) STRICT;
              CREATE INDEX IF NOT EXISTS weak_spots_lang ON weak_spots(language, streak, misses DESC);
-             PRAGMA user_version = 3;
+             CREATE TABLE IF NOT EXISTS kata_reviews (
+                 kata_id TEXT PRIMARY KEY,
+                 language TEXT NOT NULL,
+                 stability REAL NOT NULL CHECK (stability > 0),
+                 difficulty REAL NOT NULL CHECK (difficulty BETWEEN 1.0 AND 10.0),
+                 reps INTEGER NOT NULL CHECK (reps >= 0),
+                 lapses INTEGER NOT NULL CHECK (lapses >= 0),
+                 due_at INTEGER NOT NULL,
+                 last_reviewed_at INTEGER NOT NULL
+             ) STRICT;
+             CREATE INDEX IF NOT EXISTS kata_reviews_due ON kata_reviews(language, due_at);
+             CREATE TABLE IF NOT EXISTS error_log (
+                 language TEXT NOT NULL,
+                 category TEXT NOT NULL,
+                 message TEXT NOT NULL,
+                 seen_count INTEGER NOT NULL CHECK (seen_count >= 1),
+                 last_seen_at INTEGER NOT NULL,
+                 PRIMARY KEY (language, category)
+             ) STRICT, WITHOUT ROWID;
+             PRAGMA user_version = 4;
              COMMIT;",
         )?,
         2 => db.execute_batch(
@@ -171,10 +202,53 @@ pub fn open(state: &Path, c: &V) -> R<Connection> {
                  updated_at INTEGER NOT NULL
              ) STRICT;
              CREATE INDEX IF NOT EXISTS weak_spots_lang ON weak_spots(language, streak, misses DESC);
-             PRAGMA user_version = 3;
+             CREATE TABLE IF NOT EXISTS kata_reviews (
+                 kata_id TEXT PRIMARY KEY,
+                 language TEXT NOT NULL,
+                 stability REAL NOT NULL CHECK (stability > 0),
+                 difficulty REAL NOT NULL CHECK (difficulty BETWEEN 1.0 AND 10.0),
+                 reps INTEGER NOT NULL CHECK (reps >= 0),
+                 lapses INTEGER NOT NULL CHECK (lapses >= 0),
+                 due_at INTEGER NOT NULL,
+                 last_reviewed_at INTEGER NOT NULL
+             ) STRICT;
+             CREATE INDEX IF NOT EXISTS kata_reviews_due ON kata_reviews(language, due_at);
+             CREATE TABLE IF NOT EXISTS error_log (
+                 language TEXT NOT NULL,
+                 category TEXT NOT NULL,
+                 message TEXT NOT NULL,
+                 seen_count INTEGER NOT NULL CHECK (seen_count >= 1),
+                 last_seen_at INTEGER NOT NULL,
+                 PRIMARY KEY (language, category)
+             ) STRICT, WITHOUT ROWID;
+             PRAGMA user_version = 4;
              COMMIT;",
         )?,
-        3 => (),
+        3 => db.execute_batch(
+            "BEGIN IMMEDIATE;
+             CREATE TABLE IF NOT EXISTS kata_reviews (
+                 kata_id TEXT PRIMARY KEY,
+                 language TEXT NOT NULL,
+                 stability REAL NOT NULL CHECK (stability > 0),
+                 difficulty REAL NOT NULL CHECK (difficulty BETWEEN 1.0 AND 10.0),
+                 reps INTEGER NOT NULL CHECK (reps >= 0),
+                 lapses INTEGER NOT NULL CHECK (lapses >= 0),
+                 due_at INTEGER NOT NULL,
+                 last_reviewed_at INTEGER NOT NULL
+             ) STRICT;
+             CREATE INDEX IF NOT EXISTS kata_reviews_due ON kata_reviews(language, due_at);
+             CREATE TABLE IF NOT EXISTS error_log (
+                 language TEXT NOT NULL,
+                 category TEXT NOT NULL,
+                 message TEXT NOT NULL,
+                 seen_count INTEGER NOT NULL CHECK (seen_count >= 1),
+                 last_seen_at INTEGER NOT NULL,
+                 PRIMARY KEY (language, category)
+             ) STRICT, WITHOUT ROWID;
+             PRAGMA user_version = 4;
+             COMMIT;",
+        )?,
+        4 => (),
         _ => return Err(E(500, "Unsupported schema")),
     }
     let tx = db.transaction_with_behavior(Immediate)?;
@@ -283,6 +357,32 @@ fn progress(db: &Connection) -> R {
         db,
         "SELECT json_object('question_id',question_id,'lesson_id',lesson_id,'language',language,'topic',topic,'misses',misses,'streak',streak) FROM weak_spots WHERE streak < 3 ORDER BY misses DESC, updated_at DESC LIMIT 50",
     )?;
+    let top_errors: Vec<V> = {
+        let mut st = db.prepare(
+            "SELECT language, category, message, seen_count, last_seen_at FROM error_log ORDER BY seen_count DESC, last_seen_at DESC LIMIT 20",
+        )?;
+        let out = st
+            .query_map([], |r| {
+                let ts: i64 = r.get(4)?;
+                Ok(json!({
+                    "language": r.get::<_, String>(0)?,
+                    "category": r.get::<_, String>(1)?,
+                    "message": r.get::<_, String>(2)?,
+                    "seen_count": r.get::<_, i64>(3)?,
+                    "last_seen_at": stamp(ts),
+                }))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        out
+    };
+    let now_ms = Utc::now().timestamp_millis();
+    let due_katas_count: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM kata_reviews WHERE due_at <= ?",
+            [now_ms],
+            |r| r.get(0),
+        )
+        .unwrap_or(0);
     let mins: i64 = db
         .query_row(
             "SELECT minutes FROM study_log WHERE day_key=?",
@@ -301,6 +401,8 @@ fn progress(db: &Connection) -> R {
         "deadlines": deadlines(db)?,
         "quiz_scores": quiz_scores(db)?,
         "weak_spots": weak_spots,
+        "top_errors": top_errors,
+        "due_katas_count": due_katas_count,
         "study_minutes_today": mins,
         "active_sprint": active_sprint
     }))
@@ -838,6 +940,11 @@ pub async fn handle(a: &App, op: &str, v: &V, status: &mut u16) -> R {
         "POST practice/grade" | "POST boss-exams/grade" => {
             grade(a, v, op == "POST practice/grade").await
         }
+        "GET katas/due" => katas_due(a, v),
+        "POST katas/grade" => grade_kata(a, v).await,
+        "POST katas/rate" => rate_kata(a, v),
+        "POST weak-spots/log" => log_weak_spot(a, v),
+        "GET errors" => list_errors(a, v),
         "GET quiz/pop" => pop_quiz(a, v),
         "POST quiz/grade" => grade_quiz(a, v).await,
         "POST sprints/start" => {
@@ -911,6 +1018,403 @@ pub async fn handle(a: &App, op: &str, v: &V, status: &mut u16) -> R {
         "POST deadlines/sync-desktop" => bridge::sync(a).await,
         _ => Err(MISSING),
     }
+}
+
+// ═══════════════════════ FSRS-4.5 KATAS & ERROR TELEMETRY ═══════════════════════
+
+fn classify_error(stderr: &str) -> (&'static str, String) {
+    let low = stderr.to_lowercase();
+    let first_line = stderr
+        .lines()
+        .find(|l| !l.trim().is_empty())
+        .unwrap_or("runtime or compile failure")
+        .trim()
+        .chars()
+        .take(220)
+        .collect::<String>();
+    let cat = if low.contains("borrow")
+        || low.contains("moved")
+        || low.contains("e0382")
+        || low.contains("e0502")
+        || low.contains("e0499")
+        || low.contains("lifetime")
+    {
+        "borrow_checker"
+    } else if low.contains("addresssanitizer")
+        || low.contains("runtime error:")
+        || low.contains("heap-use-after-free")
+        || low.contains("buffer-overflow")
+        || low.contains("segmentation fault")
+    {
+        "memory_sanitizer"
+    } else if low.contains("mismatched types")
+        || low.contains("typeerror")
+        || low.contains("cannot convert")
+        || low.contains("incompatible")
+    {
+        "type_mismatch"
+    } else if low.contains("indexerror")
+        || low.contains("keyerror")
+        || low.contains("out of bounds")
+        || low.contains("index out of")
+    {
+        "bounds_index"
+    } else if low.contains("nameerror")
+        || low.contains("undeclared")
+        || low.contains("cannot find")
+        || low.contains("not declared")
+    {
+        "undefined_name"
+    } else if low.contains("syntaxerror")
+        || low.contains("indentationerror")
+        || low.contains("expected ")
+    {
+        "syntax_error"
+    } else if low.contains("warning:") || low.contains("clippy") {
+        "warning_lint"
+    } else {
+        "runtime_exception"
+    };
+    (cat, first_line)
+}
+
+pub fn record_run_error(a: &App, req: &V, res: &V) {
+    let Some(lang) = req["language"].as_str() else {
+        return;
+    };
+    let exit_nonzero = res["exit_code"].as_i64().is_some_and(|c| c != 0)
+        || !res["signal"].is_null()
+        || res["stage"].as_str().is_some_and(|s| s != "execute");
+    let stderr = res["stderr"].as_str().unwrap_or("");
+    let has_warn = res["diagnostics"]
+        .as_array()
+        .is_some_and(|d| !d.is_empty());
+    if (!exit_nonzero && !has_warn) || stderr.trim().is_empty() {
+        return;
+    }
+    let (cat, msg) = classify_error(stderr);
+    let now = Utc::now().timestamp_millis();
+    if let Ok(db) = a.db.lock() {
+        let _ = db.execute(
+            "INSERT INTO error_log(language,category,message,seen_count,last_seen_at) VALUES(?,?,?,1,?)
+             ON CONFLICT(language,category) DO UPDATE SET
+               message=excluded.message,
+               seen_count=seen_count+1,
+               last_seen_at=excluded.last_seen_at",
+            params![lang, cat, msg, now],
+        );
+    }
+}
+
+fn list_errors(a: &App, v: &V) -> R {
+    let db = a.db.lock().unwrap();
+    let lang = v.get("language").and_then(V::as_str);
+    let items: Vec<V> = if let Some(l) = lang {
+        let mut st = db.prepare(
+            "SELECT language, category, message, seen_count, last_seen_at FROM error_log WHERE language=? ORDER BY seen_count DESC, last_seen_at DESC LIMIT 20",
+        )?;
+        let out = st
+            .query_map([l], |r| {
+                let ts: i64 = r.get(4)?;
+                Ok(json!({
+                    "language": r.get::<_, String>(0)?,
+                    "category": r.get::<_, String>(1)?,
+                    "message": r.get::<_, String>(2)?,
+                    "seen_count": r.get::<_, i64>(3)?,
+                    "last_seen_at": stamp(ts),
+                }))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        out
+    } else {
+        let mut st = db.prepare(
+            "SELECT language, category, message, seen_count, last_seen_at FROM error_log ORDER BY seen_count DESC, last_seen_at DESC LIMIT 30",
+        )?;
+        let out = st
+            .query_map([], |r| {
+                let ts: i64 = r.get(4)?;
+                Ok(json!({
+                    "language": r.get::<_, String>(0)?,
+                    "category": r.get::<_, String>(1)?,
+                    "message": r.get::<_, String>(2)?,
+                    "seen_count": r.get::<_, i64>(3)?,
+                    "last_seen_at": stamp(ts),
+                }))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        out
+    };
+    Ok(json!({ "items": items }))
+}
+
+fn log_weak_spot(a: &App, v: &V) -> R {
+    let qid = field(v, "id")?;
+    let lid = field(v, "lesson_id")?;
+    let lang = field(v, "language")?;
+    let topic = field(v, "topic")?;
+    let now = Utc::now().timestamp_millis();
+    let db = a.db.lock().unwrap();
+    db.execute(
+        "INSERT INTO weak_spots(question_id,lesson_id,language,topic,misses,streak,updated_at) VALUES(?,?,?,?,1,0,?)
+         ON CONFLICT(question_id) DO UPDATE SET misses=misses+1, streak=0, updated_at=excluded.updated_at",
+        params![qid, lid, lang, topic, now],
+    )?;
+    Ok(json!({ "ok": true }))
+}
+
+/// FSRS-4.5 simplified scheduler: rating 1=Again, 2=Hard, 3=Good, 4=Easy
+fn fsrs_next(
+    prev: Option<(f64, f64, i64, i64, i64)>,
+    rating: u8,
+    now_ms: i64,
+) -> (f64, f64, i64, i64, f64, i64) {
+    let day_ms: f64 = 86_400_000.0;
+    let init_s = [0.4_f64, 1.2, 3.0, 8.0];
+    let init_d = [7.2_f64, 6.1, 5.0, 3.6];
+    let idx = (rating.clamp(1, 4) - 1) as usize;
+    let (s, d, reps, lapses) = match prev {
+        None => (
+            init_s[idx],
+            init_d[idx],
+            1,
+            if rating == 1 { 1 } else { 0 },
+        ),
+        Some((ps, pd, preps, plapses, plast)) => {
+            let elapsed = ((now_ms - plast).max(0) as f64) / day_ms;
+            let r = (1.0 + elapsed / (9.0 * ps.max(0.1))).powf(-1.0);
+            let next_d = (pd - 0.55 * ((rating as f64) - 3.0))
+                .mul_add(0.9, 5.0 * 0.1)
+                .clamp(1.0, 10.0);
+            let next_s = if rating == 1 {
+                (ps * 0.35).max(0.25)
+            } else {
+                let hard_pen = if rating == 2 { 0.82 } else { 1.0 };
+                let easy_bonus = if rating == 4 { 1.35 } else { 1.0 };
+                let factor = 1.0
+                    + (11.0 - next_d)
+                        * ps.powf(-0.18)
+                        * (((1.0 - r) * 9.0).exp() - 1.0).max(0.25)
+                        * hard_pen
+                        * easy_bonus
+                        * 0.18;
+                (ps * factor).clamp(0.4, 365.0)
+            };
+            (
+                next_s,
+                next_d,
+                preps + 1,
+                plapses + if rating == 1 { 1 } else { 0 },
+            )
+        }
+    };
+    let interval_days = if rating == 1 {
+        0.04 // ~1 hour re-learning step on Again
+    } else {
+        s.round().clamp(1.0, 365.0)
+    };
+    let due_at = now_ms + (interval_days * day_ms) as i64;
+    (s, d, reps, lapses, interval_days, due_at)
+}
+
+fn kata_fsrs_json(
+    row: Option<(f64, f64, i64, i64, i64, i64)>,
+    now_ms: i64,
+) -> V {
+    match row {
+        None => json!({
+            "status": "new",
+            "stability": 0.0,
+            "difficulty": 5.0,
+            "reps": 0,
+            "lapses": 0,
+            "due_at": null,
+            "interval_days": 0
+        }),
+        Some((s, d, reps, lapses, due_at, last_at)) => {
+            let status = if due_at <= now_ms { "due" } else { "scheduled" };
+            let iv = (((due_at - last_at).max(0) as f64) / 86_400_000.0 * 10.0).round() / 10.0;
+            json!({
+                "status": status,
+                "stability": (s * 100.0).round() / 100.0,
+                "difficulty": (d * 100.0).round() / 100.0,
+                "reps": reps,
+                "lapses": lapses,
+                "due_at": stamp(due_at),
+                "interval_days": iv
+            })
+        }
+    }
+}
+
+fn katas_due(a: &App, v: &V) -> R {
+    let lang = v.get("language").and_then(V::as_str);
+    let limit = v
+        .get("limit")
+        .and_then(|x| x.as_u64().or_else(|| x.as_str()?.parse().ok()))
+        .unwrap_or(15)
+        .clamp(1, 50) as usize;
+    let now = Utc::now().timestamp_millis();
+    let db = a.db.lock().unwrap();
+    let mut rev_map = std::collections::HashMap::<String, (f64, f64, i64, i64, i64, i64)>::new();
+    {
+        let mut st = db.prepare(
+            "SELECT kata_id, stability, difficulty, reps, lapses, due_at, last_reviewed_at FROM kata_reviews",
+        )?;
+        for row in st.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                (
+                    r.get::<_, f64>(1)?,
+                    r.get::<_, f64>(2)?,
+                    r.get::<_, i64>(3)?,
+                    r.get::<_, i64>(4)?,
+                    r.get::<_, i64>(5)?,
+                    r.get::<_, i64>(6)?,
+                ),
+            ))
+        })? {
+            if let Ok((kid, state)) = row {
+                rev_map.insert(kid, state);
+            }
+        }
+    }
+    let all = a.catalog["katas"].as_array().cloned().unwrap_or_default();
+    let mut scored: Vec<(u8, i64, V)> = vec![];
+    let mut due_count = 0usize;
+    let mut total_count = 0usize;
+    for k in all {
+        if let Some(l) = lang {
+            if k["language"].as_str() != Some(l) {
+                continue;
+            }
+        }
+        total_count += 1;
+        let kid = k["id"].as_str().unwrap_or("");
+        let state = rev_map.get(kid).copied();
+        let (prio, sort_ts) = match state {
+            Some((_, _, _, _, due_at, _)) if due_at <= now => {
+                due_count += 1;
+                (0u8, due_at)
+            }
+            None => (1u8, k["phase"].as_i64().unwrap_or(0)),
+            Some((_, _, _, _, due_at, _)) => (2u8, due_at),
+        };
+        let pub_kata = json!({
+            "id": k["id"],
+            "title": k["title"],
+            "language": k["language"],
+            "phase": k["phase"],
+            "topic": k["topic"],
+            "prompt_md": k["prompt_md"],
+            "signature_hint": k["signature_hint"],
+            "starter": k["starter"],
+            "target_seconds": k["target_seconds"].as_u64().unwrap_or(90),
+            "examples": k["examples"],
+            "fsrs": kata_fsrs_json(state, now),
+        });
+        scored.push((prio, sort_ts, pub_kata));
+    }
+    scored.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
+    let items: Vec<V> = scored.into_iter().take(limit).map(|x| x.2).collect();
+    Ok(json!({
+        "due_count": due_count,
+        "total_count": total_count,
+        "items": items
+    }))
+}
+
+fn save_kata_rating(db: &Connection, kid: &str, lang: &str, rating: u8, now: i64) -> R<V> {
+    let prev: Option<(f64, f64, i64, i64, i64)> = db
+        .query_row(
+            "SELECT stability, difficulty, reps, lapses, last_reviewed_at FROM kata_reviews WHERE kata_id=?",
+            [kid],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+        )
+        .optional()?;
+    let (s, d, reps, lapses, _iv, due_at) = fsrs_next(prev, rating, now);
+    db.execute(
+        "INSERT INTO kata_reviews(kata_id,language,stability,difficulty,reps,lapses,due_at,last_reviewed_at) VALUES(?,?,?,?,?,?,?,?)
+         ON CONFLICT(kata_id) DO UPDATE SET stability=excluded.stability, difficulty=excluded.difficulty, reps=excluded.reps, lapses=excluded.lapses, due_at=excluded.due_at, last_reviewed_at=excluded.last_reviewed_at",
+        params![kid, lang, s, d, reps, lapses, due_at, now],
+    )?;
+    let _ = log_study(db, 3);
+    Ok(kata_fsrs_json(Some((s, d, reps, lapses, due_at, now)), now))
+}
+
+async fn grade_kata(a: &App, v: &V) -> R {
+    let kid = field(v, "kata_id")?;
+    let kata = a.catalog["katas"]
+        .as_array()
+        .and_then(|arr| arr.iter().find(|k| k["id"].as_str() == Some(kid)))
+        .ok_or(MISSING)?;
+    let lang = field(v, "language")?;
+    if kata["language"].as_str() != Some(lang) {
+        return Err(BAD);
+    }
+    let tests = cases(kata);
+    if tests.is_empty() {
+        return Err(BAD);
+    }
+    let mut passed_tests = 0usize;
+    let mut diag = json!([]);
+    for t in &tests {
+        let (ok, build, d) = check(v, t).await?;
+        if build {
+            diag = d;
+            break;
+        }
+        if ok {
+            passed_tests += 1;
+        }
+    }
+    let total_tests = tests.len();
+    let passed = passed_tests == total_tests;
+    let rating = v
+        .get("rating")
+        .and_then(V::as_u64)
+        .map(|r| r.clamp(1, 4) as u8)
+        .unwrap_or(if passed { 3 } else { 1 });
+    let now = Utc::now().timestamp_millis();
+    let fsrs = {
+        let db = a.db.lock().unwrap();
+        save_kata_rating(&db, kid, lang, rating, now)?
+    };
+    let feedback = if passed {
+        format!(
+            "Recall verified ({passed_tests}/{total_tests} tests passed). Rate Again/Hard/Good/Easy to tune FSRS interval."
+        )
+    } else {
+        format!(
+            "Passed {passed_tests}/{total_tests} tests — scheduled for rapid re-recall."
+        )
+    };
+    Ok(json!({
+        "kata_id": kid,
+        "passed": passed,
+        "passed_tests": passed_tests,
+        "total_tests": total_tests,
+        "feedback": feedback,
+        "diagnostics": diag,
+        "fsrs": fsrs
+    }))
+}
+
+fn rate_kata(a: &App, v: &V) -> R {
+    let kid = field(v, "kata_id")?;
+    let kata = a.catalog["katas"]
+        .as_array()
+        .and_then(|arr| arr.iter().find(|k| k["id"].as_str() == Some(kid)))
+        .ok_or(MISSING)?;
+    let lang = kata["language"].as_str().unwrap_or("python");
+    let rating = v
+        .get("rating")
+        .and_then(V::as_u64)
+        .filter(|r| (1..=4).contains(r))
+        .ok_or(BAD)? as u8;
+    let now = Utc::now().timestamp_millis();
+    let db = a.db.lock().unwrap();
+    let fsrs = save_kata_rating(&db, kid, lang, rating, now)?;
+    Ok(json!({ "kata_id": kid, "fsrs": fsrs }))
 }
 
 #[cfg(test)]

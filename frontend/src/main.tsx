@@ -27,6 +27,9 @@ import {
   ChevronDown,
   ChevronRight,
   Download,
+  ShieldCheck,
+  Brain,
+  Eye,
 } from "lucide-react";
 import type {
   Language,
@@ -59,6 +62,7 @@ import { Projects } from "./Projects";
 import { TracewisePanel } from "./Tracewise";
 import { CommandPalette } from "./CommandPalette";
 import { SyntaxSheet } from "./SyntaxSheet";
+import { DailyQueue } from "./DailyQueue";
 import "@fontsource/barlow-condensed/latin-800-italic.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "./style.css";
@@ -110,6 +114,9 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
     [popQuizOpen, setPopQuizOpen] = useState(false),
     [paletteOpen, setPaletteOpen] = useState(false),
     [syntaxOpen, setSyntaxOpen] = useState(false),
+    [dailyRecall, setDailyRecall] = useState(false),
+    [strictMode, setStrictMode] = useState(true),
+    [predictMode, setPredictMode] = useState(false),
     [focusReader, setFocusReader] = useState(false),
     [highlightQuote, setHighlightQuote] = useState(""),
     [collapsedPhases, setCollapsedPhases] = useState<Record<string, boolean>>({});
@@ -150,7 +157,8 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
     exam = projects && boss,
     grading = exam || mode === "Practice";
   const gallery = projects && !boss,
-    pipeline = learn && lab;
+    pipeline = learn && lab && !dailyRecall,
+    recallView = learn && dailyRecall;
   const info = languages.find((l) => l.id === language) ?? languages[0];
   const slot = mode + language;
   const catalog = learn ? lessons : exam ? exams : practice;
@@ -188,6 +196,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
       language: Language;
       opt_level: OptLevel;
       stdin: string;
+      strict: boolean;
     }): Promise<Grade | RunResult> => {
       const submission = { language: request.language, source: request.source };
       if (!request.grade)
@@ -195,6 +204,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
           ...submission,
           opt_level: request.opt_level,
           stdin: request.stdin,
+          strict: request.strict,
         });
       if (!challenge || (exam && Date.now() >= end))
         throw Error("Start the exam first");
@@ -223,7 +233,15 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
   function run(grade = false) {
     if (focusReader) setFocusReader(false);
     panel("output");
-    output.mutate({ key, source, language, grade, opt_level, stdin });
+    output.mutate({
+      key,
+      source,
+      language,
+      grade,
+      opt_level,
+      stdin,
+      strict: strictMode,
+    });
   }
   function edit(text: string) {
     update((old) => ({ ...old, [key]: text }));
@@ -331,6 +349,13 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
       if (e.altKey && e.key.toLowerCase() === "s") {
         e.preventDefault();
         setSyntaxOpen((v) => !v);
+        return;
+      }
+      if (e.altKey && e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        navigate("Learn");
+        setLab(false);
+        setDailyRecall((v) => !v);
         return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -479,6 +504,8 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
       <Reader
         text={"body_md" in item ? item.body_md : item.prompt_md}
         onLoadCode={loadSnippetIntoEditor}
+        predictDefault={predictMode}
+        lessonId={lessonItem?.id}
       />
       {lessonItem && (
         <>
@@ -673,11 +700,41 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
       <div className="toolbar">
         {learn && (
           <>
-            <button className="ghost" aria-pressed={!lab} onClick={() => setLab(false)}>
-              Mastery Track
+            <button
+              className="ghost"
+              aria-pressed={!lab && !dailyRecall}
+              onClick={() => {
+                setLab(false);
+                setDailyRecall(false);
+              }}
+              title="5-Phase Mastery Curriculum Track"
+            >
+              Track
             </button>
-            <button className="ghost" aria-pressed={lab} onClick={() => setLab(true)}>
-              Pipeline Lab
+            <button
+              className="ghost"
+              aria-pressed={dailyRecall}
+              onClick={() => {
+                setLab(false);
+                setDailyRecall(true);
+              }}
+              title="FSRS Write-From-Memory Daily Recall Queue & Port-This (Alt+R)"
+            >
+              <Brain /> Recall
+              {(progress.data?.due_katas_count ?? 0) > 0 && (
+                <span className="count-tag">{progress.data?.due_katas_count}</span>
+              )}
+            </button>
+            <button
+              className="ghost"
+              aria-pressed={lab && !dailyRecall}
+              onClick={() => {
+                setDailyRecall(false);
+                setLab(true);
+              }}
+              title="Interactive Compiler Pipeline Lab"
+            >
+              Pipeline
             </button>
             <span className="sep-v" />
           </>
@@ -711,10 +768,20 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
             <button
               className="ghost"
               onClick={() => setSyntaxOpen(true)}
-              title="Complete Language Syntax Cheat-Sheet (Alt+S)"
+              title="Syntax Cheat-Sheet & 4-Language Rosetta Bridge (Alt+S)"
             >
               <BookMarked /> Syntax
             </button>
+            {learn && !recallView && (
+              <button
+                className="ghost"
+                aria-pressed={predictMode}
+                onClick={() => setPredictMode((v) => !v)}
+                title="PRIMM Predict-Before-Run: require output prediction before inline Run reveals stdout"
+              >
+                <Eye /> Predict
+              </button>
+            )}
             {(learn || mode === "Practice") && (
               <>
                 <button
@@ -722,7 +789,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                   onClick={() => setPopQuizOpen(true)}
                   title="Timed 5-question rapid-fire quiz (Weak Spots prioritized)"
                 >
-                  <Zap /> Rapid Test
+                  <Zap /> Quiz
                   {langWeakSpots.length > 0 && (
                     <span className="count-tag">{langWeakSpots.length}</span>
                   )}
@@ -789,31 +856,41 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
                 title="Expand lecture reader for distraction-free study"
               >
                 {focusReader ? <Minimize2 /> : <Maximize2 />}
-                <span>{focusReader ? "Split Lab" : "Focus Reader"}</span>
+                <span>{focusReader ? "Split" : "Focus"}</span>
               </button>
             )}
             {!info.available && (
               <small className="bad">Missing {info.missing_tools.join(", ")}</small>
             )}
             <button
-              className={grading ? "subtle" : "primary"}
-              disabled={
-                !info.available ||
-                locked ||
-                output.isPending ||
-                (!code && !item)
-              }
-              onClick={() => run()}
+              className={"ghost " + (strictMode ? "gold-text" : "")}
+              aria-pressed={strictMode}
+              onClick={() => setStrictMode((v) => !v)}
+              title="Strict Coach Mode: C/C++ ASan+UBSan+-Wall, Rust Clippy, Python AST trap lint"
             >
-              <Play />
-              {output.isPending
-                ? "Running…"
-                : info.mode === "compile"
-                  ? "Run"
-                  : info.mode === "assemble"
-                    ? "Assemble"
-                    : "Run"}
+              <ShieldCheck /> Strict
             </button>
+            {!recallView && (
+              <button
+                className={grading ? "subtle" : "primary"}
+                disabled={
+                  !info.available ||
+                  locked ||
+                  output.isPending ||
+                  (!code && !item)
+                }
+                onClick={() => run()}
+              >
+                <Play />
+                {output.isPending
+                  ? "Running…"
+                  : info.mode === "compile"
+                    ? "Run"
+                    : info.mode === "assemble"
+                      ? "Assemble"
+                      : "Run"}
+              </button>
+            )}
             {grading && (
               <button
                 className="primary"
@@ -830,7 +907,9 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
       </div>
 
       <div className="work">
-        {pipeline ? (
+        {recallView ? (
+          <DailyQueue language={language} strict={strictMode} />
+        ) : pipeline ? (
           <Pipeline />
         ) : gallery ? (
           <Projects languages={languages} progress={progress.data} now={now} />
@@ -1076,15 +1155,19 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
         onPickLesson={(l) => {
           navigate("Learn");
           setLab(false);
+          setDailyRecall(false);
           pick(l.language);
           choose((prev) => ({ ...prev, ["Learn" + l.language]: l.id }));
         }}
         onAction={(act) => {
           if (act === "pop-quiz") setPopQuizOpen(true);
           else if (act === "syntax") setSyntaxOpen(true);
+          else if (act === "daily-recall") { navigate("Learn"); setLab(false); setDailyRecall(true); }
+          else if (act === "strict") setStrictMode((v) => !v);
+          else if (act === "predict") setPredictMode((v) => !v);
           else if (act === "ai") { setTracewiseOpen(false); show((v) => !v); }
           else if (act === "tracewise") { show(false); setTracewiseOpen((v) => !v); }
-          else if (act === "focus") { navigate("Learn"); setLab(false); setFocusReader((v) => !v); }
+          else if (act === "focus") { navigate("Learn"); setLab(false); setDailyRecall(false); setFocusReader((v) => !v); }
           else if (act === "sprint-2d" || act === "sprint-3d" || act === "sprint-5d") {
             const d = act === "sprint-2d" ? 2 : act === "sprint-3d" ? 3 : 5;
             void api("POST /api/sprints/start", {

@@ -43,6 +43,7 @@ export interface RunRequest extends Submission {
   opt_level?: OptLevel
   stdin?: string
   timeout_ms?: number
+  strict?: boolean
 }
 export interface RunResult {
   stage: "compile" | "assemble" | "link" | "execute"
@@ -53,6 +54,7 @@ export interface RunResult {
   duration_ms: number
   timed_out: boolean
   truncated: boolean
+  strict?: boolean
   diagnostics: Diagnostic[]
 }
 export interface XrayRequest extends Submission {
@@ -163,6 +165,67 @@ export interface WeakSpot {
   misses: number
   streak: number
 }
+export interface KataFsrsState {
+  status: "new" | "due" | "scheduled"
+  stability: number
+  difficulty: number
+  reps: number
+  lapses: number
+  due_at: Timestamp | null
+  interval_days: number
+}
+export interface Kata {
+  id: string
+  title: string
+  language: Language
+  phase: number
+  topic: string
+  prompt_md: string
+  signature_hint: string
+  starter: string
+  target_seconds: number
+  examples: { stdin: string; stdout: string }[]
+  fsrs: KataFsrsState
+}
+export interface KataGradeResult {
+  kata_id: string
+  passed: boolean
+  passed_tests: number
+  total_tests: number
+  feedback: string
+  diagnostics: Diagnostic[]
+  fsrs: KataFsrsState
+}
+export interface ErrorPattern {
+  language: Language
+  category: string
+  message: string
+  seen_count: number
+  last_seen_at: Timestamp
+}
+export interface CustomDrill {
+  title: string
+  language: Language
+  topic: string
+  based_on: string
+  prompt_md: string
+  broken_code: string
+  expected_stdout: string
+  hint: string
+  provider: "ollama" | "openai" | "fallback"
+}
+export interface BookEntry {
+  filename: string
+  folder: string
+  chunks: number
+  chars: number
+}
+export interface LibraryStatus {
+  library_dir: string
+  book_count: number
+  total_chunks: number
+  books: BookEntry[]
+}
 export interface Lesson {
   id: string
   title: string
@@ -239,6 +302,8 @@ export interface Progress {
   deadlines: Deadline[]
   quiz_scores?: Record<string, { best: number; total: number; attempts: number }>
   weak_spots?: WeakSpot[]
+  top_errors?: ErrorPattern[]
+  due_katas_count?: number
   study_minutes_today?: number
   active_sprint?: ActiveSprint | null
 }
@@ -281,6 +346,7 @@ export type SenseiRequest = {
   lecture_title?: string
   lecture_md?: string
   history?: ChatTurn[]
+  socratic?: boolean
 } & (
   | { mode: "hint"; tier: 1 | 2 | 3 }
   | { mode: "explain" | "review" | "chat"; tier?: never }
@@ -353,6 +419,14 @@ export interface Api {
   "POST /api/sprints/start": Endpoint<SprintStartRequest, SprintStartResult>
   "GET /api/quiz/pop": Endpoint<{ language: Language; count?: number }, { questions: PopQuizQuestion[] }>
   "POST /api/quiz/grade": Endpoint<QuizGradeRequest, QuizGradeResult>
+  "POST /api/weak-spots/log": Endpoint<{ id: string; lesson_id: string; language: Language; topic: string }, { ok: boolean }>
+  "GET /api/katas/due": Endpoint<{ language?: Language; limit?: number }, { due_count: number; total_count: number; items: Kata[] }>
+  "POST /api/katas/grade": Endpoint<Submission & { kata_id: string; rating?: 1 | 2 | 3 | 4 }, KataGradeResult>
+  "POST /api/katas/rate": Endpoint<{ kata_id: string; rating: 1 | 2 | 3 | 4 }, { kata_id: string; fsrs: KataFsrsState }>
+  "GET /api/errors": Endpoint<{ language?: Language }, { items: ErrorPattern[] }>
+  "POST /api/ai/custom-drill": Endpoint<{ language: Language }, CustomDrill>
+  "GET /api/library": Endpoint<void, LibraryStatus>
+  "POST /api/library/reindex": Endpoint<Record<string, never>, LibraryStatus>
   "GET /api/ai/status": Endpoint<void, AiStatus>
   "POST /api/ai/config": Endpoint<AiConfigRequest, AiStatus>
   "POST /api/sensei": Endpoint<SenseiRequest, SenseiResult>

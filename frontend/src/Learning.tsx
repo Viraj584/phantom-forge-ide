@@ -19,6 +19,10 @@ import {
   Code2,
   Play,
   Wrench,
+  Eye,
+  GraduationCap,
+  BookOpen,
+  RefreshCw,
   X,
 } from "lucide-react";
 import { api, client, refresh } from "./api";
@@ -26,6 +30,7 @@ import type {
   AstNode,
   BuiltinRef,
   ChatTurn,
+  CustomDrill,
   Language,
   PopQuizQuestion,
   Progress,
@@ -64,14 +69,25 @@ function CodeBlock({
   lang,
   onLoadCode,
   allowInlineRun = false,
+  predictDefault = false,
+  lessonId,
 }: {
   code: string;
   lang: string;
   onLoadCode?: (src: string) => void;
   allowInlineRun?: boolean;
+  predictDefault?: boolean;
+  lessonId?: string;
 }) {
   const [copied, setCopied] = useState(false);
   const [inlineOut, setInlineOut] = useState<RunResult | null>(null);
+  const [predictOpen, setPredictOpen] = useState(false);
+  const [guess, setGuess] = useState("");
+  const [predictResult, setPredictResult] = useState<{
+    matched: boolean;
+    actual: string;
+    expected: string;
+  } | null>(null);
   const prismLang = normalizePrismLang(lang);
   const runLang = allowInlineRun ? toRunLanguage(lang) : null;
   const isDiagram = prismLang === "plain";
@@ -80,6 +96,32 @@ function CodeBlock({
     mutationFn: () =>
       api("POST /api/run", { language: runLang!, source: code, opt_level: "-O0" }),
     onSuccess: (res) => setInlineOut(res),
+  });
+
+  const checkPredict = useMutation({
+    mutationFn: async () => {
+      const res = await api("POST /api/run", {
+        language: runLang!,
+        source: code,
+        opt_level: "-O0",
+      });
+      setInlineOut(res);
+      const actual = (res.stdout || res.stderr).replace(/\r\n/g, "\n").trim();
+      const expected = guess.replace(/\r\n/g, "\n").trim();
+      const matched = actual === expected;
+      if (!matched && runLang) {
+        const hash = code.slice(0, 28).replace(/\W+/g, "_");
+        await api("POST /api/weak-spots/log", {
+          id: `predict:${lessonId ?? "snippet"}:${hash}`,
+          lesson_id: lessonId ?? "snippet",
+          language: runLang,
+          topic: "Predict-Before-Run Output",
+        }).catch(() => {});
+        refresh();
+      }
+      return { matched, actual, expected };
+    },
+    onSuccess: (r) => setPredictResult(r),
   });
 
   function copy() {
@@ -95,15 +137,39 @@ function CodeBlock({
           <span className="code-lang">{lang || prismLang}</span>
           <span className="fill" />
           {runLang && (
-            <button
-              type="button"
-              className="ghost micro ok"
-              disabled={inlineRun.isPending}
-              onClick={() => inlineRun.mutate()}
-              title="Run this snippet inline right inside the lecture"
-            >
-              <Play /> {inlineRun.isPending ? "Running…" : "Run"}
-            </button>
+            <>
+              <button
+                type="button"
+                className="ghost micro gold-text"
+                aria-pressed={predictOpen}
+                onClick={() => {
+                  setPredictOpen((v) => !v);
+                  setPredictResult(null);
+                }}
+                title="PRIMM Predict-Before-Run: type expected output before running"
+              >
+                <Eye /> Predict
+              </button>
+              <button
+                type="button"
+                className="ghost micro ok"
+                disabled={inlineRun.isPending}
+                onClick={() => {
+                  if (predictDefault && !predictResult && !predictOpen) {
+                    setPredictOpen(true);
+                    return;
+                  }
+                  inlineRun.mutate();
+                }}
+                title={
+                  predictDefault && !predictResult
+                    ? "Predict Mode active: enter prediction first"
+                    : "Run this snippet inline right inside the lecture"
+                }
+              >
+                <Play /> {inlineRun.isPending ? "Running…" : "Run"}
+              </button>
+            </>
           )}
           <button type="button" className="ghost micro" onClick={copy}>
             {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy"}
@@ -112,9 +178,10 @@ function CodeBlock({
             <button
               type="button"
               className="ghost micro accent-text"
+              title="Load snippet into the split editor"
               onClick={() => onLoadCode(code)}
             >
-              <Code2 /> Load in Editor
+              <Code2 /> Editor
             </button>
           )}
         </div>
@@ -135,6 +202,62 @@ function CodeBlock({
             </pre>
           )}
         </Highlight>
+      )}
+      {predictOpen && runLang && (
+        <div className="predict-strip">
+          <small className="gold-text mono">
+            PRIMM · PREDICT EXACT OUTPUT BEFORE REVEALING
+          </small>
+          <textarea
+            rows={2}
+            className="predict-input"
+            placeholder="Type exact stdout you expect (Enter to check, Shift+Enter for newline)…"
+            value={guess}
+            onChange={(e) => setGuess(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && guess.trim()) {
+                e.preventDefault();
+                checkPredict.mutate();
+              }
+            }}
+          />
+          <div className="row gap-sm">
+            <button
+              type="button"
+              className="primary micro"
+              disabled={!guess.trim() || checkPredict.isPending}
+              onClick={() => checkPredict.mutate()}
+            >
+              {checkPredict.isPending ? "Running…" : "Check Prediction"}
+            </button>
+            <button
+              type="button"
+              className="ghost micro"
+              onClick={() => setPredictOpen(false)}
+            >
+              Cancel
+            </button>
+            {predictResult && (
+              <span className={predictResult.matched ? "ok mono" : "bad mono"}>
+                {predictResult.matched
+                  ? "✓ Exact match!"
+                  : "✗ Mismatch — logged to Weak Spots"}
+              </span>
+            )}
+          </div>
+          {predictResult && !predictResult.matched && (
+            <div className="predict-diff">
+              <div>
+                <small className="muted-copy">Your prediction</small>
+                <pre className="inline-stderr">{predictResult.expected || "(empty)"}</pre>
+              </div>
+              <div>
+                <small className="muted-copy">Actual output</small>
+                <pre className="inline-stdout">{predictResult.actual || "(empty)"}</pre>
+              </div>
+            </div>
+          )}
+        </div>
       )}
       {(inlineOut || inlineRun.error) && (
         <div className="inline-run-out">
@@ -168,10 +291,14 @@ export function Reader({
   text,
   onLoadCode,
   allowInlineRun = true,
+  predictDefault = false,
+  lessonId,
 }: {
   text: string;
   onLoadCode?: (code: string) => void;
   allowInlineRun?: boolean;
+  predictDefault?: boolean;
+  lessonId?: string;
 }) {
   return (
     <article className="monograph">
@@ -193,6 +320,8 @@ export function Reader({
                 code={raw}
                 lang={match?.[1] ?? "text"}
                 allowInlineRun={allowInlineRun}
+                predictDefault={predictDefault}
+                lessonId={lessonId}
                 onLoadCode={match?.[1] && normalizePrismLang(match[1]) !== "plain" ? onLoadCode : undefined}
               />
             );
@@ -933,10 +1062,29 @@ export function Sensei({
   const [question, set] = useState("");
   const [history, setHistory] = useState<(ChatTurn & { meta?: string })[]>([]);
   const [showCfg, setShowCfg] = useState(false);
+  const [showBooks, setShowBooks] = useState(false);
+  const [socratic, setSocratic] = useState(true);
+  const [customDrill, setCustomDrill] = useState<CustomDrill | null>(null);
 
   const aiStatus = useQuery({
     queryKey: ["ai-status"],
     queryFn: ({ signal }) => api("GET /api/ai/status", undefined, signal),
+  });
+
+  const libQuery = useQuery({
+    queryKey: ["library-status"],
+    queryFn: ({ signal }) => api("GET /api/library", undefined, signal),
+  });
+
+  const reindexMut = useMutation({
+    mutationFn: () => api("POST /api/library/reindex", {}),
+    onSuccess: (res) => client.setQueryData(["library-status"], res),
+  });
+
+  const drillMut = useMutation({
+    mutationFn: () =>
+      api("POST /api/ai/custom-drill", { language: draft.language }),
+    onSuccess: (res) => setCustomDrill(res),
   });
 
   const [provider, setProvider] = useState<"ollama" | "openai">("ollama");
@@ -983,6 +1131,7 @@ export function Sensei({
         lecture_title: lectureTitle,
         lecture_md: lectureMd,
         history: cleanHist,
+        socratic,
         question: [prompt, qWithHighlight].filter(Boolean).join("\n"),
         ...(typeof opts.choice === "number"
           ? { mode: "hint", tier: opts.choice }
@@ -1019,10 +1168,32 @@ export function Sensei({
           ● {st?.connected ? st.model : "Offline"}
         </span>
         <button
+          className="ghost micro"
+          title="Socratic Coach: asks guiding questions before revealing code"
+          aria-pressed={socratic}
+          onClick={() => setSocratic((v) => !v)}
+        >
+          <GraduationCap /> Socratic
+        </button>
+        <button
+          className="ghost icon-only"
+          title="Personal Books Library (RAG)"
+          aria-pressed={showBooks}
+          onClick={() => {
+            setShowBooks((v) => !v);
+            setShowCfg(false);
+          }}
+        >
+          <BookOpen />
+        </button>
+        <button
           className="ghost icon-only"
           title="Configure Local AI"
           aria-pressed={showCfg}
-          onClick={() => setShowCfg(!showCfg)}
+          onClick={() => {
+            setShowCfg(!showCfg);
+            setShowBooks(false);
+          }}
         >
           <Settings2 />
         </button>
@@ -1030,6 +1201,32 @@ export function Sensei({
           <X />
         </button>
       </div>
+
+      {showBooks && (
+        <div className="drawer-sub col-gap">
+          <div className="row gap-sm">
+            <small className="gold-text mono fill">PERSONAL BOOKS LIBRARY</small>
+            <button
+              className="ghost micro"
+              disabled={reindexMut.isPending}
+              onClick={() => reindexMut.mutate()}
+            >
+              <RefreshCw /> {reindexMut.isPending ? "Indexing…" : "Reindex"}
+            </button>
+          </div>
+          <small className="muted-copy mono">
+            Drop PDF / MD / TXT books into: {libQuery.data?.library_dir ?? "~/PhantomForge/library"}
+          </small>
+          <small className="ok mono">
+            {libQuery.data?.book_count ?? 0} book(s) indexed · {libQuery.data?.total_chunks ?? 0} searchable chunks
+          </small>
+          {libQuery.data?.books.map((b) => (
+            <small key={b.folder + b.filename} className="muted-copy">
+              • {b.folder ? `${b.folder}/` : ""}{b.filename} ({b.chunks} chunks)
+            </small>
+          ))}
+        </div>
+      )}
 
       {showCfg && (
         <div className="drawer-sub col-gap">
@@ -1132,6 +1329,49 @@ export function Sensei({
       )}
 
       <div className="grow scroll drawer-body col-gap">
+        <div className="row gap-xs" style={{ flexWrap: "wrap" }}>
+          <button
+            className="ghost micro accent-text"
+            disabled={drillMut.isPending}
+            onClick={() => drillMut.mutate()}
+            title="Synthesize a custom repair drill targeting your recent compiler errors & weak spots"
+          >
+            <Wrench /> {drillMut.isPending ? "Generating Drill…" : "Drill My Mistakes"}
+          </button>
+          <small className="muted-copy">
+            {socratic ? "Socratic Coach ON" : "Direct Answers"}
+            {(libQuery.data?.book_count ?? 0) > 0
+              ? ` · ${libQuery.data?.book_count} books linked`
+              : ""}
+          </small>
+        </div>
+
+        {customDrill && (
+          <div className="quote-strip col-gap">
+            <div className="row gap-sm">
+              <small className="gold-text mono fill">CUSTOM MISTAKE DRILL · {customDrill.topic}</small>
+              <button className="ghost icon-only micro" onClick={() => setCustomDrill(null)}>
+                <X />
+              </button>
+            </div>
+            <strong>{customDrill.title}</strong>
+            <small className="muted-copy">Based on: {customDrill.based_on}</small>
+            <p className="quote-preview">{customDrill.prompt_md}</p>
+            <small className="muted-copy">Expected stdout: <code className="inline-code">{customDrill.expected_stdout.trim()}</code></small>
+            <div className="row gap-sm">
+              {onLoadCode && (
+                <button
+                  className="primary micro"
+                  onClick={() => onLoadCode(customDrill.broken_code)}
+                >
+                  <Code2 /> Load Broken Code
+                </button>
+              )}
+              <small className="muted-copy">Hint: {customDrill.hint}</small>
+            </div>
+          </div>
+        )}
+
         {!history.length && (
           <div className="col-gap">
             <p className="muted-copy">

@@ -1,6 +1,101 @@
 import { useMemo, useState } from "react";
-import { BookMarked, Search, X, Code2 } from "lucide-react";
+import { BookMarked, Search, X, Code2, Columns4 } from "lucide-react";
 import type { Language } from "../../shared/api-types";
+
+interface RosettaRow {
+  concept: string;
+  python: string;
+  rust: string;
+  cpp: string;
+  c: string;
+}
+
+const ROSETTA_ROWS: RosettaRow[] = [
+  {
+    concept: "Immutable / Mutable Var",
+    python: "x = 10  # rebindable ref",
+    rust: "let x = 10; let mut y = 20;",
+    cpp: "const int x = 10; int y = 20;",
+    c: "const int x = 10; int y = 20;",
+  },
+  {
+    concept: "Dynamic Array / Slice",
+    python: "xs = [1, 2]; xs.append(3); xs[1:]",
+    rust: "let mut v = vec![1, 2]; v.push(3); &v[1..]",
+    cpp: "std::vector<int> v{1,2}; v.push_back(3); std::span(v).subspan(1)",
+    c: "int *v = malloc(n*sizeof *v); realloc(v, ...); free(v);",
+  },
+  {
+    concept: "Hash Map / Dict",
+    python: "d = {}; d[k] = d.get(k, 0) + 1",
+    rust: "*map.entry(k).or_insert(0) += 1;",
+    cpp: "std::unordered_map<std::string,int> m; ++m[k];",
+    c: "No stdlib map — sorted array + bsearch() or open-addressing table",
+  },
+  {
+    concept: "Filter + Map Pipeline",
+    python: "[x*2 for x in xs if x > 0]",
+    rust: "xs.iter().filter(|&&x| x>0).map(|x| x*2).collect::<Vec<_>>()",
+    cpp: "xs | std::views::filter([](int x){return x>0;}) | std::views::transform(...)",
+    c: "for (size_t i=0; i<n; i++) if (xs[i]>0) out[m++] = xs[i]*2;",
+  },
+  {
+    concept: "Pattern Match / Switch",
+    python: "match cmd: case ['run', x]: ...",
+    rust: "match opt { Some(v) if v>0 => v, _ => 0 }",
+    cpp: "std::visit(overloaded{ [](int i){...}, [](auto& s){...} }, var);",
+    c: "switch (v.tag) { case K_INT: ...; break; default: break; }",
+  },
+  {
+    concept: "Error Handling",
+    python: "try: ... except ValueError as e:",
+    rust: "fn f() -> Result<T, E> { let x = g()?; Ok(x) }",
+    cpp: "std::optional<T> / std::expected<T,E> / throw std::runtime_error(...)",
+    c: "Return int status (0=ok, -1=err) + errno / out-pointer + goto cleanup",
+  },
+  {
+    concept: "Lambda / Closure",
+    python: "fn = lambda x: x + k",
+    rust: "let f = |x: i32| x + k;  // Fn / FnMut / FnOnce",
+    cpp: "auto f = [k](int x) { return x + k; };",
+    c: "typedef int (*Op)(int, void *ctx);  // fn ptr + void* context",
+  },
+  {
+    concept: "Struct + Methods / Traits",
+    python: "@dataclass class Pt: x: int; def norm(self): ...",
+    rust: "struct Pt { x: i32 } impl Pt { fn norm(&self) -> i32 { ... } }",
+    cpp: "struct Pt { int x; int norm() const { ... } };",
+    c: "struct Pt { int x; }; int pt_norm(const struct Pt *p);",
+  },
+  {
+    concept: "Ownership / RAII Cleanup",
+    python: "with open(p) as f: ...  (refcount + GC)",
+    rust: "Drop runs deterministically at scope exit; move by default",
+    cpp: "std::unique_ptr<T> + ~Destructor() runs LIFO at scope exit",
+    c: "Manual malloc()/free(), fclose() via single-exit `goto cleanup:`",
+  },
+  {
+    concept: "Generics / Polymorphism",
+    python: "def top[T](xs: Sequence[T]) -> T:  # duck typing",
+    rust: "fn top<T: PartialOrd>(xs: &[T]) -> Option<&T>",
+    cpp: "template<std::totally_ordered T> T top(std::span<const T> xs)",
+    c: "void * + size_t elem_size + cmp fn ptr (like qsort) or _Generic",
+  },
+  {
+    concept: "Strings & Formatting",
+    python: "f'{name}: {val:.2f}'",
+    rust: "format!(\"{name}: {val:.2}\")  (&str slice vs String heap)",
+    cpp: "std::string_view (borrow) vs std::string (own); std::cout / std::format",
+    c: "char buf[64]; snprintf(buf, sizeof buf, \"%s: %.2f\", name, val);",
+  },
+  {
+    concept: "Concurrency Primitive",
+    python: "await asyncio.gather(...) / ThreadPoolExecutor",
+    rust: "std::thread::scope(|s| s.spawn(|| ...)) / Arc<Mutex<T>>",
+    cpp: "std::jthread + std::atomic<T> / std::scoped_lock",
+    c: "pthread_create + pthread_mutex_lock / <stdatomic.h>",
+  },
+];
 
 interface SyntaxRow {
   topic: string;
@@ -223,6 +318,7 @@ export function SyntaxSheet({
   onLoadCode?: (code: string) => void;
 }) {
   const [query, setQuery] = useState("");
+  const [view, setView] = useState<"single" | "rosetta">("single");
   const sheet = SHEETS[language] ?? SHEETS.python;
 
   const filtered = useMemo(() => {
@@ -238,12 +334,36 @@ export function SyntaxSheet({
       .filter((sec) => sec.rows.length > 0);
   }, [query, sheet]);
 
+  const filteredRosetta = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return ROSETTA_ROWS;
+    return ROSETTA_ROWS.filter((r) =>
+      `${r.concept} ${r.python} ${r.rust} ${r.cpp} ${r.c}`.toLowerCase().includes(q),
+    );
+  }, [query]);
+
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Syntax Cheat-Sheet" onClick={close}>
       <div className="modal-sheet wide-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="drawer-head">
           <BookMarked className="gold-icon" />
-          <span className="drawer-title fill">{sheet.title}</span>
+          <span className="drawer-title fill">
+            {view === "rosetta" ? "4-Language Rosetta Bridge (Python · Rust · C++20 · C17)" : sheet.title}
+          </span>
+          <button
+            className="ghost micro"
+            aria-pressed={view === "single"}
+            onClick={() => setView("single")}
+          >
+            {language.toUpperCase()} Sheet
+          </button>
+          <button
+            className="ghost micro"
+            aria-pressed={view === "rosetta"}
+            onClick={() => setView("rosetta")}
+          >
+            <Columns4 /> 4-Lang Rosetta
+          </button>
           <kbd>Alt+S</kbd>
           <button className="ghost icon-only" onClick={close}>
             <X />
@@ -253,49 +373,82 @@ export function SyntaxSheet({
           <Search />
           <input
             autoFocus
-            placeholder="Filter syntax, keywords, operators, loops, stdlib…"
+            placeholder={
+              view === "rosetta"
+                ? "Compare across Python, Rust, C++20, C17 (e.g. map, error, slice, closure)…"
+                : "Filter syntax, keywords, operators, loops, stdlib…"
+            }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === "Escape" && close()}
           />
         </div>
         <div className="modal-body scroll">
-          {!filtered.length && <p className="muted-copy">No matching syntax entries.</p>}
-          {filtered.map((sec) => (
-            <section key={sec.heading} className="syntax-sec">
-              <h3 className="section-eyebrow">{sec.heading}</h3>
-              <div className="table-wrap">
-                <table className="editorial-table">
-                  <thead>
-                    <tr>
-                      <th>Construct</th>
-                      <th>Exact Syntax</th>
-                      <th>Rule / Gotcha</th>
-                      {onLoadCode && <th />}
+          {view === "rosetta" ? (
+            <div className="table-wrap">
+              <table className="editorial-table rosetta-table">
+                <thead>
+                  <tr>
+                    <th>Concept</th>
+                    <th>Python 3.13</th>
+                    <th>Rust 2021</th>
+                    <th>C++20</th>
+                    <th>C17</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredRosetta.map((r) => (
+                    <tr key={r.concept}>
+                      <td><strong>{r.concept}</strong></td>
+                      <td><code className="inline-code">{r.python}</code></td>
+                      <td><code className="inline-code">{r.rust}</code></td>
+                      <td><code className="inline-code">{r.cpp}</code></td>
+                      <td><code className="inline-code">{r.c}</code></td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {sec.rows.map((r) => (
-                      <tr key={r.topic}>
-                        <td><strong>{r.topic}</strong></td>
-                        <td><code className="inline-code">{r.syntax}</code></td>
-                        <td>{r.note}</td>
-                        {onLoadCode && (
-                          <td>
-                            {r.sample && (
-                              <button className="ghost micro" onClick={() => { onLoadCode(r.sample!); close(); }}>
-                                <Code2 /> Try
-                              </button>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <>
+              {!filtered.length && <p className="muted-copy">No matching syntax entries.</p>}
+              {filtered.map((sec) => (
+                <section key={sec.heading} className="syntax-sec">
+                  <h3 className="section-eyebrow">{sec.heading}</h3>
+                  <div className="table-wrap">
+                    <table className="editorial-table">
+                      <thead>
+                        <tr>
+                          <th>Construct</th>
+                          <th>Exact Syntax</th>
+                          <th>Rule / Gotcha</th>
+                          {onLoadCode && <th />}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {sec.rows.map((r) => (
+                          <tr key={r.topic}>
+                            <td><strong>{r.topic}</strong></td>
+                            <td><code className="inline-code">{r.syntax}</code></td>
+                            <td>{r.note}</td>
+                            {onLoadCode && (
+                              <td>
+                                {r.sample && (
+                                  <button className="ghost micro" onClick={() => { onLoadCode(r.sample!); close(); }}>
+                                    <Code2 /> Try
+                                  </button>
+                                )}
+                              </td>
                             )}
-                          </td>
-                        )}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              ))}
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -97,5 +97,26 @@ CREATE TABLE IF NOT EXISTS weak_spots (
 ) STRICT;
 CREATE INDEX IF NOT EXISTS weak_spots_lang ON weak_spots(language, streak, misses DESC);
 
-PRAGMA user_version = 3;
+CREATE TABLE IF NOT EXISTS kata_reviews (
+    kata_id TEXT PRIMARY KEY,
+    language TEXT NOT NULL,
+    stability REAL NOT NULL CHECK (stability > 0),
+    difficulty REAL NOT NULL CHECK (difficulty BETWEEN 1.0 AND 10.0),
+    reps INTEGER NOT NULL CHECK (reps >= 0),
+    lapses INTEGER NOT NULL CHECK (lapses >= 0),
+    due_at INTEGER NOT NULL,
+    last_reviewed_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX IF NOT EXISTS kata_reviews_due ON kata_reviews(language, due_at);
+
+CREATE TABLE IF NOT EXISTS error_log (
+    language TEXT NOT NULL,
+    category TEXT NOT NULL,
+    message TEXT NOT NULL,
+    seen_count INTEGER NOT NULL CHECK (seen_count >= 1),
+    last_seen_at INTEGER NOT NULL,
+    PRIMARY KEY (language, category)
+) STRICT, WITHOUT ROWID;
+
+PRAGMA user_version = 4;
 COMMIT;

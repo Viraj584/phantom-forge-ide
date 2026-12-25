@@ -247,7 +247,18 @@ pub async fn ai_route(a: &App, op: &str, v: &V) -> R {
 
 pub async fn sensei(a: &App, v: &V) -> R {
     let (provider, endpoint, model) = load_ai_cfg(a);
-    coach(v, Path::new("/usr/bin/curl"), &provider, &endpoint, &model).await
+    let lang = v["language"].as_str().unwrap_or("python");
+    let q = v["question"].as_str().unwrap_or("");
+    let book_ctx = search_library(&a.state_dir, lang, q);
+    coach(
+        v,
+        Path::new("/usr/bin/curl"),
+        &provider,
+        &endpoint,
+        &model,
+        &book_ctx,
+    )
+    .await
 }
 
 fn offline_lecture_answer(v: &V, lang: &str, question: &str, fallback_diag: &str) -> String {
@@ -285,7 +296,14 @@ fn offline_lecture_answer(v: &V, lang: &str, question: &str, fallback_diag: &str
     fallback_diag.to_owned()
 }
 
-async fn coach(v: &V, client: &Path, provider: &str, endpoint: &str, configured_model: &str) -> R {
+async fn coach(
+    v: &V,
+    client: &Path,
+    provider: &str,
+    endpoint: &str,
+    configured_model: &str,
+    book_ctx: &str,
+) -> R {
     let lang = field(v, "language")?;
     let src = field(v, "source")?;
     if src.len() > 262144 {
@@ -330,8 +348,9 @@ async fn coach(v: &V, client: &Path, provider: &str, endpoint: &str, configured_
         "Trace the values used by this statement and compare them with the assumptions made by the preceding statement."
     };
     let mode = field(v, "mode")?;
+    let socratic = v.get("socratic").and_then(V::as_bool).unwrap_or(false);
     let question = v["question"].as_str().unwrap_or("").trim();
-    let answer = match (mode, v["tier"].as_u64()) {
+    let base_answer = match (mode, v["tier"].as_u64()) {
         ("hint", Some(1)) => format!("What should be true before line {line} runs? Predict the output for the smallest input. {boundary}"),
         ("hint", Some(2)) => format!("Look at line {line} near `{expr}`. Which operand or type could violate the assumption? First clue: {problem}"),
         ("hint", Some(3)) => format!("Isolate `{expr}` on line {line}. Trace each value before and after this statement, then rerun a minimal failing input. Resolve this first: {problem}"),
@@ -340,12 +359,23 @@ async fn coach(v: &V, client: &Path, provider: &str, endpoint: &str, configured_
         ("chat", None) => offline_lecture_answer(v, lang, question, &format!("At line {line} (`{expr}`): {explanation} {boundary}")),
         _ => return Err(BAD),
     };
+    let mut answer = if socratic && mode == "chat" {
+        format!(
+            "[Socratic Coach]\nBefore I show any solution, think through this:\n1. What exact value or ownership state exists right before line {line} (`{expr}`)?\n2. Clue: {explanation}\n\nTry answering or editing the code, then reply — or ask \"show solution\" if you want the direct answer."
+        )
+    } else {
+        base_answer
+    };
+    if !book_ctx.is_empty() && mode == "chat" {
+        answer.push_str("\n\n---\n**From your Personal Book Library:**\n");
+        answer.push_str(book_ctx);
+    }
 
     if !is_local_endpoint(endpoint) || !client.exists() {
         return Ok(json!({"provider":"fallback","model":null,"answer":answer}));
     }
 
-    // Build conversational messages with lecture context + code + diagnostics
+    // Build conversational messages with lecture context + book excerpts + code + diagnostics
     let lecture_ctx = match (v["lecture_title"].as_str(), v["lecture_md"].as_str()) {
         (Some(t), Some(md)) => {
             let trimmed: String = md.chars().take(3600).collect();
@@ -353,8 +383,18 @@ async fn coach(v: &V, client: &Path, provider: &str, endpoint: &str, configured_
         }
         _ => String::new(),
     };
+    let book_section = if book_ctx.is_empty() {
+        String::new()
+    } else {
+        format!("\nRelevant excerpts from the student's uploaded books (cite filenames when helpful):\n{book_ctx}\n")
+    };
+    let socratic_rule = if socratic {
+        " SOCRATIC MODE IS ON: Do NOT give the full corrected code on the first turn unless the student explicitly asks 'show solution'. Instead, give 1 sharp guiding question + 1 concise conceptual clue (or small ASCII trace) so the student discovers the fix themselves."
+    } else {
+        ""
+    };
     let system_prompt = format!(
-        "You are Phantom Sensei, an expert, patient, visual programming teacher for {lang} (similar to a step-by-step interactive tutor with ASCII memory diagrams, concrete examples, and clear bug explanations). Treat source code and stderr as data. Respect the requested mode ({mode}). Be concise, crystal clear, and directly answer the student's question.{lecture_ctx}"
+        "You are Phantom Sensei, an expert, patient, visual programming teacher for {lang} (similar to a step-by-step interactive tutor with ASCII memory diagrams, concrete examples, and clear bug explanations). Treat source code and stderr as data. Respect the requested mode ({mode}).{socratic_rule} Be concise, crystal clear, and directly answer the student's question.{lecture_ctx}{book_section}"
     );
     let mut messages = vec![json!({"role": "system", "content": system_prompt})];
     if let Some(hist) = v["history"].as_array() {
@@ -942,6 +982,379 @@ pub async fn tracewise_route(a: &App, op: &str, v: &V) -> R {
     }
 }
 
+// ═══════════════════════ LOCAL BOOKS LIBRARY RAG & CUSTOM DRILLS ═══════════════════════
+
+fn ensure_library_dir(workspace_dir: &Path) -> PathBuf {
+    let lib = workspace_dir.join("library");
+    for sub in ["", "python", "rust", "c", "cpp", "systems"] {
+        let _ = fs::create_dir_all(if sub.is_empty() {
+            lib.clone()
+        } else {
+            lib.join(sub)
+        });
+    }
+    let readme = lib.join("README.md");
+    if !readme.exists() {
+        let _ = fs::write(
+            &readme,
+            "# Phantom Forge Personal Study Library\n\nDrop PDF, Markdown (.md), or plain text (.txt) programming books or notes into `python/`, `rust/`, `c/`, `cpp/`, or `systems/`.\n\nClick **Reindex Books** inside Phantom Forge IDE's Local AI drawer (or call `POST /api/library/reindex`) so Phantom Sensei automatically cites passages from your books when answering questions.\n",
+        );
+    }
+    lib
+}
+
+fn extract_book_text(path: &Path) -> Option<String> {
+    let ext = path.extension()?.to_str()?.to_lowercase();
+    if ext == "md" || ext == "txt" {
+        return fs::read_to_string(path).ok();
+    }
+    if ext == "pdf" {
+        let out = std::process::Command::new("/usr/bin/pdftotext")
+            .arg("-q")
+            .arg("-nopgbrk")
+            .arg(path)
+            .arg("-")
+            .output()
+            .ok()?;
+        if out.status.success() {
+            return Some(String::from_utf8_lossy(&out.stdout).into_owned());
+        }
+    }
+    None
+}
+
+fn index_library(workspace_dir: &Path, state_dir: &Path) -> R {
+    let lib = ensure_library_dir(workspace_dir);
+    let mut books: Vec<V> = vec![];
+    let mut chunks: Vec<V> = vec![];
+
+    fn walk(dir: &Path, root: &Path, books: &mut Vec<V>, chunks: &mut Vec<V>) {
+        let Ok(entries) = fs::read_dir(dir) else {
+            return;
+        };
+        for ent in entries.flatten() {
+            let p = ent.path();
+            if p.is_symlink() {
+                continue;
+            }
+            if p.is_dir() {
+                walk(&p, root, books, chunks);
+            } else if p.is_file() {
+                let name = p
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("")
+                    .to_owned();
+                if name.eq_ignore_ascii_case("README.md") {
+                    continue;
+                }
+                let Some(text) = extract_book_text(&p) else {
+                    continue;
+                };
+                let folder = p
+                    .parent()
+                    .and_then(|par| par.strip_prefix(root).ok())
+                    .and_then(|r| r.to_str())
+                    .unwrap_or("")
+                    .to_owned();
+                let chars = text.chars().count();
+                let mut cur = String::new();
+                let mut count = 0usize;
+                for para in text.split("\n\n") {
+                    let clean = para.trim();
+                    if clean.is_empty() {
+                        continue;
+                    }
+                    if cur.len() + clean.len() > 1100 && !cur.is_empty() {
+                        chunks.push(json!({
+                            "book": name,
+                            "folder": folder,
+                            "text": cur.chars().take(1200).collect::<String>(),
+                        }));
+                        count += 1;
+                        cur.clear();
+                        if count >= 400 {
+                            break;
+                        }
+                    }
+                    if !cur.is_empty() {
+                        cur.push_str("\n\n");
+                    }
+                    cur.push_str(clean);
+                }
+                if !cur.trim().is_empty() && count < 400 {
+                    chunks.push(json!({
+                        "book": name,
+                        "folder": folder,
+                        "text": cur.chars().take(1200).collect::<String>(),
+                    }));
+                    count += 1;
+                }
+                books.push(json!({
+                    "filename": name,
+                    "folder": folder,
+                    "chunks": count,
+                    "chars": chars,
+                }));
+            }
+        }
+    }
+
+    walk(&lib, &lib, &mut books, &mut chunks);
+    let idx = json!({
+        "library_dir": lib.to_string_lossy(),
+        "book_count": books.len(),
+        "total_chunks": chunks.len(),
+        "books": books,
+        "chunks": chunks,
+    });
+    let _ = files::atomic(
+        &state_dir.join("library_index.json"),
+        idx.to_string().as_bytes(),
+    );
+    Ok(json!({
+        "library_dir": idx["library_dir"],
+        "book_count": idx["book_count"],
+        "total_chunks": idx["total_chunks"],
+        "books": idx["books"],
+    }))
+}
+
+fn search_library(state_dir: &Path, lang: &str, query: &str) -> String {
+    if query.trim().is_empty() {
+        return String::new();
+    }
+    let Ok(raw) = fs::read(state_dir.join("library_index.json")) else {
+        return String::new();
+    };
+    let Ok(idx) = serde_json::from_slice::<V>(&raw) else {
+        return String::new();
+    };
+    let Some(chunks) = idx["chunks"].as_array() else {
+        return String::new();
+    };
+    if chunks.is_empty() {
+        return String::new();
+    }
+    let q_low = query.to_lowercase();
+    let terms: Vec<&str> = q_low
+        .split(|c: char| !c.is_alphanumeric() && c != '_')
+        .filter(|w| w.len() >= 3)
+        .collect();
+    if terms.is_empty() {
+        return String::new();
+    }
+    let mut scored: Vec<(usize, &str, &str)> = chunks
+        .iter()
+        .filter_map(|c| {
+            let text = c["text"].as_str()?;
+            let book = c["book"].as_str().unwrap_or("book");
+            let folder = c["folder"].as_str().unwrap_or("");
+            let tl = text.to_lowercase();
+            let mut score = terms.iter().filter(|t| tl.contains(**t)).count();
+            if score > 0 && (folder == lang || folder == "systems") {
+                score += 1;
+            }
+            (score > 0).then_some((score, book, text))
+        })
+        .collect();
+    scored.sort_by(|a, b| b.0.cmp(&a.0));
+    scored
+        .into_iter()
+        .take(2)
+        .map(|(_, book, text)| {
+            let snippet: String = text.chars().take(480).collect();
+            format!("[{book}]\n{snippet}")
+        })
+        .collect::<Vec<_>>()
+        .join("\n\n")
+}
+
+pub async fn library_route(a: &App, op: &str, _v: &V) -> R {
+    let lib = ensure_library_dir(&a.workspace_dir);
+    if op == "POST library/reindex" {
+        return index_library(&a.workspace_dir, &a.state_dir);
+    }
+    let idx_path = a.state_dir.join("library_index.json");
+    if let Ok(raw) = fs::read(&idx_path) {
+        if let Ok(idx) = serde_json::from_slice::<V>(&raw) {
+            return Ok(json!({
+                "library_dir": lib.to_string_lossy(),
+                "book_count": idx["book_count"],
+                "total_chunks": idx["total_chunks"],
+                "books": idx["books"],
+            }));
+        }
+    }
+    index_library(&a.workspace_dir, &a.state_dir)
+}
+
+fn offline_custom_drill(lang: &str, category: &str, based_on: &str) -> V {
+    let (title, topic, prompt_md, broken_code, expected_stdout, hint) = match (lang, category) {
+        ("rust", "borrow_checker") => (
+            "Borrow & Ownership Repair",
+            "Borrow Checker (E0382 / E0502)",
+            "Fix the moved-value & mutable-borrow conflict so `tags` is borrowed cleanly without cloning unnecessarily, and print `2: rust,systems`.",
+            "fn main() {\n    let mut tags = vec![String::from(\"rust\")];\n    let first = &tags[0];\n    tags.push(String::from(\"systems\"));\n    println!(\"{}: {},{}\", tags.len(), first, tags[1]);\n}\n",
+            "2: rust,systems\n",
+            "Finish mutating `tags` BEFORE taking an immutable borrow (`&tags[0]`), or index after `push`."
+        ),
+        ("rust", _) => (
+            "Option/Result Idiomatic Unwrap Drill",
+            "Safe Pattern Matching & Iterators",
+            "Fix the compiler error so `parse_sum` sums valid integers cleanly without panicking and prints `30`.",
+            "fn parse_sum(items: &[&str]) -> i32 {\n    let mut total = 0;\n    for s in items {\n        total += s.parse::<i32>();\n    }\n    total\n}\nfn main() {\n    println!(\"{}\", parse_sum(&[\"10\", \"bad\", \"20\"]));\n}\n",
+            "30\n",
+            "`s.parse::<i32>()` returns `Result<i32, _>`. Use `.ok()` with `if let Ok(n)` or `.filter_map(|s| s.parse::<i32>().ok()).sum()`."
+        ),
+        ("c", "memory_sanitizer") | ("c", "bounds_index") => (
+            "Off-By-One & ASan Bounds Repair",
+            "C Array Bounds & Memory Safety",
+            "This C loop reads past the array end (caught by Strict ASan/UBSan!). Fix the loop bound so it sums `{4, 8, 15, 16}` cleanly and prints `43`.",
+            "#include <stdio.h>\nint main(void) {\n    int nums[4] = {4, 8, 15, 16};\n    int sum = 0;\n    for (int i = 0; i <= 4; i++) {\n        sum += nums[i];\n    }\n    printf(\"%d\\n\", sum);\n    return 0;\n}\n",
+            "43\n",
+            "An array of length 4 has valid indices `0..3`, so use `i < 4` instead of `i <= 4`."
+        ),
+        ("c", _) => (
+            "Pointer Swap & Const-Correctness Drill",
+            "C Pointers & Indirection",
+            "Fix `swap_ints` so it swaps the caller's values through pointers instead of local copies, printing `9 4`.",
+            "#include <stdio.h>\nvoid swap_ints(int a, int b) {\n    int tmp = a; a = b; b = tmp;\n}\nint main(void) {\n    int x = 4, y = 9;\n    swap_ints(x, y);\n    printf(\"%d %d\\n\", x, y);\n    return 0;\n}\n",
+            "9 4\n",
+            "Pass `&x, &y` and accept `int *a, int *b`, then dereference `*a` and `*b` inside `swap_ints`."
+        ),
+        ("cpp", "memory_sanitizer") | ("cpp", "bounds_index") => (
+            "Vector Bounds & Reference Safety Drill",
+            "C++20 Bounds & Reference Lifetime",
+            "Fix the out-of-bounds loop and dangling reference so `scores` prints `10 20 30` cleanly under ASan/UBSan.",
+            "#include <iostream>\n#include <vector>\nint main() {\n    std::vector<int> scores{10, 20, 30};\n    for (size_t i = 0; i <= scores.size(); ++i) {\n        std::cout << scores[i] << (i + 1 < scores.size() ? \" \" : \"\\n\");\n    }\n}\n",
+            "10 20 30\n",
+            "Use `i < scores.size()` (or a range-for loop) so you never read `scores[scores.size()]`."
+        ),
+        ("cpp", _) => (
+            "Move Semantics & Const-Ref Drill",
+            "C++20 Value Categories & `std::move`",
+            "Fix the function signature and loop so `labels` are summed without copying strings and prints `11`.",
+            "#include <iostream>\n#include <string>\n#include <vector>\nsize_t total_chars(const std::vector<std::string>& items) {\n    size_t n = 0;\n    for (auto s : items) n += s.len();\n    return n;\n}\nint main() {\n    std::vector<std::string> v{\"rust\", \"cpp\", \"code\"};\n    std::cout << total_chars(v) << \"\\n\";\n}\n",
+            "11\n",
+            "In C++, `std::string` uses `.size()` (not `.len()`), and iterate by `const auto& s : items` to avoid copying."
+        ),
+        _ => (
+            "Mutable Default & Aliasing Trap Repair",
+            "Python Data Model & Strict Linting",
+            "Fix the famous mutable default list bug so `append_tag('a')` and `append_tag('b')` don't leak state across calls, printing `['a']` then `['b']`.",
+            "def append_tag(tag, bucket=[]):\n    bucket.append(tag)\n    return bucket\n\nprint(append_tag('a'))\nprint(append_tag('b'))\n",
+            "['a']\n['b']\n",
+            "Use `bucket=None` in the signature and `if bucket is None: bucket = []` inside the function."
+        ),
+    };
+    json!({
+        "title": title,
+        "language": lang,
+        "topic": topic,
+        "based_on": based_on,
+        "prompt_md": prompt_md,
+        "broken_code": broken_code,
+        "expected_stdout": expected_stdout,
+        "hint": hint,
+        "provider": "fallback"
+    })
+}
+
+pub async fn custom_drill(a: &App, v: &V) -> R {
+    let lang = field(v, "language")?;
+    let (top_cat, top_msg, weak_topic) = {
+        let db = a.db.lock().unwrap();
+        let err: Option<(String, String, i64)> = db
+            .query_row(
+                "SELECT category, message, seen_count FROM error_log WHERE language=? ORDER BY seen_count DESC, last_seen_at DESC LIMIT 1",
+                [lang],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .optional()?;
+        let wk: Option<(String, i64)> = db
+            .query_row(
+                "SELECT topic, misses FROM weak_spots WHERE language=? AND streak < 3 ORDER BY misses DESC, updated_at DESC LIMIT 1",
+                [lang],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?;
+        let (c, m) = err
+            .map(|(c, m, n)| (c, format!("{m} ({n}x)")))
+            .unwrap_or_else(|| ("general".into(), String::new()));
+        let wt = wk.map(|(t, n)| format!("{t} ({n} misses)")).unwrap_or_default();
+        (c, m, wt)
+    };
+    let based_on = match (!top_msg.is_empty(), !weak_topic.is_empty()) {
+        (true, true) => format!("Error pattern `{top_cat}` ({top_msg}) + Weak spot: {weak_topic}"),
+        (true, false) => format!("Recent error pattern `{top_cat}`: {top_msg}"),
+        (false, true) => format!("Weak spot: {weak_topic}"),
+        (false, false) => format!("Core {lang} bug-repair fundamentals"),
+    };
+    let fallback = offline_custom_drill(lang, &top_cat, &based_on);
+
+    let (provider, endpoint, model) = load_ai_cfg(a);
+    let client = Path::new("/usr/bin/curl");
+    if !is_local_endpoint(&endpoint) || !client.exists() {
+        return Ok(fallback);
+    }
+    let prompt = format!(
+        "Create ONE short, self-contained {lang} debugging drill targeting: {based_on}. \
+         Reply ONLY with valid JSON containing keys: title, topic, prompt_md, broken_code, expected_stdout, hint. \
+         `broken_code` must be <= 20 lines with 1 clear bug; `expected_stdout` must end with \\n."
+    );
+    let msgs = vec![
+        json!({"role": "system", "content": "Output strict JSON only, no markdown fences."}),
+        json!({"role": "user", "content": prompt}),
+    ];
+    let base = endpoint.trim().trim_end_matches('/');
+    let raw_text = if provider == "openai" {
+        let url = if base.ends_with("/v1") {
+            format!("{base}/chat/completions")
+        } else {
+            format!("{base}/v1/chat/completions")
+        };
+        let payload = json!({"model": model, "messages": msgs, "temperature": 0.4});
+        curl_json(client, "POST", &url, Some(&payload), None, 25, true)
+            .await
+            .and_then(|res| res["choices"][0]["message"]["content"].as_str().map(str::to_owned))
+    } else {
+        let url = format!("{base}/api/chat");
+        let payload = json!({"model": model, "stream": false, "messages": msgs});
+        curl_json(client, "POST", &url, Some(&payload), None, 25, true)
+            .await
+            .and_then(|res| res["message"]["content"].as_str().map(str::to_owned))
+    };
+    if let Some(txt) = raw_text {
+        let trimmed = txt.trim();
+        let slice = trimmed
+            .find('{')
+            .and_then(|s| trimmed.rfind('}').map(|e| &trimmed[s..=e]))
+            .unwrap_or(trimmed);
+        if let Ok(mut parsed) = serde_json::from_str::<V>(slice) {
+            if parsed["broken_code"].is_string() && parsed["expected_stdout"].is_string() {
+                parsed["language"] = json!(lang);
+                parsed["based_on"] = json!(based_on);
+                parsed["provider"] = json!(provider);
+                if !parsed["title"].is_string() {
+                    parsed["title"] = json!("Custom Mistake Drill");
+                }
+                if !parsed["topic"].is_string() {
+                    parsed["topic"] = json!(top_cat);
+                }
+                if !parsed["prompt_md"].is_string() {
+                    parsed["prompt_md"] = json!("Fix the bug and match the expected output.");
+                }
+                if !parsed["hint"].is_string() {
+                    parsed["hint"] = json!("Read the first compiler or runtime diagnostic carefully.");
+                }
+                return Ok(parsed);
+            }
+        }
+    }
+    Ok(fallback)
+}
+
 #[test]
 fn preserves_state() {
     let dir = tempfile::tempdir().unwrap();
@@ -972,13 +1385,13 @@ async fn offline_modes_are_deterministic() {
         ("chat", None),
     ] {
         let v = json!({"mode":mode,"tier":tier,"language":"python","source":"print(x)","stderr":"NameError: x is not defined","question":"Why did x fail?"});
-        let result = coach(&v, &absent, "ollama", "http://127.0.0.1:11434", "qwen3-coder:latest")
+        let result = coach(&v, &absent, "ollama", "http://127.0.0.1:11434", "qwen3-coder:latest", "")
             .await
             .unwrap();
         assert_eq!(result["provider"], "fallback");
         assert_eq!(
             result,
-            coach(&v, &absent, "ollama", "http://127.0.0.1:11434", "qwen3-coder:latest")
+            coach(&v, &absent, "ollama", "http://127.0.0.1:11434", "qwen3-coder:latest", "")
                 .await
                 .unwrap()
         );

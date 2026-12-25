@@ -1,0 +1,1072 @@
+{
+  "katas": [
+    {
+      "id": "kata-py-01-unpack-slice",
+      "title": "Starred Unpacking & Reverse Slice",
+      "language": "python",
+      "phase": 0,
+      "topic": "Syntax & Unpacking",
+      "target_seconds": 60,
+      "prompt_md": "Read one line of space-separated words from `stdin`. Print the first word, the middle words reversed joined by `-`, and the last word on 3 lines.",
+      "signature_hint": "first, *mid, last = input().split()",
+      "starter": "# Write from memory \u2014 read a line of >= 3 words and unpack first, *mid, last\n",
+      "examples": [
+        {
+          "stdin": "alpha beta gamma delta\n",
+          "stdout": "alpha\ngamma-beta\ndelta\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "alpha beta gamma delta\n",
+          "stdout": "alpha\ngamma-beta\ndelta\n"
+        },
+        {
+          "stdin": "one two three four five\n",
+          "stdout": "one\nfour-three-two\nfive\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-py-02-freq-dict",
+      "title": "Frequency Map Sorted by Count",
+      "language": "python",
+      "phase": 1,
+      "topic": "Dicts & Sorting Key",
+      "target_seconds": 75,
+      "prompt_md": "Read space-separated tokens from `stdin`. Count occurrences and print each `word:count` sorted by descending count, then alphabetically.",
+      "signature_hint": "sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))",
+      "starter": "# Write from memory \u2014 frequency count with secondary tie-break sort\n",
+      "examples": [
+        {
+          "stdin": "rust py rust c py rust\n",
+          "stdout": "rust:3\npy:2\nc:1\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "rust py rust c py rust\n",
+          "stdout": "rust:3\npy:2\nc:1\n"
+        },
+        {
+          "stdin": "b a b a c\n",
+          "stdout": "a:2\nb:2\nc:1\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-py-03-zip-dict",
+      "title": "Strict Zip & Safe Dict Merge",
+      "language": "python",
+      "phase": 1,
+      "topic": "zip(strict=True) & Dict Comprehension",
+      "target_seconds": 75,
+      "prompt_md": "Read two lines: keys (words) and integer values. Pair them with `zip(..., strict=True)`, filter values >= 10, and print `k=v` sorted by key.",
+      "signature_hint": "dict(zip(keys, vals, strict=True))",
+      "starter": "# Write from memory \u2014 pair keys & ints with zip(strict=True) and filter >= 10\n",
+      "examples": [
+        {
+          "stdin": "cpu mem disk\n12 8 40\n",
+          "stdout": "cpu=12\ndisk=40\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "cpu mem disk\n12 8 40\n",
+          "stdout": "cpu=12\ndisk=40\n"
+        },
+        {
+          "stdin": "z a m\n10 5 10\n",
+          "stdout": "m=10\nz=10\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-py-04-generator-chunk",
+      "title": "Lazy Chunk Generator",
+      "language": "python",
+      "phase": 2,
+      "topic": "Generators & yield",
+      "target_seconds": 90,
+      "prompt_md": "Read chunk size `k` on line 1 and space-separated ints on line 2. Yield chunks of size `k` lazily and print each chunk's sum on its own line.",
+      "signature_hint": "def chunks(seq, k): for i in range(0, len(seq), k): yield seq[i:i+k]",
+      "starter": "# Write from memory \u2014 implement a generator yielding chunks of size k\n",
+      "examples": [
+        {
+          "stdin": "2\n1 2 3 4 5\n",
+          "stdout": "3\n7\n5\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "2\n1 2 3 4 5\n",
+          "stdout": "3\n7\n5\n"
+        },
+        {
+          "stdin": "3\n10 20 30 40\n",
+          "stdout": "60\n40\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-py-05-closure-memo",
+      "title": "Closure Counter Factory",
+      "language": "python",
+      "phase": 2,
+      "topic": "Closures & nonlocal",
+      "target_seconds": 75,
+      "prompt_md": "Write `make_counter(start)` using `nonlocal` that returns a callable incrementing by `step` (default 1) and returning the new value. Read `start step n` and print `n` calls separated by spaces.",
+      "signature_hint": "def make_counter(start): val = start; def inc(step=1): nonlocal val ...",
+      "starter": "# Write from memory \u2014 closure using nonlocal\n",
+      "examples": [
+        {
+          "stdin": "10 3 4\n",
+          "stdout": "13 16 19 22\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "10 3 4\n",
+          "stdout": "13 16 19 22\n"
+        },
+        {
+          "stdin": "0 5 3\n",
+          "stdout": "5 10 15\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-py-06-dataclass-order",
+      "title": "Frozen Ordered Dataclass",
+      "language": "python",
+      "phase": 2,
+      "topic": "dataclasses(frozen=True, order=True)",
+      "target_seconds": 90,
+      "prompt_md": "Define a `@dataclass(frozen=True, order=True)` `Task(priority: int, name: str)`. Read `n` lines of `name priority`, sort by `(priority, name)`, and print `priority:name`.",
+      "signature_hint": "@dataclass(frozen=True, order=True) class Task: priority: int; name: str",
+      "starter": "# Write from memory \u2014 frozen ordered dataclass\n",
+      "examples": [
+        {
+          "stdin": "3\nlint 2\nbuild 1\ntest 2\n",
+          "stdout": "1:build\n2:lint\n2:test\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "3\nlint 2\nbuild 1\ntest 2\n",
+          "stdout": "1:build\n2:lint\n2:test\n"
+        },
+        {
+          "stdin": "2\nz 1\na 1\n",
+          "stdout": "1:a\n1:z\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-py-07-context-manager",
+      "title": "Custom Context Manager",
+      "language": "python",
+      "phase": 2,
+      "topic": "contextlib.contextmanager & try/finally",
+      "target_seconds": 90,
+      "prompt_md": "Write a `@contextmanager` `tag(name)` that prints `enter:<name>`, yields, and always prints `exit:<name>` in `finally`. Read two nested tag names and print `body` inside.",
+      "signature_hint": "@contextmanager def tag(name): print(...); try: yield finally: print(...)",
+      "starter": "# Write from memory \u2014 @contextmanager with try/finally cleanup\n",
+      "examples": [
+        {
+          "stdin": "outer inner\n",
+          "stdout": "enter:outer\nenter:inner\nbody\nexit:inner\nexit:outer\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "outer inner\n",
+          "stdout": "enter:outer\nenter:inner\nbody\nexit:inner\nexit:outer\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-py-08-binary-search",
+      "title": "Binary Search (Leftmost Index)",
+      "language": "python",
+      "phase": 3,
+      "topic": "Algorithms & Invariants",
+      "target_seconds": 90,
+      "prompt_md": "Read sorted ints on line 1 and target `x` on line 2. Without using `bisect`, implement binary search returning the leftmost index where `a[i] >= x` (or `len(a)`).",
+      "signature_hint": "lo, hi = 0, len(a); while lo < hi: mid = (lo + hi) // 2 ...",
+      "starter": "# Write from memory \u2014 half-open [lo, hi) lower_bound binary search\n",
+      "examples": [
+        {
+          "stdin": "1 2 2 2 5\n2\n",
+          "stdout": "1\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "1 2 2 2 5\n2\n",
+          "stdout": "1\n"
+        },
+        {
+          "stdin": "1 3 5 7\n8\n",
+          "stdout": "4\n"
+        },
+        {
+          "stdin": "2 4 6\n1\n",
+          "stdout": "0\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-py-09-lru-decorator",
+      "title": "Decorator with functools.wraps",
+      "language": "python",
+      "phase": 3,
+      "topic": "Decorators & Memoization",
+      "target_seconds": 90,
+      "prompt_md": "Implement your own `@memoize` decorator (with `@wraps`) and decorate recursive `fib(n)`. Read `n` and print `fib(n)` and `fib.__name__`.",
+      "signature_hint": "def memoize(fn): cache = {}; @wraps(fn) def wrapper(*args): ...",
+      "starter": "# Write from memory \u2014 custom memoize decorator preserving __name__\n",
+      "examples": [
+        {
+          "stdin": "35\n",
+          "stdout": "9227465 fib\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "35\n",
+          "stdout": "9227465 fib\n"
+        },
+        {
+          "stdin": "10\n",
+          "stdout": "55 fib\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-py-10-asyncio-gather",
+      "title": "Asyncio Concurrent Gather",
+      "language": "python",
+      "phase": 4,
+      "topic": "asyncio.gather & Coroutines",
+      "target_seconds": 90,
+      "prompt_md": "Write an `async def double(x)` coroutine that awaits `asyncio.sleep(0)` and returns `x * 2`. Use `asyncio.gather` on space-separated ints from `stdin` and print their sum.",
+      "signature_hint": "res = await asyncio.gather(*(double(x) for x in nums))",
+      "starter": "# Write from memory \u2014 asyncio.run + asyncio.gather\n",
+      "examples": [
+        {
+          "stdin": "3 4 5\n",
+          "stdout": "24\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "3 4 5\n",
+          "stdout": "24\n"
+        },
+        {
+          "stdin": "10 20\n",
+          "stdout": "60\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-rs-01-match-guard",
+      "title": "Exhaustive Match with Guards",
+      "language": "rust",
+      "phase": 0,
+      "topic": "Pattern Matching & stdin",
+      "target_seconds": 75,
+      "prompt_md": "Read whitespace-separated `i32`s from `stdin`. Classify each with `match`: `< 0` -> `neg`, `0` -> `zero`, `1..=10` -> `small`, `_` -> `big`, joined by spaces.",
+      "signature_hint": "match n { ..=-1 => \"neg\", 0 => \"zero\", 1..=10 => \"small\", _ => \"big\" }",
+      "starter": "use std::io::{self, Read};\nfn main() {\n    // Write from memory\n}\n",
+      "examples": [
+        {
+          "stdin": "-3 0 7 42\n",
+          "stdout": "neg zero small big\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "-3 0 7 42\n",
+          "stdout": "neg zero small big\n"
+        },
+        {
+          "stdin": "10 11 -1\n",
+          "stdout": "small big neg\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-rs-02-borrow-slice",
+      "title": "Zero-Copy First Word Slice",
+      "language": "rust",
+      "phase": 1,
+      "topic": "Ownership & &str Slices",
+      "target_seconds": 75,
+      "prompt_md": "Implement `fn first_word(s: &str) -> &str` returning the first whitespace-delimited slice without allocating a `String`. Read a line from `stdin` and print `first_word(line.trim())`.",
+      "signature_hint": "fn first_word(s: &str) -> &str { s.split_whitespace().next().unwrap_or(\"\") }",
+      "starter": "use std::io;\n// Implement fn first_word(s: &str) -> &str without String allocation\nfn main() {\n}\n",
+      "examples": [
+        {
+          "stdin": "phantom forge ide\n",
+          "stdout": "phantom\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "phantom forge ide\n",
+          "stdout": "phantom\n"
+        },
+        {
+          "stdin": "   rustacean  \n",
+          "stdout": "rustacean\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-rs-03-hashmap-entry",
+      "title": "HashMap Entry API Frequency",
+      "language": "rust",
+      "phase": 1,
+      "topic": "HashMap::entry().or_insert(0)",
+      "target_seconds": 90,
+      "prompt_md": "Count words from `stdin` using `HashMap::entry(w).or_insert(0)` (no double lookup). Print `word:count` sorted alphabetically.",
+      "signature_hint": "*counts.entry(w).or_insert(0) += 1;",
+      "starter": "use std::collections::HashMap;\nuse std::io::{self, Read};\nfn main() {\n    // Write from memory\n}\n",
+      "examples": [
+        {
+          "stdin": "c rust c py rust\n",
+          "stdout": "c:2\npy:1\nrust:2\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "c rust c py rust\n",
+          "stdout": "c:2\npy:1\nrust:2\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-rs-04-result-question",
+      "title": "Result Propagation with ?",
+      "language": "rust",
+      "phase": 2,
+      "topic": "Result<T, E> & ? Operator",
+      "target_seconds": 90,
+      "prompt_md": "Write `fn parse_pair(s: &str) -> Result<i64, String>` that splits two ints and multiplies them using `?` (mapping errors via `.map_err(...)`). Print `ok:<val>` or `err`.",
+      "signature_hint": "fn parse_pair(s: &str) -> Result<i64, String>",
+      "starter": "use std::io;\nfn main() {\n    // Write parse_pair using Result and ?\n}\n",
+      "examples": [
+        {
+          "stdin": "6 7\n",
+          "stdout": "ok:42\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "6 7\n",
+          "stdout": "ok:42\n"
+        },
+        {
+          "stdin": "6 nope\n",
+          "stdout": "err\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-rs-05-trait-generic",
+      "title": "Generic Trait Bound (PartialOrd)",
+      "language": "rust",
+      "phase": 2,
+      "topic": "Generics & Trait Bounds",
+      "target_seconds": 75,
+      "prompt_md": "Write `fn max_slice<T: PartialOrd>(xs: &[T]) -> Option<&T>` returning a reference to the maximum element without cloning. Read `i32`s from `stdin` and print the max.",
+      "signature_hint": "fn max_slice<T: PartialOrd>(xs: &[T]) -> Option<&T>",
+      "starter": "use std::io::{self, Read};\n// Write generic fn max_slice without T: Clone\nfn main() {\n}\n",
+      "examples": [
+        {
+          "stdin": "4 19 2 88 11\n",
+          "stdout": "88\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "4 19 2 88 11\n",
+          "stdout": "88\n"
+        },
+        {
+          "stdin": "-9 -2 -5\n",
+          "stdout": "-2\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-rs-06-custom-iterator",
+      "title": "Custom impl Iterator (Fibonacci)",
+      "language": "rust",
+      "phase": 2,
+      "topic": "Iterator Trait",
+      "target_seconds": 90,
+      "prompt_md": "Implement `struct Fib { a: u64, b: u64 }` with `impl Iterator for Fib` yielding `0, 1, 1, 2, 3, ...`. Read `n` and print the first `n` values space-separated using `.take(n)`.",
+      "signature_hint": "impl Iterator for Fib { type Item = u64; fn next(&mut self) -> Option<u64> ... }",
+      "starter": "use std::io;\n// Implement struct Fib + impl Iterator for Fib\nfn main() {\n}\n",
+      "examples": [
+        {
+          "stdin": "7\n",
+          "stdout": "0 1 1 2 3 5 8\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "7\n",
+          "stdout": "0 1 1 2 3 5 8\n"
+        },
+        {
+          "stdin": "5\n",
+          "stdout": "0 1 1 2 3\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-rs-07-lifetime-longest",
+      "title": "Explicit Lifetime Annotation 'a",
+      "language": "rust",
+      "phase": 2,
+      "topic": "Lifetimes ('a)",
+      "target_seconds": 75,
+      "prompt_md": "Write `fn longer<'a>(x: &'a str, y: &'a str) -> &'a str` returning the longer string (tie -> `x`). Read 2 lines from `stdin` and print the longer trimmed line.",
+      "signature_hint": "fn longer<'a>(x: &'a str, y: &'a str) -> &'a str",
+      "starter": "use std::io;\nfn main() {\n    // Write fn longer<'a> and call it on two input lines\n}\n",
+      "examples": [
+        {
+          "stdin": "rust\nphantom\n",
+          "stdout": "phantom\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "rust\nphantom\n",
+          "stdout": "phantom\n"
+        },
+        {
+          "stdin": "same\nsize\n",
+          "stdout": "same\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-rs-08-iter-pipeline",
+      "title": "Zero-Allocation Iterator Chain",
+      "language": "rust",
+      "phase": 3,
+      "topic": "filter_map / fold / windows",
+      "target_seconds": 75,
+      "prompt_md": "Read space-separated tokens from `stdin`. Parse valid `i64`s with `filter_map`, keep even numbers, square them, and print their sum in one iterator chain.",
+      "signature_hint": ".split_whitespace().filter_map(|t| t.parse::<i64>().ok()).filter(...).map(...).sum::<i64>()",
+      "starter": "use std::io::{self, Read};\nfn main() {\n    // Single iterator pipeline\n}\n",
+      "examples": [
+        {
+          "stdin": "2 x 3 4 err 6\n",
+          "stdout": "56\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "2 x 3 4 err 6\n",
+          "stdout": "56\n"
+        },
+        {
+          "stdin": "1 3 5\n",
+          "stdout": "0\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-rs-09-enum-eval",
+      "title": "Recursive Box<Expr> Evaluator",
+      "language": "rust",
+      "phase": 3,
+      "topic": "Smart Pointers & Box<T>",
+      "target_seconds": 100,
+      "prompt_md": "Define `enum Expr { Val(i64), Add(Box<Expr>, Box<Expr>), Mul(Box<Expr>, Box<Expr>) }` with `fn eval(&self) -> i64`. Read `a b c` and evaluate `(a + b) * c`.",
+      "signature_hint": "enum Expr { Val(i64), Add(Box<Expr>, Box<Expr>), Mul(Box<Expr>, Box<Expr>) }",
+      "starter": "use std::io;\n// Define recursive enum Expr using Box<Expr>\nfn main() {\n}\n",
+      "examples": [
+        {
+          "stdin": "2 3 4\n",
+          "stdout": "20\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "2 3 4\n",
+          "stdout": "20\n"
+        },
+        {
+          "stdin": "10 5 2\n",
+          "stdout": "30\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-rs-10-scoped-threads",
+      "title": "Parallel Sum with std::thread::scope",
+      "language": "rust",
+      "phase": 4,
+      "topic": "Fearless Concurrency (thread::scope)",
+      "target_seconds": 100,
+      "prompt_md": "Read space-separated `i64`s into a `Vec`. Split it in half (`split_at`) and sum both halves concurrently using `std::thread::scope` (borrowing directly without `Arc`), then print total.",
+      "signature_hint": "std::thread::scope(|s| { let h = s.spawn(|| left.iter().sum::<i64>()); ... })",
+      "starter": "use std::io::{self, Read};\nuse std::thread;\nfn main() {\n    // Borrow slices directly across scoped threads\n}\n",
+      "examples": [
+        {
+          "stdin": "1 2 3 4 5 6\n",
+          "stdout": "21\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "1 2 3 4 5 6\n",
+          "stdout": "21\n"
+        },
+        {
+          "stdin": "10 20 30\n",
+          "stdout": "60\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-c-01-ptr-swap",
+      "title": "Pointer Swap & Reverse Array In-Place",
+      "language": "c",
+      "phase": 0,
+      "topic": "Pointers & In-Place Mutation",
+      "target_seconds": 75,
+      "prompt_md": "Read `n` then `n` ints (`n <= 100`). Reverse the array in-place using two pointers `int *lo` and `int *hi` and print space-separated.",
+      "signature_hint": "for (int *lo = a, *hi = a + n - 1; lo < hi; lo++, hi++) ...",
+      "starter": "#include <stdio.h>\nint main(void) {\n    // Write from memory \u2014 reverse array with two pointers\n    return 0;\n}\n",
+      "examples": [
+        {
+          "stdin": "4\n10 20 30 40\n",
+          "stdout": "40 30 20 10\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "4\n10 20 30 40\n",
+          "stdout": "40 30 20 10\n"
+        },
+        {
+          "stdin": "3\n7 8 9\n",
+          "stdout": "9 8 7\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-c-02-strlen-manual",
+      "title": "Manual strlen & Pointer Walk",
+      "language": "c",
+      "phase": 1,
+      "topic": "C-Strings & NUL Terminator",
+      "target_seconds": 60,
+      "prompt_md": "Without `<string.h>`, write `size_t my_strlen(const char *s)` using pointer arithmetic. Read one word (`%63s`) and print its length.",
+      "signature_hint": "const char *p = s; while (*p) p++; return (size_t)(p - s);",
+      "starter": "#include <stdio.h>\n#include <stddef.h>\n// Implement my_strlen without <string.h>\nint main(void) {\n    return 0;\n}\n",
+      "examples": [
+        {
+          "stdin": "phantom\n",
+          "stdout": "7\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "phantom\n",
+          "stdout": "7\n"
+        },
+        {
+          "stdin": "c17\n",
+          "stdout": "3\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-c-03-bitmask-flags",
+      "title": "Bitmask Set, Clear & Popcount",
+      "language": "c",
+      "phase": 1,
+      "topic": "Bitwise Operations & uint32_t",
+      "target_seconds": 75,
+      "prompt_md": "Read unsigned `mask`, bit `set_b`, and bit `clr_b`. Set bit `set_b`, clear bit `clr_b`, then print the new decimal mask and how many 1-bits it has.",
+      "signature_hint": "mask |= (1u << set_b); mask &= ~(1u << clr_b);",
+      "starter": "#include <stdio.h>\n#include <stdint.h>\nint main(void) {\n    // Set bit, clear bit, count set bits\n    return 0;\n}\n",
+      "examples": [
+        {
+          "stdin": "5 1 0\n",
+          "stdout": "6 2\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "5 1 0\n",
+          "stdout": "6 2\n"
+        },
+        {
+          "stdin": "0 3 2\n",
+          "stdout": "8 1\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-c-04-dyn-vec",
+      "title": "Dynamic Array with realloc & free",
+      "language": "c",
+      "phase": 1,
+      "topic": "Heap Allocation (malloc/realloc/free)",
+      "target_seconds": 90,
+      "prompt_md": "Read unknown count of ints until EOF into a dynamically growing `int *` buffer (starting cap 2, doubling via `realloc`). Print `len sum` and `free()` cleanly.",
+      "signature_hint": "int *tmp = realloc(arr, cap * sizeof *arr);",
+      "starter": "#include <stdio.h>\n#include <stdlib.h>\nint main(void) {\n    // Dynamically grow array with realloc, print len sum, free cleanly\n    return 0;\n}\n",
+      "examples": [
+        {
+          "stdin": "1 2 3 4 5\n",
+          "stdout": "5 15\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "1 2 3 4 5\n",
+          "stdout": "5 15\n"
+        },
+        {
+          "stdin": "10 20 30\n",
+          "stdout": "3 60\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-c-05-qsort-cmp",
+      "title": "qsort Comparator (No Overflow!)",
+      "language": "c",
+      "phase": 2,
+      "topic": "Function Pointers & qsort",
+      "target_seconds": 75,
+      "prompt_md": "Read `n` then `n` ints. Sort ascending using `qsort` with an overflow-safe comparator `(x > y) - (x < y)` (never `x - y`!). Print space-separated.",
+      "signature_hint": "int cmp(const void *a, const void *b) { int x = *(const int*)a, y = *(const int*)b; return (x > y) - (x < y); }",
+      "starter": "#include <stdio.h>\n#include <stdlib.h>\nint main(void) {\n    // Write overflow-safe qsort comparator\n    return 0;\n}\n",
+      "examples": [
+        {
+          "stdin": "4\n9 -2 5 0\n",
+          "stdout": "-2 0 5 9\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "4\n9 -2 5 0\n",
+          "stdout": "-2 0 5 9\n"
+        },
+        {
+          "stdin": "3\n2000000000 -2000000000 0\n",
+          "stdout": "-2000000000 0 2000000000\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-c-06-struct-fnptr",
+      "title": "Struct + Function Pointer Dispatch",
+      "language": "c",
+      "phase": 2,
+      "topic": "Structs & Callbacks",
+      "target_seconds": 90,
+      "prompt_md": "Define `typedef int (*Op)(int, int);` and functions `add`, `mul`. Read `op_char a b` (`+` or `*`), dispatch through an `Op` pointer, and print the result.",
+      "signature_hint": "typedef int (*Op)(int, int); Op fn = (c == '+') ? add : mul;",
+      "starter": "#include <stdio.h>\n// Use a function pointer typedef to dispatch + and *\nint main(void) {\n    return 0;\n}\n",
+      "examples": [
+        {
+          "stdin": "* 6 7\n",
+          "stdout": "42\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "* 6 7\n",
+          "stdout": "42\n"
+        },
+        {
+          "stdin": "+ 19 23\n",
+          "stdout": "42\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-c-07-linked-list-free",
+      "title": "Singly Linked List Push & Free",
+      "language": "c",
+      "phase": 2,
+      "topic": "Structs, Heap Nodes & Leak-Free Cleanup",
+      "target_seconds": 100,
+      "prompt_md": "Read ints until EOF and push each to the head of a singly linked list (`struct Node`). Print all values (which reverses input order), then free every node safely.",
+      "signature_hint": "struct Node { int val; struct Node *next; };",
+      "starter": "#include <stdio.h>\n#include <stdlib.h>\n// Push to head, print, then free without use-after-free\nint main(void) {\n    return 0;\n}\n",
+      "examples": [
+        {
+          "stdin": "1 2 3\n",
+          "stdout": "3 2 1\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "1 2 3\n",
+          "stdout": "3 2 1\n"
+        },
+        {
+          "stdin": "9 4\n",
+          "stdout": "4 9\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-c-08-ring-buffer",
+      "title": "Fixed-Size Ring Buffer (Modulo Wrap)",
+      "language": "c",
+      "phase": 3,
+      "topic": "Circular Queue & Systems Buffers",
+      "target_seconds": 100,
+      "prompt_md": "Implement a ring buffer of capacity 4 that overwrites the oldest item when full. Read ints until EOF, push all of them, and print the final items from oldest to newest.",
+      "signature_hint": "buf[head] = x; head = (head + 1) % 4;",
+      "starter": "#include <stdio.h>\n// Capacity-4 ring buffer overwriting oldest on overflow\nint main(void) {\n    return 0;\n}\n",
+      "examples": [
+        {
+          "stdin": "1 2 3 4 5 6\n",
+          "stdout": "3 4 5 6\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "1 2 3 4 5 6\n",
+          "stdout": "3 4 5 6\n"
+        },
+        {
+          "stdin": "10 20\n",
+          "stdout": "10 20\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-c-09-arena-bump",
+      "title": "8-Byte Aligned Bump Arena Allocator",
+      "language": "c",
+      "phase": 4,
+      "topic": "Memory Alignment & Arenas",
+      "target_seconds": 100,
+      "prompt_md": "Write `size_t align8(size_t n)` rounding up to a multiple of 8 using bitwise math `(n + 7) & ~7u`. Read `n` byte sizes until EOF, bump an arena offset by `align8(sz)`, and print final offset.",
+      "signature_hint": "size_t align8(size_t n) { return (n + 7u) & ~(size_t)7u; }",
+      "starter": "#include <stdio.h>\n#include <stddef.h>\n// Bump allocator offset with 8-byte alignment\nint main(void) {\n    return 0;\n}\n",
+      "examples": [
+        {
+          "stdin": "1 5 8 9\n",
+          "stdout": "40\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "1 5 8 9\n",
+          "stdout": "40\n"
+        },
+        {
+          "stdin": "16 3\n",
+          "stdout": "24\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-c-10-tagged-union",
+      "title": "Tagged Union (Sum Type in C17)",
+      "language": "c",
+      "phase": 4,
+      "topic": "Unions & Enums",
+      "target_seconds": 90,
+      "prompt_md": "Define `struct Val { enum { K_INT, K_DBL } tag; union { int i; double d; } as; };`. Read `i <int>` or `d <double>` and print `int:<v>` or `dbl:<v:.2f>`.",
+      "signature_hint": "struct Val { enum Kind tag; union { int i; double d; } as; };",
+      "starter": "#include <stdio.h>\n// Implement a tagged union for int/double\nint main(void) {\n    return 0;\n}\n",
+      "examples": [
+        {
+          "stdin": "d 3.5\n",
+          "stdout": "dbl:3.50\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "d 3.5\n",
+          "stdout": "dbl:3.50\n"
+        },
+        {
+          "stdin": "i 42\n",
+          "stdout": "int:42\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-cpp-01-structured-bindings",
+      "title": "Structured Bindings & std::map",
+      "language": "cpp",
+      "phase": 0,
+      "topic": "Modern C++20 Syntax",
+      "target_seconds": 75,
+      "prompt_md": "Read whitespace-separated words into `std::map<std::string, int>`. Iterate with `for (const auto& [k, v] : counts)` and print `k:v`.",
+      "signature_hint": "for (const auto& [k, v] : counts) std::cout << k << ':' << v << '\\n';",
+      "starter": "#include <iostream>\n#include <map>\n#include <string>\nint main() {\n    // Write from memory\n}\n",
+      "examples": [
+        {
+          "stdin": "cpp rust cpp\n",
+          "stdout": "cpp:2\nrust:1\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "cpp rust cpp\n",
+          "stdout": "cpp:2\nrust:1\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-cpp-02-span-view",
+      "title": "Non-Owning std::span Sum",
+      "language": "cpp",
+      "phase": 1,
+      "topic": "std::span (C++20)",
+      "target_seconds": 75,
+      "prompt_md": "Write `long sum_span(std::span<const int> xs)` so it accepts both `std::vector<int>` and `std::array<int, N>` without copying. Read ints until EOF and print their sum.",
+      "signature_hint": "long sum_span(std::span<const int> xs)",
+      "starter": "#include <iostream>\n#include <span>\n#include <vector>\nint main() {\n    // Implement sum_span(std::span<const int>)\n}\n",
+      "examples": [
+        {
+          "stdin": "5 10 15 20\n",
+          "stdout": "50\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "5 10 15 20\n",
+          "stdout": "50\n"
+        },
+        {
+          "stdin": "-3 3 7\n",
+          "stdout": "7\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-cpp-03-unique-ptr-raii",
+      "title": "RAII Scope Guard & unique_ptr",
+      "language": "cpp",
+      "phase": 1,
+      "topic": "RAII & Destructor Order",
+      "target_seconds": 80,
+      "prompt_md": "Write a `struct Guard` taking `std::string name` that prints `+<name>` on construct and `-<name>` on destruct. Create two guards `a` then `b` in a block using `std::make_unique` and watch LIFO drop order.",
+      "signature_hint": "struct Guard { std::string n; explicit Guard(std::string s)... ~Guard()... };",
+      "starter": "#include <iostream>\n#include <memory>\n#include <string>\nint main() {\n    // Create two unique_ptr<Guard> in a block from stdin names\n}\n",
+      "examples": [
+        {
+          "stdin": "db file\n",
+          "stdout": "+db\n+file\n-file\n-db\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "db file\n",
+          "stdout": "+db\n+file\n-file\n-db\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-cpp-04-optional-parse",
+      "title": "std::optional Safe Division",
+      "language": "cpp",
+      "phase": 1,
+      "topic": "std::optional & value_or",
+      "target_seconds": 75,
+      "prompt_md": "Write `std::optional<int> safe_div(int a, int b)` returning `std::nullopt` when `b == 0`. Read `a b` and print the quotient or `ERR`.",
+      "signature_hint": "std::optional<int> safe_div(int a, int b) { if (b == 0) return std::nullopt; return a / b; }",
+      "starter": "#include <iostream>\n#include <optional>\nint main() {\n    // Write safe_div returning std::optional<int>\n}\n",
+      "examples": [
+        {
+          "stdin": "15 3\n",
+          "stdout": "5\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "15 3\n",
+          "stdout": "5\n"
+        },
+        {
+          "stdin": "15 0\n",
+          "stdout": "ERR\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-cpp-05-move-semantics",
+      "title": "Move-Only Buffer (Rule of 5)",
+      "language": "cpp",
+      "phase": 2,
+      "topic": "Move Constructor & =delete Copy",
+      "target_seconds": 100,
+      "prompt_md": "Create a move-only `struct Box` wrapping `int* p` (`Box(const Box&) = delete;`, move constructor transfers `p` and nulls source). Construct `Box(x)`, `std::move` it to `b2`, and print `moved:<val> old_null:<0|1>`.",
+      "signature_hint": "Box(Box&& o) noexcept : p(std::exchange(o.p, nullptr)) {}",
+      "starter": "#include <iostream>\n#include <utility>\n// Implement move-only Box with deleted copy ctor and noexcept move ctor\nint main() {\n}\n",
+      "examples": [
+        {
+          "stdin": "77\n",
+          "stdout": "moved:77 old_null:1\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "77\n",
+          "stdout": "moved:77 old_null:1\n"
+        },
+        {
+          "stdin": "9\n",
+          "stdout": "moved:9 old_null:1\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-cpp-06-concept-template",
+      "title": "C++20 Concept-Constrained Clamp",
+      "language": "cpp",
+      "phase": 2,
+      "topic": "Concepts & Templates",
+      "target_seconds": 75,
+      "prompt_md": "Write a concept-constrained template `template<std::totally_ordered T> T my_clamp(T v, T lo, T hi)` without calling `std::clamp`. Read `v lo hi` and print `my_clamp(v, lo, hi)`.",
+      "signature_hint": "template<std::totally_ordered T> T my_clamp(T v, T lo, T hi)",
+      "starter": "#include <concepts>\n#include <iostream>\nint main() {\n    // Write concept-constrained my_clamp\n}\n",
+      "examples": [
+        {
+          "stdin": "15 0 10\n",
+          "stdout": "10\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "15 0 10\n",
+          "stdout": "10\n"
+        },
+        {
+          "stdin": "-5 0 10\n",
+          "stdout": "0\n"
+        },
+        {
+          "stdin": "4 0 10\n",
+          "stdout": "4\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-cpp-07-ranges-pipeline",
+      "title": "C++20 Ranges Filter + Transform",
+      "language": "cpp",
+      "phase": 2,
+      "topic": "std::views::filter | transform",
+      "target_seconds": 90,
+      "prompt_md": "Read ints into `std::vector<int>`. Using `std::views::filter` (keep positive odd ints) piped into `std::views::transform` (`x * 10`), print results space-separated.",
+      "signature_hint": "v | std::views::filter(...) | std::views::transform(...)",
+      "starter": "#include <iostream>\n#include <ranges>\n#include <vector>\nint main() {\n    // Use C++20 views pipeline\n}\n",
+      "examples": [
+        {
+          "stdin": "-3 2 3 4 5\n",
+          "stdout": "30 50\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "-3 2 3 4 5\n",
+          "stdout": "30 50\n"
+        },
+        {
+          "stdin": "1 7 8\n",
+          "stdout": "10 70\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-cpp-08-variant-visit",
+      "title": "std::variant + Overloaded std::visit",
+      "language": "cpp",
+      "phase": 3,
+      "topic": "Algebraic Types (std::variant)",
+      "target_seconds": 100,
+      "prompt_md": "Use `std::variant<int, std::string>` with `std::visit` to double an `int` or print the length of a `std::string`. Read `i <num>` or `s <word>` and print the result.",
+      "signature_hint": "template<class... Ts> struct overloaded : Ts... { using Ts::operator()...; };",
+      "starter": "#include <iostream>\n#include <string>\n#include <variant>\nint main() {\n    // Dispatch std::variant<int, std::string> via std::visit\n}\n",
+      "examples": [
+        {
+          "stdin": "s phantom\n",
+          "stdout": "7\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "s phantom\n",
+          "stdout": "7\n"
+        },
+        {
+          "stdin": "i 21\n",
+          "stdout": "42\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-cpp-09-algo-partition",
+      "title": "STL Erase-Remove & Lambda Sort",
+      "language": "cpp",
+      "phase": 3,
+      "topic": "std::erase_if & std::sort",
+      "target_seconds": 80,
+      "prompt_md": "Read ints into `std::vector<int>`. Remove negatives using C++20 `std::erase_if`, sort descending with a lambda, and print space-separated.",
+      "signature_hint": "std::erase_if(v, [](int x){ return x < 0; }); std::sort(v.begin(), v.end(), std::greater<>{});",
+      "starter": "#include <algorithm>\n#include <iostream>\n#include <vector>\nint main() {\n    // Use std::erase_if + descending sort\n}\n",
+      "examples": [
+        {
+          "stdin": "-4 3 9 -1 5\n",
+          "stdout": "9 5 3\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "-4 3 9 -1 5\n",
+          "stdout": "9 5 3\n"
+        }
+      ]
+    },
+    {
+      "id": "kata-cpp-10-jthread-atomic",
+      "title": "std::jthread & std::atomic Counter",
+      "language": "cpp",
+      "phase": 4,
+      "topic": "Concurrency (C++20 jthread + atomic)",
+      "target_seconds": 100,
+      "prompt_md": "Read `n`. Spawn 2 `std::jthread` workers that each add `1..=n` into a shared `std::atomic<long long>` using `fetch_add(..., std::memory_order_relaxed)`. Print final total.",
+      "signature_hint": "std::atomic<long long> total{0}; std::jthread t1([&]{ ... });",
+      "starter": "#include <atomic>\n#include <iostream>\n#include <thread>\nint main() {\n    // Two jthreads accumulating into std::atomic<long long>\n}\n",
+      "examples": [
+        {
+          "stdin": "10\n",
+          "stdout": "110\n"
+        }
+      ],
+      "tests": [
+        {
+          "stdin": "10\n",
+          "stdout": "110\n"
+        },
+        {
+          "stdin": "100\n",
+          "stdout": "10100\n"
+        }
+      ]
+    }
+  ]
+}

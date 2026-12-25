@@ -80,6 +80,7 @@ impl Job {
         program: &str,
         args: &[&str],
         input: &str,
+        sanitizer_mode: bool,
     ) -> R<bool> {
         self.stage = stage;
         self.code = None;
@@ -97,11 +98,14 @@ impl Job {
                 cmd.args(["--ro-bind", dir, dir]);
             }
         }
-        if program == "rustc" && executable.canonicalize()?.ends_with("rustup") {
+        if matches!(program, "rustc" | "clippy-driver")
+            && executable.canonicalize()?.ends_with("rustup")
+        {
             static SYSROOT: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
             let root = SYSROOT
                 .get_or_init(|| {
-                    let output = std::process::Command::new(&executable)
+                    let rustc = tool("rustc")?;
+                    let output = std::process::Command::new(&rustc)
                         .env_remove("PHANTOM_SESSION_TOKEN")
                         .args(["--print", "sysroot"])
                         .output()
@@ -114,13 +118,17 @@ impl Job {
                 .as_ref()
                 .ok_or(UNAVAILABLE)?;
             cmd.arg("--ro-bind").arg(root).arg("/rust");
-            executable = "/rust/bin/rustc".into();
+            executable = PathBuf::from(format!("/rust/bin/{program}"));
         }
         cmd.env_clear()
             .env("PATH", "/usr/bin:/bin")
             .env("HOME", "/tmp")
-            .env("LANG", "C.UTF-8")
-            .args([
+            .env("LANG", "C.UTF-8");
+        if sanitizer_mode {
+            cmd.env("ASAN_OPTIONS", "detect_leaks=0:color=never")
+                .env("UBSAN_OPTIONS", "print_stacktrace=1:halt_on_error=1:color=never");
+        }
+        cmd.args([
                 "--die-with-parent",
                 "--unshare-all",
                 "--new-session",
@@ -144,14 +152,17 @@ impl Job {
             .stderr(Stdio::piped())
             .kill_on_drop(true);
         unsafe {
-            cmd.pre_exec(|| {
-                for (kind, n) in [
+            cmd.pre_exec(move || {
+                let mut limits: Vec<(libc::__rlimit_resource_t, u64)> = vec![
                     (libc::RLIMIT_CPU, 32),
-                    (libc::RLIMIT_AS, 8 << 30),
                     (libc::RLIMIT_FSIZE, 64 << 20),
                     (libc::RLIMIT_NPROC, 2048),
                     (libc::RLIMIT_CORE, 0),
-                ] {
+                ];
+                if !sanitizer_mode {
+                    limits.push((libc::RLIMIT_AS, 8 << 30));
+                }
+                for (kind, n) in limits {
                     if libc::setrlimit(
                         kind,
                         &libc::rlimit {
@@ -294,15 +305,17 @@ pub async fn run(op: &str, v: &V) -> R {
     let opt = v
         .get("opt_level")
         .map_or(Ok("-O0"), |_| field(v, "opt_level"))?;
+    let strict = v.get("strict").and_then(V::as_bool).unwrap_or(false);
     let xray = op == "POST xray";
     let debug = op == "POST debug/step";
     let compiled = matches!(lang, "rust" | "c" | "cpp");
+    let use_sanitizers = strict && !xray && !debug && matches!(lang, "c" | "cpp");
     let steps = v.get("steps").map_or(Some(1), V::as_u64).ok_or(BAD)?;
     let ms = if debug {
         10000
     } else {
         v.get("timeout_ms")
-            .map_or(Some(5000), V::as_u64)
+            .map_or(Some(if strict { 9000 } else { 5000 }), V::as_u64)
             .ok_or(BAD)?
     };
     if !(1..=30000).contains(&ms)
@@ -339,10 +352,18 @@ pub async fn run(op: &str, v: &V) -> R {
                 },
                 opt,
                 "-g",
-                &file,
-                "-o",
-                dest,
             ];
+            if use_sanitizers {
+                args.extend([
+                    "-Wall",
+                    "-Wextra",
+                    "-Wpedantic",
+                    "-Wshadow",
+                    "-fsanitize=address,undefined",
+                    "-fno-omit-frame-pointer",
+                ]);
+            }
+            args.extend([file.as_str(), "-o", dest]);
             if xray {
                 args.extend(["-S", "-masm=intel"])
             }
@@ -351,31 +372,49 @@ pub async fn run(op: &str, v: &V) -> R {
                 if lang == "c" { "gcc" } else { "g++" },
                 &args,
                 "",
+                false,
             )
             .await?
         }
         "rust" => {
             let level = format!("opt-level={}", &opt[2..]);
-            let mut args = vec![
-                "--edition=2021",
-                "-C",
-                &level,
-                "-C",
-                "debuginfo=2",
-                &file,
-                "-o",
-                dest,
-            ];
+            let use_clippy = strict && !xray && !debug && tool("clippy-driver").is_some();
+            let mut args = vec!["--edition=2021"];
+            if use_clippy {
+                args.extend(["--crate-name=main", "-W", "clippy::all"]);
+            } else if strict && !xray && !debug {
+                args.extend(["-W", "warnings", "-W", "unused"]);
+            }
+            args.extend(["-C", &level, "-C", "debuginfo=2", &file, "-o", dest]);
             if xray {
                 args.extend(["--emit=asm", "-C", "llvm-args=-x86-asm-syntax=intel"])
             }
-            j.invoke("compile", "rustc", &args, "").await?
+            j.invoke(
+                "compile",
+                if use_clippy { "clippy-driver" } else { "rustc" },
+                &args,
+                "",
+                false,
+            )
+            .await?
         }
         "asm_x86_64" => {
-            j.invoke("assemble", "as", &["--64", "-g", &file, "-o", "main.o"], "")
+            j.invoke(
+                "assemble",
+                "as",
+                &["--64", "-g", &file, "-o", "main.o"],
+                "",
+                false,
+            )
+            .await?
+                && j.invoke(
+                    "link",
+                    "ld",
+                    &["-e", "_start", "main.o", "-o", "app"],
+                    "",
+                    false,
+                )
                 .await?
-                && j.invoke("link", "ld", &["-e", "_start", "main.o", "-o", "app"], "")
-                    .await?
         }
         _ => true,
     };
@@ -421,6 +460,7 @@ pub async fn run(op: &str, v: &V) -> R {
                     "./app",
                 ],
                 "",
+                false,
             )
             .await?;
             stop = "limit";
@@ -454,16 +494,50 @@ pub async fn run(op: &str, v: &V) -> R {
     if built {
         match lang {
             "python" => {
-                j.invoke("execute", "python3", &["-I", &file], input)
+                if strict {
+                    let lint_py = r#"import ast, sys
+src = open('main.py', encoding='utf-8').read()
+try:
+    tree = ast.parse(src, 'main.py')
+except SyntaxError:
+    sys.exit(0)
+BUILTINS = {'list','dict','set','tuple','str','int','float','id','type','len','sum','min','max','open','input','map','filter','zip'}
+for node in ast.walk(tree):
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        for d in node.args.defaults + [x for x in node.args.kw_defaults if x]:
+            if isinstance(d, (ast.List, ast.Dict, ast.Set)):
+                print(f"main.py:{d.lineno}: warning: mutable default argument in `{node.name}()` — use `None` and initialize inside the function", file=sys.stderr)
+    elif isinstance(node, ast.ExceptHandler) and node.type is None:
+        print(f"main.py:{node.lineno}: warning: bare `except:` catches KeyboardInterrupt/SystemExit — catch `Exception` or a specific error", file=sys.stderr)
+    elif isinstance(node, ast.Compare):
+        for op, comp in zip(node.ops, node.comparators):
+            if isinstance(op, (ast.Eq, ast.NotEq)) and isinstance(comp, ast.Constant) and comp.value is None:
+                print(f"main.py:{node.lineno}: warning: compare to None using `is None` / `is not None`, not `==`/`!=`", file=sys.stderr)
+    elif isinstance(node, ast.Assign):
+        for t in node.targets:
+            if isinstance(t, ast.Name) and t.id in BUILTINS:
+                print(f"main.py:{t.lineno}: warning: variable `{t.id}` shadows built-in `{t.id}()`", file=sys.stderr)
+"#;
+                    let _ = j.invoke("compile", "python3", &["-I", "-c", lint_py], "", false).await;
+                }
+                let py_args: &[&str] = if strict {
+                    &["-I", "-W", "default", &file]
+                } else {
+                    &["-I", &file]
+                };
+                j.invoke("execute", "python3", py_args, input, false)
                     .await?
             }
-            "javascript" => j.invoke("execute", "node", &[&file], input).await?,
-            _ => j.invoke("execute", "./app", &[], input).await?,
+            "javascript" => j.invoke("execute", "node", &[&file], input, false).await?,
+            _ => {
+                j.invoke("execute", "./app", &[], input, use_sanitizers)
+                    .await?
+            }
         };
     }
     let stderr = String::from_utf8_lossy(&j.err);
     Ok(
-        json!({"stage":j.stage,"stdout":String::from_utf8_lossy(&j.out),"stderr":stderr,"diagnostics":diagnostics(&stderr),"duration_ms":j.start.elapsed().as_millis(),"timed_out":j.timed,"truncated":j.truncated,"exit_code":j.code,"signal":j.signal}),
+        json!({"stage":j.stage,"stdout":String::from_utf8_lossy(&j.out),"stderr":stderr,"diagnostics":diagnostics(&stderr),"duration_ms":j.start.elapsed().as_millis(),"timed_out":j.timed,"truncated":j.truncated,"strict":strict,"exit_code":j.code,"signal":j.signal}),
     )
 }
 

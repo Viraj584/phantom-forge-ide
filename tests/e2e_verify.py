@@ -458,6 +458,111 @@ def test_v2_curriculum_quizzes_sprints_ai_tracewise():
         fail(f"v4:tracewise-export: unexpected export {exp!r}")
 
 
+def test_v5_learning_accelerator():
+    print("== V5: Strict Coach (ASan/UBSan/Clippy/AST), FSRS Katas, Predict Log, Socratic AI, Custom Drills & Books Library ==")
+    # 1. Strict Coach: C OOB caught by UBSan/ASan & logged to error_log
+    status, res, _, _ = request("POST", "/api/run", {
+        "language": "c",
+        "strict": True,
+        "source": "#include <stdio.h>\nint main(void){int a[2]={1,2}; volatile int i=5; printf(\"%d\\n\", a[i]); return 0;}\n",
+    })
+    if expect_status("v5:strict-c-asan", status, {200}) and res.get("exit_code") != 0 and "out of bounds" in res.get("stderr", ""):
+        ok("v5:strict-c-asan: caught array OOB via ASan/UBSan inside bwrap")
+    else:
+        fail(f"v5:strict-c-asan: unexpected {res!r}")
+
+    # 2. Strict Coach: Rust Clippy catches v.len() == 0
+    status, res, _, _ = request("POST", "/api/run", {
+        "language": "rust",
+        "strict": True,
+        "source": "fn main(){ let v = vec![1]; println!(\"{}\", v.len() == 0); }\n",
+    })
+    if expect_status("v5:strict-rust-clippy", status, {200}) and "is_empty" in res.get("stderr", ""):
+        ok("v5:strict-rust-clippy: clippy-driver caught v.len() == 0 -> is_empty()")
+    else:
+        fail(f"v5:strict-rust-clippy: unexpected {res!r}")
+
+    # 3. Strict Coach: Python AST catches mutable default arg
+    status, res, _, _ = request("POST", "/api/run", {
+        "language": "python",
+        "strict": True,
+        "source": "def f(x=[]):\n    x.append(1)\n    return x\nprint(f())\n",
+    })
+    if expect_status("v5:strict-py-ast", status, {200}) and "mutable default" in res.get("stderr", ""):
+        ok("v5:strict-py-ast: Python AST coach caught mutable default arg")
+    else:
+        fail(f"v5:strict-py-ast: unexpected {res!r}")
+
+    # 4. Error telemetry logged & powers Custom Mistake Drill
+    status, errs, _, _ = request("GET", "/api/errors?language=c")
+    if expect_status("v5:errors-log", status, {200}) and errs.get("items"):
+        ok(f"v5:errors-log: recorded C error category={errs['items'][0]['category']}")
+    else:
+        fail(f"v5:errors-log: unexpected {errs!r}")
+
+    status, drill, _, _ = request("POST", "/api/ai/custom-drill", {"language": "c"})
+    if expect_status("v5:custom-drill", status, {200}) and drill.get("broken_code") and drill.get("expected_stdout"):
+        ok(f"v5:custom-drill: generated '{drill['title']}' based on {drill['based_on'][:50]}")
+    else:
+        fail(f"v5:custom-drill: unexpected {drill!r}")
+
+    # 5. FSRS Write-From-Memory Katas: due queue, grade, explicit FSRS rating
+    status, due, _, _ = request("GET", "/api/katas/due?language=python&limit=20")
+    if expect_status("v5:katas-due", status, {200}) and due.get("total_count") == 10:
+        ok("v5:katas-due: 10 Python FSRS katas available")
+    else:
+        fail(f"v5:katas-due: unexpected {due!r}")
+
+    status, kg, _, _ = request("POST", "/api/katas/grade", {
+        "kata_id": "kata-py-01-unpack-slice",
+        "language": "python",
+        "source": "first, *mid, last = input().split()\nprint(first)\nprint('-'.join(mid[::-1]))\nprint(last)\n",
+    })
+    if expect_status("v5:katas-grade", status, {200}) and kg.get("passed") and kg["fsrs"]["reps"] == 1:
+        ok(f"v5:katas-grade: 2/2 tests passed, FSRS interval={kg['fsrs']['interval_days']}d")
+    else:
+        fail(f"v5:katas-grade: unexpected {kg!r}")
+
+    status, kr, _, _ = request("POST", "/api/katas/rate", {
+        "kata_id": "kata-py-01-unpack-slice",
+        "rating": 4,
+    })
+    if expect_status("v5:katas-rate", status, {200}) and kr["fsrs"]["reps"] == 2:
+        ok(f"v5:katas-rate: FSRS Easy updated interval={kr['fsrs']['interval_days']}d")
+    else:
+        fail(f"v5:katas-rate: unexpected {kr!r}")
+
+    # 6. PRIMM Predict-Before-Run weak-spot logging + Socratic AI + Books Library RAG
+    status, wl, _, _ = request("POST", "/api/weak-spots/log", {
+        "id": "predict:py-01:demo",
+        "lesson_id": "py-01-syntax-vars",
+        "language": "python",
+        "topic": "Predict-Before-Run Output",
+    })
+    if expect_status("v5:predict-weak-log", status, {200}) and wl.get("ok"):
+        ok("v5:predict-weak-log: logged missed prediction to weak_spots")
+    else:
+        fail(f"v5:predict-weak-log: unexpected {wl!r}")
+
+    status, soc, _, _ = request("POST", "/api/sensei", {
+        "language": "rust",
+        "source": "fn main() { let s = String::from(\"hi\"); let t = s; println!(\"{s}\"); }",
+        "mode": "chat",
+        "socratic": True,
+        "question": "Why does s fail to print?",
+    })
+    if expect_status("v5:socratic-ai", status, {200}) and "Socratic" in soc.get("answer", ""):
+        ok("v5:socratic-ai: Socratic Coach responded with guiding question first")
+    else:
+        fail(f"v5:socratic-ai: unexpected {soc!r}")
+
+    status, lib, _, _ = request("GET", "/api/library")
+    if expect_status("v5:library-status", status, {200}) and lib.get("library_dir"):
+        ok(f"v5:library-status: library_dir={lib['library_dir']} books={lib['book_count']}")
+    else:
+        fail(f"v5:library-status: unexpected {lib!r}")
+
+
 TESTS = [
     test_health,
     test_languages,
@@ -471,6 +576,7 @@ TESTS = [
     test_sensei,
     test_deadlines_sync,
     test_v2_curriculum_quizzes_sprints_ai_tracewise,
+    test_v5_learning_accelerator,
 ]
 
 
