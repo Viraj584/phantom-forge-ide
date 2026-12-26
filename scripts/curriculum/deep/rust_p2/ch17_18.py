@@ -78,6 +78,14 @@ Unlike JS Promises or Go goroutines (eagerly scheduled on creation), a Rust **`F
 
 ### 2. Under the Hood: Memory Layout, Dispatch & Runtime Mechanics
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** When an `async fn` pauses at `.await`, Rust freezes its local toys inside a single enum suitcase — and if one toy inside the suitcase is a compass pointing at *another* toy in that same suitcase, picking up the suitcase and moving it to another shelf breaks the compass! `Pin` bolts that suitcase to the floor, while a `Waker` bell tells the executor exactly when to walk back and poll again.
+>
+> - **Frozen suitcase with an internal compass** → **Self-Referential `async` State-Machine `enum`**: Holding `view = text.as_str()` across `.await` puts both `text` and `view: *const str` inside one enum variant (`!Unpin`).
+> - **Bolting the suitcase to one shelf address** → **`Pin<&mut Self>` vs `Unpin`**: `Pin` blocks safe extraction of `&mut Self` for `!Unpin` futures (via `pin!(f)` or `Box::pin(f)`), preventing moves that would dangle internal pointers.
+> - **Desk bell that wakes the executor** → **Executor ↔ Future ↔ `Waker` Loop**: Returning `Poll::Pending` registers `cx.waker()` so an external event calls `wake()` to re-queue the future until `Poll::Ready(val)`.
+
 Let's inspect the generated state machine, why `Pin` stops self-referential corruption, and the executor wakeup loop.
 
 #### Diagram 1: `async fn` State-Machine `enum`, `Pin` Protection & Waker Loop
@@ -269,6 +277,13 @@ fn main() {
 > **Official Fix:** Scope `std::sync::MutexGuard` in `{ ... }` strictly before `.await`, use async timers/I/O, and offload blocking work to a dedicated thread pool (`spawn_blocking`).
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Before asking a player to take their turn — knowing their turn might ring the bell and write their own name back onto the clipboard — put the clipboard's padlock key BACK on the hook first, or you will lock yourself out of your own clipboard!
+>
+> - **Simple Rule** → **Engineering Invariant**: Pop `next_id` inside a standalone `let` binding so the `MutexGuard` on `self.ready` drops *before* calling `task.as_mut().poll(&mut cx)`, and re-insert `Some(task)` only when `is_pending()`.
+> - **What Breaks First** → **Real Failure Mode**: Writing `while let Some(id) = self.ready.lock().unwrap().pop_front()` keeps the `MutexGuard` locked across the entire loop body, causing an instant single-thread self-deadlock when `poll()` invokes `cx.waker().wake_by_ref()`.
 
 **Systems Problem:** Build a **Cooperative Multi-Task Single-Threaded Runtime (`MiniRuntime`)** in pure `std` Rust proving Task A and Task B interleave `["A1", "B1", "A2", "B2"]` on ONE thread!
 
@@ -490,6 +505,14 @@ Systems bugs love hiding in invalid state transitions: sending an unauthenticate
 
 ### 2. Under the Hood: Memory Layout, Dispatch & Runtime Mechanics
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** You can lend a permanent museum sign as a 1-day sticky note if nobody writes on it, but you can NEVER let someone edit a permanent shelf as if it held 1-day notes — otherwise they could stick a melting ice cube onto the permanent shelf! Meanwhile, `PhantomData` is an invisible zero-weight sticker that makes `Form<Draft>` and `Form<Checked>` totally different types at compile time while costing zero extra bytes in RAM.
+>
+> - **Blocking melting notes on a permanent shelf** → **Invariance of `&mut T` in `T`**: Because `*slot = &temp` writes through `&mut`, allowing `&mut &'static str` to shrink to `&mut &'short str` would leave `permanent` dangling after `temp` drops.
+> - **Invisible zero-weight state sticker** → **`PhantomData<fn() -> State>` & Zero-Cost Typestate**: Takes 0 bytes (`size_of::<Form<Draft>>() == size_of::<String>() == 24B`) and forces consuming transitions (`check(self) -> Option<Form<Checked>>`) at compile time.
+> - **Helper that handles every fresh local note** → **HRTB (`for<'a> Fn(&'a str) -> &'a str`)**: Universally quantifies `'a` so `measure` can bind `'a1` for `a` and a brand-new `'a2` for `b` inside its own body.
+
 Let's prove why `&mut T` MUST be invariant and inspect the zero-byte layout of typestate machines.
 
 #### Diagram 1: Invariance Proof & Zero-Cost Typestate Layout
@@ -651,6 +674,13 @@ fn main() {
 > **Official Fix:** Use `F: for<'a> Fn(&'a str) -> bool`, and seal typestate structs inside a module with private fields!
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Lock the "Approved Query" stamp inside a gated room where the only way out is passing the inspector's checklist (no blanks, no sneaky semicolons, and approved by a policy rule that can inspect our freshly trimmed local copy), and tear up the ticket once executed.
+>
+> - **Simple Rule** → **Engineering Invariant**: Seal `Query<State>`'s fields privately inside `mod db`, force `Query<Raw>::validate(self, policy)` with an HRTB bound `for<'a> Fn(&'a str) -> bool` before producing `Query<Sanitized>`, and consume `Query<Sanitized>` in `execute(self)` at 0 bytes overhead.
+> - **What Breaks First** → **Real Failure Mode**: Public struct fields let callers forge `Query<Sanitized>` bypassing injection checks (`; DROP TABLE`), and an outer `<'a>` instead of `for<'a>` rejects passing the locally borrowed `trimmed` slice to `policy`.
 
 **Systems Problem:** Design a **Module-Sealed Parameterized Query Sanitizer** (`Query<Raw>` → `Query<Sanitized>` → `.execute(self)`) enforced via private fields, `PhantomData<fn() -> State>`, and an HRTB policy hook `for<'a> Fn(&'a str) -> bool`.
 

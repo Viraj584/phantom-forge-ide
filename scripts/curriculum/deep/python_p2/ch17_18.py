@@ -42,6 +42,14 @@ Key `asyncio` terms unpacked:
 
 ### 2. Under the Hood: How Python Actually Executes This
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** One chef runs an entire kitchen using a wall of timers (OS selector): every time a dish hits `await`, she sets a timer and immediately starts another dish on the counter! Even if Dish B finishes before Dish A, `gather` plates them back in the exact order printed on the ticket, while a `Semaphore(2)` hands out only 2 stove burners so extra dishes wait quietly in line (`_waiters`) until a burner opens.
+>
+> - **One Chef + Wall of Timers** → **`Event Loop Ready Queue & OS Selector (epoll/kqueue)`**: At `await`, a coroutine suspends its heap frame, yields a `Future` to the OS selector, and hands control to the next ready task on the same thread.
+> - **Plating Back in Order-Ticket Sequence** → **`asyncio.gather Input-Order Preservation`**: Tasks wake in completion order (`1, 2, 3`), yet `gather` places each result into its original argument slot (`[9, 1, 4]`).
+> - **Limited Stove Burners + Waiting Line** → **`asyncio.Semaphore(n) & _waiters`**: At most `n` tasks hold permits simultaneously; additional tasks pause in `_waiters` until a holder exits `async with gate:`.
+
 An `asyncio` coroutine uses the same **heap-suspended frame** machinery as a generator. When a task hits `await`, it yields a `Future`, registers its timer/socket with the OS selector (`epoll`/`kqueue`), and lets the next ready task run immediately.
 
 ```text
@@ -236,6 +244,13 @@ with ThreadPoolExecutor(max_workers=2) as pool:
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
 
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Start each runner's stopwatch *after* they step onto the track (not while waiting at the gate!), allow at most `max_concurrent` runners on the track at once, and if one trips or times out, record their slip without knocking over other runners—while still obeying a stadium evacuation whistle (`CancelledError`).
+>
+> - **Simple Rule** → **Engineering Invariant**: Place `asyncio.timeout` *inside* `async with gate:` so active calls stay `<= max_concurrent` without timing out queued work, and catch `Exception` (never `BaseException`) so `CancelledError` propagates cleanly.
+> - **What Breaks First** → **Real Failure Mode**: Putting `asyncio.timeout` outside the semaphore times out healthy queued tasks, catching `BaseException` swallows `asyncio.CancelledError` and breaks cancellation, and awaiting sequentially inside a loop destroys concurrency.
+
 **Problem:** Build `fan_out(items, worker, max_concurrent, per_item_timeout)` to run async tool calls with bounded concurrency, per-task deadlines (`asyncio.timeout`), failure isolation, and exact input-order results.
 
 - **Contract:** Inputs: `items`, async `worker`, `max_concurrent >= 1`, `per_item_timeout > 0`. Output: list of `{"item", "ok", "value", "error"}` aligned with `items`. Invariant: active calls `<= max_concurrent`; slow/failing items never hang or abort healthy siblings.
@@ -407,6 +422,14 @@ Finally, inspecting **CPython bytecode (`dis`)** reveals why `total += n` spans 
 ---
 
 ### 2. Under the Hood: How Python Actually Executes This
+
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Asking `obj.attr` walks through a strict 3-tier VIP line: security guards who control BOTH entering and leaving (**data descriptors**) always go ahead of what's in the guest's pocket (`obj.__dict__`), while the guest's pocket beats read-only greeters (**non-data descriptors** like methods). Meanwhile, `total += n` takes 3 separate footsteps (`LOAD`, `ADD`, `STORE`), so without a room key (`threading.Lock`), two threads can read `0` at the same time and erase each other's work!
+>
+> - **3-Tier VIP Doorway** → **`object.__getattribute__ Descriptor Precedence`**: Data descriptors (`__get__` + `__set__`) always beat `obj.__dict__`, whereas `obj.__dict__` beats non-data descriptors (`__get__` only) and plain class attributes.
+> - **Factory Line Building a Class** → **`Meta.__new__ → __set_name__ → __init_subclass__`**: Class construction executes the body dict, calls the metaclass (`type`), notifies descriptors of their field names, and runs the parent's `__init_subclass__`.
+> - **3 Footsteps Without a Door Lock** → **`Non-Atomic Bytecode (LOAD / BINARY_OP / STORE)`**: Because `total += n` spans multiple bytecode ops, a thread switch mid-update causes lost writes unless serialized by `threading.Lock()`.
 
 #### A. The 5-Step `object.__getattribute__(obj, name)` Lookup Chain
 
@@ -598,6 +621,13 @@ print("locked total:", total)
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Never write a customer's account balance on the shared bank teller's forehead (descriptor `self`)—write it inside *that specific customer's* vault (`obj._retries`)! Check that every deposit is a true integer inside `[low, high]` (never `True`), and lock the master ledger before registering a new branch name.
+>
+> - **Simple Rule** → **Engineering Invariant**: Store validated values per instance on `obj` via `self.priv` (never on descriptor `self`), reject `bool` via `type(value) is not int`, and register unique `schema_id`s inside `with _LOCK:`.
+> - **What Breaks First** → **Real Failure Mode**: Storing state on descriptor `self` leaks values across every instance, omitting `__set__` allows `vars(a)["retries"] = 999` to shadow validation, and skipping `_LOCK` risks duplicate-registration races.
 
 **Problem:** Build a **Thread-Safe, Descriptor-Validated Schema Registry** (`BoundedInt` + `SchemaBase`) guaranteeing per-instance isolation, rejecting `bool` as `int`, and refusing duplicate `schema_id` registrations.
 

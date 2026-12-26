@@ -32,6 +32,14 @@ Every production **RAG (Retrieval-Augmented Generation)** system solves **four c
 
 ### 2. Under the Hood: How Python Actually Executes This
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Picture reading a long ribbon of words through a 4-word magnifying glass that slides forward 3 words at a time (`width - overlap`)—stopping the moment it touches the ribbon's end so you don't re-read a tiny leftover stub. To compare two arrow directions fairly regardless of arrow length, `hypot` measures each arrow without breaking the ruler, `fsum` prevents tiny rounding pennies from drifting, and `strict=True` catches mismatched rulers immediately.
+>
+> - **Sliding Magnifying Glass** → **`Chunk Stride (width - overlap) & Exact Termination`**: Enforcing `0 <= overlap < width` guarantees positive stride, and breaking at `stop == len(words)` eliminates redundant tail chunks.
+> - **Safe Compass Angle Math** → **`Cosine Similarity (fsum / hypot / zip strict=True)`**: `math.fsum` eliminates floating-point cancellation drift, `math.hypot` prevents norm overflow/underflow, and `zip(..., strict=True)` rejects dimension mismatches.
+> - **Packing Fixed Gear Before Souvenirs** → **`Context-Window Budget Reservation`**: Subtracting system prompt, tool schemas, and reply reserves upfront leaves the exact token ceiling (`remaining`) for greedy evidence packing.
+
 #### A. Window Stride Math & Exact Termination
 With `0 <= overlap < width`, **`stride = width - overlap`** (strictly positive!). Break immediately when `stop == len(words)` so you never emit redundant tail chunks already covered by the previous window:
 
@@ -225,6 +233,13 @@ Production **`httpx` + `tenacity`** equivalent:
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
 
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** If the user's search compass is broken (zero `query_vec`), stop right away because you can't point anywhere—but if ONE book on the shelf has a torn barcode (`(0, 0)`), simply set that one book aside (`skipped_invalid`) instead of shutting down the whole library, and pack qualifying books until your backpack (`budget`) is full!
+>
+> - **Simple Rule** → **Engineering Invariant**: Fail fast on a zero `query_vec`, quarantine invalid corpus vectors without aborting search, retain only `sim >= min_score`, and guarantee `used_tokens <= budget`.
+> - **What Breaks First** → **Real Failure Mode**: Dividing by `hypot(0, 0)` crashes with `ZeroDivisionError` (failing the entire query over one corrupt row), and stopping at the first oversized chunk misses smaller qualifying evidence that still fits.
+
 **Problem:** Build an offline **Mini-RAG Retriever & Context Packer** (`retrieve_context`) that scores chunks against `query_vec`, quarantines corrupt zero vectors instead of crashing, enforces `min_score`, and packs evidence inside `budget`.
 
 - **Contract:** Inputs: `corpus`, `query_vec`, `budget`, `min_score`. Output: `{"selected", "used_tokens", "skipped_invalid"}`. Invariant: `used_tokens <= budget`; all scores `>= min_score`; zero `query_vec` fails fast while bad corpus vectors are quarantined.
@@ -389,6 +404,14 @@ Picture a research assistant moving through a **secured flowchart of rooms**:
 ---
 
 ### 2. Under the Hood: How Python Actually Executes This
+
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Picture a board-game loop where a robot walks between the "Think" room (`agent`) and the "Search" room (`tool`), paying 1 coin (`left -= 1`) every time it searches until it finds an answer or runs out of coins. After every room visit, a camera snaps a sealed Polaroid (`Checkpointer`) for that player's lane (`thread_id`), and any growing log list is always copied onto a fresh sheet (**pure reducer**) so old Polaroids never change!
+>
+> - **Coin-Metered Room Loop** → **`Cyclic StateGraph & Dual Termination Guards`**: Each `tool` hop spends `left -= 1` while the engine enforces `steps <= recursion_limit`, mathematically guaranteeing the cycle reaches `END`.
+> - **Sealed Polaroid Per Room Visit** → **`Thread-Scoped Checkpointer (values, next)`**: Serializing immutable JSON snapshots keyed by `thread_id` isolates concurrent sessions and records exact resume nodes (`next`).
+> - **Fresh Sheet Instead of Erasing Old Photos** → **`Pure State Reducers ([*old, *new])`**: Merging list updates into brand-new lists (never mutating in place) preserves every historical checkpoint snapshot intact.
 
 ```text
   START ──► [ agent ] ──(route -> END)──► END
@@ -628,6 +651,13 @@ Production **LangGraph** equivalent (identical API):
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Stamp a unique receipt number (`thread-7:step-1:lookup`) on every purchase so if the power blinks right after the card is charged and the robot retries that step, the cashier sees the stamped receipt and hands back the saved result instead of charging twice!
+>
+> - **Simple Rule** → **Engineering Invariant**: Gate external side effects behind a durable `op_id` receipt (`exec_count <= 1` per `op_id`) and merge trace updates purely (`[*old, *new]`) so `initial["trace"]` is never mutated.
+> - **What Breaks First** → **Real Failure Mode**: Replaying a step after a crash-before-checkpoint executes duplicate external writes (double charges or duplicate emails), and mutating `state["trace"].append(...)` in place silently corrupts historical snapshots.
 
 **Problem:** Add **replay-safe idempotency** and a **pure `trace` reducer** to our agent so re-executing a tool step after a simulated crash-before-checkpoint executes the side effect **at most once** and never mutates prior snapshots.
 

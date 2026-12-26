@@ -75,6 +75,14 @@ Why? Because C does not have C++ destructors or Python `with` blocks. Imagine a 
 
 ### 2. Under the Hood: Bytes, Addresses & Hardware Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** A `switch` block is a slide with labeled entry doors—once you step through door `'R'`, gravity keeps sliding you right through door `'w'` too unless you hit a rubber bumper (`break;`). Meanwhile, `goto cleanup;` is one single fire-escape stairwell at the bottom of the building so that whether you finish normally or abort halfway, you always return your rented heap key at the exact same desk.
+>
+> - **Sliding past the next door unless a bumper stops you** → **`switch` fallthrough & `break;`**: Stacked labels (`'r': case 'R':`) intentionally share code, whereas omitting `break;` before `'w':` causes accidental execution into the next case.
+> - **Stamping the clipboard "FAILED" before work even starts** → **`fail-safe status flag` (`status = 1`)**: Initializing `status = 1` and flipping to `status = 0` only after all loop slots validate guarantees every early error jump exits with failure.
+> - **One fire-escape exit door returning the heap key** → **`single-exit goto cleanup;`**: Every early abort and the normal path converge at `cleanup: free(items);`, preventing leaked allocations and duplicate `free()` calls.
+
 Let's visualize two hardware control-flow realities: how `switch` routes a character byte (`'R' = 0x52`) with shared labels, and how a single-exit `goto cleanup;` graph guarantees `free(items)` runs **exactly once** whether the loop succeeds or aborts midway.
 
 ```text
@@ -308,6 +316,13 @@ int main(void) {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Imagine sorting apples into a borrowed basket: skip any plastic decoy (`-999`), stop immediately if you spot a rotten apple outside `[-40, 125]`, and ALWAYS give the borrowed basket back before walking out the door.
+>
+> - **Simple Rule** → **Engineering Invariant**: Guard `out_sum == NULL`, `n == 0` (avoiding `malloc(0)`), and `n > SIZE_MAX / sizeof(int)` upfront; keep `status = 0` until every non-sentinel reading passes `[-40, 125]`; and route every return after `malloc` through `cleanup: free(filtered);`.
+> - **What Breaks First** → **Real Failure Mode**: Returning early inside the validation loop without freeing `filtered` leaks heap memory on every bad batch, and skipping the sentinel/bounds guards corrupts the sum or overflows `n * sizeof(int)`.
 
 **Problem:** Write `audit_readings(const int *readings, size_t n, int *out_sum)` that scans an array of `n` sensor temperatures, skipping placeholder `"no reading"` sentinel values equal to `-999`, aborting immediately if any reading is out of the valid hardware range `[-40, 125]`, and allocating a temporary scratch buffer of filtered readings that MUST be freed on every exit path.
 
@@ -617,6 +632,14 @@ This **"status-return + out-pointer"** pattern is the backbone of almost every C
 
 ### 2. Under the Hood: Bytes, Addresses & Hardware Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Calling a function gives it a temporary scratchpad stacked on top of `main`'s desk—when `half()` ends, its scratchpad is tossed in the bin, so the only way to leave an answer behind is to write into the mailbox address `main` wrote on a slip (`&result`). Likewise, `snprintf` writes your shipping tag into a 6-square strip while automatically saving square #6 for the invisible `'\0'` stop-sign.
+>
+> - **A temporary desk stacked on top of `main`'s desk** → **`Call Stack frame`**: `half()` receives local copies `value` and `out` in its own frame, which is popped immediately upon `return`.
+> - **Following the slip of paper back to `main`'s mailbox** → **`out-pointer` (`*out = value`)**: Writing through `int *out` mutates `main`'s `result` slot across frames while leaving `main`'s `input` untouched.
+> - **The 6-square label that reserves square #6 for a stop-sign** → **`snprintf` capacity & NUL terminator (`'\0'`)**: Passing full `sizeof tag` (`6`) fits 5 visible bytes (`"ID-42"`) plus `0x00`, and checking `n < 0 || (size_t)n >= sizeof tag` detects truncation reliably.
+
 Every time you call a function, the CPU carves out a temporary workspace on the **Call Stack** called a **Stack Frame** to hold that function's local variables. When the function returns, its stack frame is popped and discarded. Watch how `half(input, &result)` reaches cleanly across stack frames using the copied address:
 
 ```text
@@ -819,6 +842,13 @@ int main(void) {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Before printing a player's badge, read at most 15 letters for their name, peek to make sure no extra junk words trail behind the score, confirm the score is an even non-negative number, and refuse to print if the badge is too narrow for the text plus its stop-sign.
+>
+> - **Simple Rule** → **Engineering Invariant**: Bound `sscanf` with `%15s %d %c` requiring an exact match count of `2`, validate `score >= 0 && score % 2 == 0` via `half_nonneg`, and verify `n >= 0 && (size_t)n < out_cap` after `snprintf`.
+> - **What Breaks First** → **Real Failure Mode**: An unbounded `%s` overflows stack buffer `name[16]`, omitting the `%c` sentinel silently accepts `"Ada 12 extra"`, and skipping the `snprintf` return check silently serves a truncated badge.
 
 **Problem:** Write a helper `format_half_badge(const char *raw_line, char *out_buf, size_t out_cap)` that parses an input line of the form `"<name> <even_score>"` (e.g. `"Ada 12"`), validates that `score` is non-negative and even, computes `score / 2` via `half()`, and formats `"<name>:<half>"` into `out_buf` — returning `1` on full success and `0` on any parse error, odd/negative score, or buffer truncation.
 

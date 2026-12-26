@@ -53,6 +53,14 @@ Let's unpack **alignment** right now so the bit math clicks forever:
 
 ### 2. Under the Hood: Kernel, Bits, Cache & Memory Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Slicing from a 32-byte baking tray starts at offset `0`; after slicing 3 bytes (`off = 3`), an 8-byte-aligned object cannot sit at `3`, so you skip 5 tiny padding crumbs forward to `8` (`(3 + 7) & ~7 = 8`) and bump the knife to `10`. For fixed-size trays freed in any order, an intrusive free list writes the "next free tray" pointer *right inside* each empty tray so zero extra metadata space is needed!
+>
+> - **Nudging the knife forward to the next multiple of `align`** → **`power-of-two upward alignment` (`(off + mask) & ~mask`)**: After checking `(align & mask) == 0` and `off <= SIZE_MAX - mask`, adds `align - 1` and clears the low bits so offset `3` rounds UP to `8` (never down!).
+> - **Advancing one cursor across a single `malloc` slab** → **`bump arena cursor` (`base`, `cap`, `off`)**: Validates `start <= cap && n <= cap - start` before updating `a->off = start + n`, leaving the arena untouched on failure and freeing only `a->base`.
+> - **Storing the free-chain link inside dead slots themselves** → **`intrusive free list` (`union Slot`)**: Overlays `Slot *next` and live payload `value` at the same address for O(1) pop/push recycling with zero external fragmentation.
+
 Watch the exact bytes inside a 32-byte `Arena` backed by `malloc(32)` (guaranteed aligned to `_Alignof(max_align_t)`) across `take(&a, 3, 1)` followed by `take(&a, 2, 8)`:
 
 ```text
@@ -293,6 +301,13 @@ int main(void) {
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
 
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** A two-tray dispenser hands out small 16-byte slots or medium 64-byte slots using an 8-bit checklist (`used_mask`), and when someone returns a pointer, it checks that the pointer actually sits cleanly on a slot boundary AND was checked out—rejecting crooked interior pointers and double-returns immediately!
+>
+> - **Simple Rule** → **Engineering Invariant**: Route `1..16` to `SMALL_SZ` and `17..64` to `MED_SZ` (rejecting `0` and `> 64`), and in `free_from` require `base <= p < base + span`, `diff % slot_sz == 0`, and `(*mask & bit) != 0` before clearing the occupancy bit.
+> - **What Breaks First** → **Real Failure Mode**: Omitting the modulo check lets an interior pointer (`p2 + 1`) corrupt an arbitrary slot bit, while omitting the active-bit check allows silent double-frees to desync allocator state.
+
 **Systems Problem:** Design a **two-class micro-slab allocator** supporting 16-byte small blocks (4 slots) and 64-byte medium blocks (4 slots) backed by a single `malloc` region, using bitmasks (`uint8_t used_mask`) to allocate in O(1), reject requests `> 64` bytes, reject double-frees, and report live occupancy cleanly!
 
 **1. Contract (Inputs, Outputs & Systems Invariant)**
@@ -501,6 +516,14 @@ Let's review the **ownership contract** that makes zero-copy safe:
 ---
 
 ### 2. Under the Hood: Kernel, Bits, Cache & Memory Reality
+
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Instead of photocopying words out of `" len  cat "` onto the heap, the dispatcher clips two tiny `{start, length}` paperclips (`Slice`) directly onto the caller's read-only page inside a 2-slot stack tray. Before comparing a paperclip to `"len"` with `memcmp`, it checks `cmd.n == 3` first so a 1-letter command never peeks past the end of the page!
+>
+> - **Two `{pointer, count}` paperclips on read-only bytes** → **`zero-copy Slice` (`{p, n}`) + stack `Arena`**: Avoids `malloc`/`strtok` mutation and supports embedded `0x00` bytes by tracking explicit counts rather than NUL terminators.
+> - **Verifying exact badge length before reading 3 bytes** → **`length-before-memcmp` guard (`cmd.n == 3 && memcmp(...)`)**: Mathematically proves both operands have at least `3` readable bytes, eliminating OOB reads on short tokens.
+> - **Shrinking remaining bytes on every single loop turn** → **`strict-decrease termination proof` (`in.n`)**: Every branch either skips `' '` (`--in.n`), rejects a 3rd token, or consumes `k >= 1` bytes (`in.n -= k`), guaranteeing O(N) termination.
 
 Watch how ZERO bytes are copied when `dispatch()` parses `" len  cat "` (`10` bytes):
 
@@ -738,6 +761,13 @@ int main(void) {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Every incoming message passes three locked checkpoints in order—(1) check the shipping crate's length and checksum seal, (2) clip exactly two space-separated paperclips without touching embedded zero bytes, and (3) run the matching command right away while the crate is still on the table!
+>
+> - **Simple Rule** → **Engineering Invariant**: Enforce strict parse-before-execute across all three layers (`unwrap_frame` verifies `wire_len >= 3`, `n == wire_len - 3`, and checksum → `TokenArena` enforces strictly `used == 2` → synchronous `CMDS[]` dispatch via exact length + `memcmp`).
+> - **What Breaks First** → **Real Failure Mode**: Running a handler before checking trailing tokens silently executes partial commands like `"say a b"`, while using `strcmp`/`%s` or deferring a borrowed `Slice` past caller buffer lifetime causes NUL-truncation bugs or dangling-pointer UB.
 
 **Systems Problem:** Combine **Chapter 18 (binary framing)** + **Chapter 19 (arena)** + **Chapter 20 (zero-copy command dispatch)** into ONE unified pipeline: read a length-prefixed, checksummed wire frame `[2B BE len][payload][1B sum]`, validate its integrity, borrow its payload directly as a `Slice`, and dispatch the command inside — rejecting corrupted frames, extra tokens, or unknown commands before producing any output!
 

@@ -55,6 +55,14 @@ And Rust's **`Entry` API**? Walking to the coat-check room **once** instead of t
 
 ### 2. Under the Hood: Memory Layout, Dispatch & Runtime Mechanics
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** When a row of lockers fills up and the school moves everyone into a brand-new, bigger hallway, anyone still pointing at the old hallway would be pointing at rubble — that is why Rust refuses to let you hold `&v[0]` while calling `v.push(4)`! Meanwhile, a word-count index can just clip sticky pointers straight onto the original book page instead of photocopying every word, and the `Entry` handle visits each coat-check hook strictly once.
+>
+> - **Moving lockers to a bigger hallway** → **`Vec<T>` Growth Reallocation (`0x1000` → `0x2000`)**: `push` may allocate a larger heap buffer and free the old one, so the borrow checker forbids live `&T` references across growth.
+> - **Circular track with moving start/end flags** → **`VecDeque<T>` Ring Buffer (`head` / `tail`)**: Wraps logically around one contiguous allocation (`as_slices()` yields two slices) for amortized `O(1)` push/pop at both ends.
+> - **Sticky pointers into one book + one trip to the hook** → **Borrowed `HashMap<&str, usize>` Keys & `Entry` API**: Keys borrow UTF-8 slices directly from `doc: String` (0 extra `String` allocs, matched by bytes), and `entry(word)` hashes once to yield `Occupied` or `Vacant`.
+
 Let's inspect the exact memory transitions behind `Vec` reallocation, `VecDeque` wrap-around, and zero-copy borrowed keys.
 
 #### Diagram 1: `Vec<T>` Growth Reallocation & `VecDeque<T>` Ring Buffer
@@ -204,6 +212,13 @@ fn main() {
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
 
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** A coat-check room hands back coats in a random shuffled order every day, so before printing the top-K leaderboard you MUST sort by score — and break ties alphabetically — so every run prints the exact same winners without crashing if fewer than `k` players showed up.
+>
+> - **Simple Rule** → **Engineering Invariant**: Count zero-copy `&str` keys in a single `HashMap::entry` pass, sort deterministically by `(count desc, word asc)` via `c2.cmp(c1).then_with(|| w1.cmp(w2))`, and cap results safely with `ranked.truncate(k)`.
+> - **What Breaks First** → **Real Failure Mode**: Skipping the alphabetical tie-breaker exposes `HashMap`'s randomized SipHash order (flaky CI tests!), and slicing `&ranked[..k]` panics whenever `k` exceeds the number of unique words.
+
 **Systems Problem:** Build a **Deterministic Top-K Word Frequency Report** borrowing `&str` slices directly from `doc`, sorted by highest count first with alphabetical tie-breaking.
 
 1. **Contract & Invariant:** Inputs `doc: &str, k: usize` → `Vec<(&str, usize)>` of length `min(k, unique)`. 100% deterministic across runs (never leaks `HashMap`'s random seed) and zero `String` allocations.
@@ -321,6 +336,14 @@ And **closures** (`|x| x + offset`)? Simply anonymous compiler-generated structs
 - **`FnOnce`**: consumes captures by value `self` (callable at least once; moving a captured non-`Copy` value out limits it to `FnOnce`).
 
 ### 2. Under the Hood: Memory Layout, Dispatch & Runtime Mechanics
+
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Chaining `flat_map`, `filter`, and `map` is like snapping Russian nesting dolls together on your desk — zero conveyor belts move and zero heap crates get bought until `fold` cranks the outer handle and pulls one item at a time straight through every layer. And each tiny closure inside is just a secret compiler-built pocket holding either a read-only peek (`Fn`), an edit pen (`FnMut`), or an owned toy (`FnOnce`).
+>
+> - **Nested Russian dolls pulled one item at a time** → **Zero-Allocation Stacked Iterator (`Map<Filter<FlatMap<...>>>`)**: Every adapter wraps the previous iterator inline on the stack (0 heap bytes), pulling items lazily on each `next()` call from `fold`.
+> - **Secret compiler-built pocket holding captures** → **Closure Desugaring (`struct __Bump<'a> { hits: &'a mut i32 }`)**: `rustc` lowers each closure into an anonymous struct implementing the strongest traits its body permits (`Fn` ⊂ `FnMut` ⊂ `FnOnce`).
+> - **Asking for the least permission needed** → **`Fn` / `FnMut` / `FnOnce` Subtype Hierarchy**: Accepting `FnOnce` or `FnMut` in APIs welcomes more callers, while closures automatically implement `Fn` whenever they only read their captures.
 
 Let's inspect the nested stack layout of an iterator chain and the exact struct `rustc` generates for a closure.
 
@@ -468,6 +491,13 @@ fn main() {
 > **Official Fix:** Use a plain `for` loop (idiomatic for side effects), `.for_each(...)`, or a value consumer like `.fold`/`.sum`/`.collect`. Never allocate a throwaway `Vec` with `.collect()` just to force side effects!
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** If you only inspect *pairs* of neighboring numbers, a lone poisoned reading sitting in a 1-item bucket slips right past unnoticed! Check every raw reading for the poison code first, then measure jumps inside each bucket using a wider ruler so huge jumps never overflow.
+>
+> - **Simple Rule** → **Engineering Invariant**: Scan raw samples for `i32::MIN` sentinels *before* `windows(2)`, keep pairs strictly within each batch via `flat_map(|b| b.windows(2))`, and widen operands via `i64::from` before subtracting.
+> - **What Breaks First** → **Real Failure Mode**: Checking only `windows(2)` pairs misses a 1-element fault batch `&[i32::MIN]`, and subtracting `i32` values directly overflows on wide swings like `[i32::MIN + 1, i32::MAX]`.
 
 **Systems Problem:** Build a **Zero-Allocation Streaming Spike Detector** over `&[&[i32]]` counting positive deltas `> threshold`, immediately rejecting `i32::MIN` fault sentinels, and never crossing batch boundaries.
 

@@ -28,6 +28,14 @@ Picture `None` with a simple survey question — *"How many messages did you sen
 
 ### 2. Under the Hood: How Python Actually Executes This
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Picture a toy room where every toy sits on a shelf wearing a counter of how many name stickers point to it, and before two kids trade stickers, you place both toys on a small tray so neither gets lost. Meanwhile, a doorway checker measures how far each instruction steps inward so it knows which steps belong together.
+>
+> - **Doorway Step Counter** → **`Tokenizer (INDENT / DEDENT tokens)`**: CPython tracks leading spaces on a stack and emits hidden `INDENT` and `DEDENT` tokens so the parser knows exact block boundaries.
+> - **Toy on a Shelf with a Sticker Tally** → **`Heap Object & Reference Count`**: Every value (even `3`) lives on the heap with a type pointer, its data, and a reference count of every sticky note pointing to it.
+> - **Trading Tray Before Moving Stickers** → **`Right-Hand Temp Tuple & Namespace`**: Python evaluates the entire right-hand side of `left, right = right, left` into a temporary tuple before rebinding any variable name in the namespace.
+
 When you run `python3 script.py`, CPython (the standard Python runtime) executes three clean stages:
 
 1. **Tokenizer:** Breaks your text into tokens (`NAME`, `NUMBER`, `STRING`, `:`) and tracks indentation depth with a stack, emitting hidden `INDENT` and `DEDENT` tokens when your 4-space margin shifts. Mixing tabs and spaces triggers `TabError` because Python refuses to guess tab width.
@@ -205,6 +213,13 @@ print("user1:", user1, "| user2:", user2, "| same?", user1 is user2)
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
 
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Before opening a sealed letter that must have a sender on the front and a stamp on the back, always check that at least two pieces are inside—even when the middle message is empty. And treat a missing stamp (`None`) differently from a blank line (`""`).
+>
+> - **Simple Rule** → **Engineering Invariant**: Enforce `len(envelope) >= 2` before unpacking so `len(envelope) == 2 + len(words)` always holds, and check `raw_status is None` explicitly.
+> - **What Breaks First** → **Real Failure Mode**: Unpacking a 1-item malformed tuple like `("broken",)` crashes with `ValueError`, and truthiness checks confuse missing `None` with an empty string `""`.
+
 **Mini-Problem:** An AI client returns raw reply envelopes as tuples `(role, word_1, ..., stop_reason)`. Extract `role`, middle `words`, word count, and `stop_reason` cleanly — even when zero words arrive or `stop_reason` is `None`.
 
 1. **Contract (Inputs, Outputs & Invariant):**
@@ -306,6 +321,14 @@ Unpack two ideas that trip up almost everyone at first:
 ---
 
 ### 2. Under the Hood: How Python Actually Executes This
+
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Imagine a bakery assembly line where the frosting boss always goes before the sprinkle helper, and a safety gatekeeper stops the line the instant a tray is empty so nobody reaches into a hot empty oven. When slicing negative dough into equal pans, you step down to the next lower whole pan so the leftover always matches the pan's direction.
+>
+> - **Strict Line-Order Bosses** → **`Precedence Ladder & Right-Associative ** `**: Tighter operators evaluate first—so `-2 ** 2` computes `-(2 ** 2)` (`-4`) and `2 ** 3 ** 2` groups from the right as `2 ** (3 ** 2)`.
+> - **Stepping Down to the Previous Whole Pan** → **`Floor-Division & Modulo Invariant (// and %)`**: Floor division rounds toward negative infinity so `a == (a // b) * b + (a % b)` always holds and the remainder matches the divisor's sign.
+> - **Gatekeeper Returning the Deciding Tray** → **`Short-Circuit Operand Return (and / or)`**: `and` and `or` stop as soon as the outcome is decided and return that actual operand directly, preventing `items[0]` or `100 / d` from crashing.
 
 #### 2.1 Precedence Ladder (Tightest at Top)
 
@@ -505,6 +528,13 @@ print("equal value?", x == y, "| same object?", x is y)
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** At a carnival ride, you check the wristband and height ruler before letting anyone on, and you treat a posted sign saying "0 seats open (paused)" completely differently from "no sign posted (use default 4)". You never try to split riders into groups of zero seats.
+>
+> - **Simple Rule** → **Engineering Invariant**: Resolve defaults with `batch_size is None` (preserving `0`) and guarantee `effective_batch > 0` before calling `divmod` so `full * effective_batch + rem == total`.
+> - **What Breaks First** → **Real Failure Mode**: Writing `batch_size or 4` silently overrides an intentional `0` (un-pausing a paused service), and skipping the `effective <= 0` guard triggers `ZeroDivisionError`.
 
 **Mini-Problem:** Build an **API Access & Batch Quota Gate**. Given `perms` (bitmask), `score`, `batch_size` (`None` = default `4`, `0` = paused!), and `total` requests, decide if the call is `"blocked"`, `"paused"`, or `"allowed"` with `(full_batches, remainder)`.
 

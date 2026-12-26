@@ -92,6 +92,14 @@ Imagine asking the warehouse manager to double your storage unit from 4 bytes to
 
 ### 2. Under the Hood: Bytes, Addresses & Hardware Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Your program's memory is an apartment tower where the temporary **Stack** grows down from the penthouse while the rented **Heap** grows up from the lobby. When you ask the manager (`realloc`) to expand your unit, you hold the new keycard in a spare hand (`tmp`) first—if the manager says "no room" (`NULL`), your old keycard (`p`) is still safe in your other hand, and if you move to a bigger unit, the brand-new extra rooms start out empty and uninitialized!
+>
+> - **Penthouse whiteboard growing down vs lobby storage growing up** → **`Stack vs Heap virtual memory segments`**: Stack frames vanish on function return, while heap blocks live across calls with an allocator header until explicit `free()`.
+> - **Holding the new keycard in a spare hand before letting go of the old one** → **`temporary realloc pointer` (`int *tmp = realloc(...)`)**: Assigning `realloc`'s result to `tmp` ensures `p` is not overwritten with `NULL` on allocation failure, preventing an instant leak.
+> - **Moving your boxes to a bigger room with bare new shelves** → **`relocation & indeterminate new bytes`**: A successful `realloc` invalidates the old address (and any interior aliases), copies preserved bytes, and leaves newly added slots (`p[1]`) uninitialized until explicitly written.
+
 Look at your running process's virtual memory layout and trace what happens inside the heap allocator during `malloc`, `realloc` (both failure and relocation success!), and `free`:
 
 ```text
@@ -311,6 +319,13 @@ int main(void) {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** A growing toy box tracks how many toys are inside (`len`) and how many fit (`cap`): when it fills up, check that doubling the box won't overflow your tape measure, rent the bigger box into a backup hand (`tmp`), and if the warehouse is full, keep your old box 100% intact.
+>
+> - **Simple Rule** → **Engineering Invariant**: Maintain `len <= cap` (`cap == 0` implies `data == NULL && len == 0`), guard `v->cap > SIZE_MAX / 2` and `new_cap > SIZE_MAX / sizeof *v->data` before `realloc` into `tmp`, and reset `data = NULL; len = cap = 0;` in `vec_free` for idempotency.
+> - **What Breaks First** → **Real Failure Mode**: Overwriting `v->data = realloc(...)` leaks the old buffer on OOM, omitting multiplication overflow guards allocates a tiny wrapped buffer followed by heap-buffer-overflow, and skipping `v->data = NULL` turns a second `vec_free` into a double-free crash.
 
 **Problem:** Build a clean, leak-free **dynamic integer vector** (`struct IntVec`) with `vec_init`, `vec_push`, and `vec_free` — the exact blueprint behind Python's `list`, Rust's `Vec<i32>`, and C++'s `std::vector<int>`!
 
@@ -659,6 +674,14 @@ Yes, C notoriously reuses the keyword **`static`** for two related jobs — keep
 
 ### 2. Under the Hood: Bytes, Addresses & Hardware Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Inside a function, an ordinary `auto` variable is a sticky note tossed out after every call, whereas a `static` local is a permanent chalkboard bolted to the wall (`.bss`) that starts at `0` once and remembers its score forever. Across multiple `.c` workshops, the linker wires every public `extern` wire (`[U]`) to the one shared outlet (`[D]`), while file-scope `static` tools (`[d]`) stay locked inside their own room.
+>
+> - **Disposable sticky note vs wall-bolted chalkboard** → **`auto` stack frame vs `.bss` `static` local**: `auto int local = 0` resets on every call frame, whereas `static int total` lives at one fixed `.bss` address zero-initialized once before `main()`.
+> - **Wiring a request plug to the one public outlet across `.o` files** → **`external linkage` (`[D]` / `[U]` linker symbols)**: `extern int visits;` in `main.o` (`[U]`) resolves to the single definition `int visits = 0;` in `counter.o` (`[D]`).
+> - **Tools locked inside one private workshop** → **`internal linkage` (file-scope `static`)**: `static int step = 1;` (`[d]`) is hidden from the linker's global symbol table so other `.c` files cannot access or collide with it.
+
 Look at how the compiler and linker map `auto` locals, `static` locals, `static` file-scope privates, and `extern` globals into exact memory segments and object-file symbol tables:
 
 ```text
@@ -881,6 +904,13 @@ int main(void) {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** A vault door keeps its lock status hidden inside a private box (`static DoorState s_state`) so nobody can pry it open directly—you have to press the official panel (`door_dispatch`), which refuses impossible jumps like opening a locked door or locking an open door and only rings the bell if a listener is plugged in.
+>
+> - **Simple Rule** → **Engineering Invariant**: Encapsulate `static DoorState s_state` with internal linkage, allow only legal `(prev, ev) -> next` transitions inside `door_dispatch`, and guard `if (listener != NULL)` before invoking the `DoorListener` callback.
+> - **What Breaks First** → **Real Failure Mode**: Exposing mutable global state lets callers corrupt the FSM into invalid states (skipping unlock/close checks), while invoking a `NULL` function-pointer callback triggers an immediate jump-to-zero `SIGSEGV`.
 
 **Problem:** Design an encapsulated **finite-state machine (FSM) door controller** using `typedef enum` for states, a `typedef` callback function pointer for state-change notifications, file-scope `static` private state (zero global leakage), and clean public transition functions that reject illegal transitions deterministically.
 

@@ -75,6 +75,14 @@ To tame allocation, C++ separates two concepts that beginners normally think are
 
 ### 2. Under the Hood: Object Layout, CPU Cache & Compiler Internals
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Instead of calling the city every time you need a Lego baseplate, you lay down one 256-byte mat right on your stack desk (`buffer`) and slide a marker (`cursor`) forward 16 bytes when a vector asks for room — and when the vector is completely gone, sliding the marker back to `0` (`arena.release()`) resets the whole mat in one step! Plugging `null_memory_resource()` behind the mat puts up a brick wall so spilling over 256 bytes fails loudly instead of sneaking onto the heap.
+>
+> - **Building and tearing down a house without buying or selling the land** → **Two-phase lifetime (`::new (slot) Item(8)` & `std::destroy_at(p)`)**: Constructs and destroys inside `alignas(Item) std::byte slot[sizeof(Item)]` without ever calling `delete p`.
+> - **Sliding one marker forward on a stack mat, then snapping it to `0`** → **`std::pmr::monotonic_buffer_resource` bump-pointer & `arena.release()`**: Allocates in O(1) (`cursor` `0` → `16`) and resets the entire arena once every container using it has been destroyed.
+> - **Brick wall stopping secret heap spills** → **`std::pmr::null_memory_resource()` upstream**: Enforces a strict zero-heap budget by throwing `std::bad_alloc` the instant the 256-byte buffer overflows.
+
 Trace both the **two-phase object lifetime** inside raw storage AND the **bump-pointer arena** in memory:
 
 ```text
@@ -227,6 +235,13 @@ int main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Put a tripwire spy (`HeapSpy`) on the global heap door, use allocator-aware `pmr::string`s inside a pre-reserved `pmr::vector` so even long words stay on your 1 KB stack scratchpad, and make sure the vector is completely destroyed when `process_request` returns before wiping the scratchpad clean!
+>
+> - **Simple Rule** → **Engineering Invariant**: Reserve `std::pmr::vector<std::pmr::string>` up front so scoped allocator propagation keeps all tokens inside `buf[1024]` (`spy.heap_allocs == 0`), and guarantee `kept` dies at function exit strictly before `arena.release()`.
+> - **What Breaks First** → **Real Failure Mode**: Calling `arena.release()` while a container is still alive (even after `.clear()`) leaves a dangling capacity pointer (use-after-free), and storing plain `std::string` inside `std::pmr::vector` silently leaks long strings to the global heap.
 
 **Systems Design Problem:** Build a **Zero-Heap Request Tokenizer** that splits a line into tokens, filters out tokens shorter than `min_len`, and returns the total character count — **proving** with a counting upstream spy that **0 global heap allocations** occurred!
 
@@ -482,6 +497,14 @@ Why store **`List::iterator`** inside the map (never map iterators inside the li
 
 ### 2. Under the Hood: Object Layout, CPU Cache & Compiler Internals
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Think of a coat check with two tools working in lockstep: a conveyor rail (`items`) keeping the most recently touched coat at the front and the dustiest coat at the back, and a ticket directory (`index`) pointing straight at each coat's hanger! Moving a touched coat to the front (`splice`) just unhooks and rehooks its hanger in place so its ticket stays valid, and when the rail overflows you MUST cross the old coat off the ticket book BEFORE throwing its hanger away!
+>
+> - **Ticket book pointing straight at stable hangers** → **`std::unordered_map<K, List::iterator> index` + `std::list` `items`**: Storing `List::iterator` in the map stays valid across `emplace_front`, `pop_back`, and `splice` (whereas map iterators would break on rehash).
+> - **Moving a coat to the front without making a new hanger** → **`items.splice(items.begin(), items, iter_A)`**: Rewires pointers in O(1) with zero allocations, promoting key `1` to MRU and making key `2` the LRU victim without updating `index`.
+> - **Crossing off the ticket BEFORE trashing the coat** → **Eviction order (`index.erase(items.back().first)` then `items.pop_back()`)**: Prevents reading a freed tail key (use-after-free) when `items.size() > limit`.
+
 Trace our two-slot `Lru<int, int> cache(2)` BEFORE and AFTER a hit (`get(1)`) and an eviction (`put(3, 30)`):
 
 ```text
@@ -644,6 +667,13 @@ int main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Only one clerk enters the coat room at a time (`scoped_lock`) — even for `get()`, because sliding a coat to the front rearranges the rail! Every coat on the rail must match one ticket in the book (`I1–I3`), capacity `0` stores nothing, updating an existing coat never evicts a neighbor, and if writing the ticket fails, the clerk immediately pulls the new coat back off the rail.
+>
+> - **Simple Rule** → **Engineering Invariant**: Under an exclusive `std::scoped_lock`, preserve `items_.size() == index_.size() <= limit_` and exact iterator bijection (`index_.at(it->first) == it`), roll back `items_.pop_front()` on `index_.emplace` exceptions, and return `std::optional<V>` by value.
+> - **What Breaks First** → **Real Failure Mode**: Using a `shared_lock` in `get()` causes a data race during `splice()`, returning `const V&` dangles if another thread evicts after unlock, and checking `>= limit` instead of `> limit` evicts a live entry one slot too early.
 
 **Systems Problem:** Prove all **four coupled invariants** of `Lru<K, V>` across adversarial edge cases: `capacity == 0`, `capacity == 1`, overwriting an existing key when full, misses, and worker lifetime.
 

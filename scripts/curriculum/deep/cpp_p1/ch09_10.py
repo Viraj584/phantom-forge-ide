@@ -62,6 +62,14 @@ Unpack every piece in plain English:
 
 ### 2. Under the Hood: Stack, Heap, Layout & Compiler Desugaring
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Behind the scenes, the compiler turns your lambda into a tiny ordinary `struct` holding your captured numbers as private pockets — taking a photo (`[n]`) freezes the number forever, tying a leash (`[&n]`) watches the live box, and photocopying the whole closure (`other = step`) gives the copy its own separate pocket! Writing `mutable` simply unlocks the closure's own pocket so pressing its button can update its saved tally.
+>
+> - **Secret ordinary `struct` with a button** → **Compiler-generated closure (`__Closure_MakeStep` + `operator()`)**: `make_step` produces a zero-overhead, stack-allocated functor with `int total` and a templated `operator()(D delta)`.
+> - **Unlocking the closure's own pocket** → **`mutable` specifier**: Removes the default `const` from `operator()`, permitting `total += delta` on value-captured fields.
+> - **Frozen photo vs live leash vs forked pocket** → **`[n]` vs `[&n]` & closure copying (`other = step`)**: Value captures snapshot `2`, reference captures track live edits (`8`), and copying `step` into `other` forks two independent `total` counters.
+
 See the exact unnamed `struct` the compiler generates for `make_step` — **ZERO heap allocation, ZERO virtual calls, fully inlineable!**
 
 ```text
@@ -215,6 +223,13 @@ int main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Whenever a factory hands out a pocket gadget that will leave the room, pack every needed setting right inside the gadget by value (sorting swapped bounds like `30` and `10` once up front) so it never tries to reach back into a workbench that already got cleared away!
+>
+> - **Simple Rule** → **Engineering Invariant**: Normalize bounds once with `std::minmax(a, b)` and capture all escaping closure state strictly by value (`[low, high]` and `[limit, streak = 0]`) so returned or copied closures stay self-contained and dangling-free.
+> - **What Breaks First** → **Real Failure Mode**: Capturing factory parameters by reference (`[&]` or `[&limit]`) creates a dangling stack alias the instant the factory returns, and skipping `std::minmax` breaks reversed bounds like `(30, 10)`.
 
 Let's design two **Dangling-Free Closure Factories** (`make_band_filter` and `make_streak_detector`) that callers can freely return, store, or copy.
 
@@ -469,6 +484,14 @@ Instead of writing hand-rolled `for` loops prone to off-by-one bugs, picture a *
 
 ### 2. Under the Hood: Stack, Heap, Layout & Compiler Desugaring
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Classic STL algorithms shuffle items right inside one existing shelf (`[begin, end)`), so sorting the shelf first lets binary search (`lower_bound`) jump straight to the target in a few hops. Meanwhile, snapping C++20 `std::views` nozzles onto a vector builds a tiny 24-byte recipe on the stack — zero extra boxes are allocated, and elements only flow through `filter` and `transform` one by one as your loop asks for them!
+>
+> - **Shuffling one shelf before jumping straight to a spot** → **In-place `[begin, end)` algorithms (`partition`, `sort`, `lower_bound`)**: Mutating one buffer avoids copies, and sorting establishes the precondition `lower_bound` needs to locate the first element `>= 3` in O(log N).
+> - **Tiny recipe instead of two giant spare boxes** → **Lazy C++20 `std::views` adapter (~24B, 0 heap allocs)**: Building `squares` allocates no temporary vectors and executes neither lambda until iteration begins.
+> - **Faucet pulling one drop at a time** → **Pull-on-demand pipeline evaluation**: Odd numbers (`1`, `3`) fail `filter` and never invoke `transform`, while even numbers (`2`, `4`) stream straight into `total`.
+
 Trace **in-place algorithms** transforming one contiguous buffer `[begin, end)`:
 
 ```text
@@ -626,6 +649,13 @@ int main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Sort the alert stack once from lowest to highest, count everything `>= 50` with one quick binary-search jump, and then walk backward through a lazy strainer that keeps only active alerts and stops the instant it collects `2` — zero spare piles needed!
+>
+> - **Simple Rule** → **Engineering Invariant**: Sort once by `&Alert::severity` before calling `ranges::lower_bound`, then stream top-2 active alerts lazily via `views::reverse | views::filter | views::take(2) | views::transform` into a 64-bit `long long` sum with zero temporary `std::vector`s.
+> - **What Breaks First** → **Real Failure Mode**: Calling `lower_bound` on an unsorted vector silently yields wrong counts, returning a lazy view over a local vector dangles, and accumulating into a 32-bit `int` risks overflow on large severities.
 
 Let's design a **Zero-Allocation Top-2 Priority Alert Scorer**: sort `Alert`s by severity with a C++20 projection, binary-search the threshold with `ranges::lower_bound`, and score the top 2 active alerts lazily via `views::reverse | views::filter | views::take | views::transform`!
 

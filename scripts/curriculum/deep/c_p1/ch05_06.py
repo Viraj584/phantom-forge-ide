@@ -70,6 +70,14 @@ So what do you pass? The **address of `cursor` itself**: `&cursor`, whose type i
 
 ### 2. Under the Hood: Bytes, Addresses & Hardware Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** A pointer `p` is an index card with `x`'s mailbox number written on it: opening the mailbox (`*p = 9`) changes what sits inside `x`, whereas erasing the card (`p = NULL`) only blanks the card and leaves `x` alone. To let a helper rewrite *your* index card (`cursor`), you hand it a second index card (`slot`) pointing to your first index card—one hop (`*slot`) changes your card, while two hops (`**slot`) would open the wrong mailbox!
+>
+> - **Walking to the address on card `p` and swapping the number inside** → **`dereference` (`*p = 9`)**: Follows the 8-byte address stored in `p` (`0x00007ffd1000`) to overwrite `x`'s 4 bytes while `p` keeps holding `&x`.
+> - **Wiping the address written on card `p` to all zeros** → **`pointer reassignment` (`p = NULL`)**: Zeroes the 8 bytes of `p` itself without touching the integer `9` stored in `x`.
+> - **Using card #2 to rewrite which mailbox card #1 points to** → **`double indirection` (`int **slot`, `*slot = target`)**: One dereference (`*slot`) reaches `main`'s `cursor` and reseats it to `&b`, leaving `a` untouched.
+
 Let's draw the exact 64-bit RAM bytes for both single indirection (`int *p`) and double indirection (`int **slot`) so you can *see* every byte move!
 
 ```text
@@ -261,6 +269,13 @@ int main(void) {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** When hunting for the tallest kid in a line, first erase your winner card to blank (`NULL`) in case the line is empty, then start by pointing at kid #0 so even a line full of negative temperatures works without guessing a fake starting minimum.
+>
+> - **Simple Rule** → **Engineering Invariant**: Reject `out_max == NULL`, immediately clear `*out_max = NULL`, guard `arr == NULL || n == 0` before touching `arr[0]`, and publish a borrowed `const int *` whose lifetime stays bounded by the caller's array.
+> - **What Breaks First** → **Real Failure Mode**: Reading `arr[0]` on an empty or `NULL` slice dereferences invalid memory, and initializing the running max to `0` instead of `&arr[0]` breaks on all-negative inputs like `{-50, -10, -30}`.
 
 **Problem:** Write `find_max_ptr(const int *arr, size_t n, const int **out_max)` that locates the **largest** integer in `arr[0..n-1]` and reseats the caller's pointer `*out_max` to point directly at that winning element (using `const int **` so callers cannot accidentally mutate read-only data through the returned pointer).
 
@@ -550,6 +565,14 @@ Adding **`restrict`** (`int *restrict dst, const int *restrict src`) is your sol
 
 ### 2. Under the Hood: Bytes, Addresses & Hardware Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** An array is a row of wall-to-wall townhomes where stepping `+1` automatically strides one full house width (`4` bytes), while taking `&a + 1` leaps past the *entire block* (`16` bytes) to the sidewalk right after the last door—you may stand on that sidewalk to stop your walk, but you may never knock on it! A 2D grid lays row 0 and row 1 flat in one straight line, so stepping `rows + 1` leaps a full 3-house row (`12` bytes) at once.
+>
+> - **The sidewalk edge right after the last townhome** → **`one-past-the-end sentinel` (`a + n`)**: Forming `a + 4` and comparing `p < end` is legal C17, but dereferencing `*(a + 4)` or forming `a + 5` / `a - 1` is Undefined Behavior.
+> - **Stepping by one house vs leaping the whole block** → **`scaled pointer arithmetic` (`a + 1` vs `&a + 1`)**: Decayed `a` (`int *`) steps `+4` bytes, whereas `&a` (`int (*)[4]`) steps `+16` bytes past all four elements.
+> - **Flattening rows end-to-end along one street** → **`row-major 2D layout` (`int (*rows)[3]`)**: `grid[2][3]` stores row 0 then row 1 contiguously so `rows + 1` advances by `3 * sizeof(int)` (`12` bytes).
+
 Look closely at the exact byte addresses of a 1D array `int a[4]` (including its legal **one-past-the-end sentinel** `a + 4`) and a 2D array `int grid[2][3]` laid out flat in **row-major order** (row 0 completely first, then row 1 immediately after):
 
 ```text
@@ -737,6 +760,13 @@ int main(void) {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** To reverse a row of blocks from both ends inward, two hands start at the first and last block and swap until they meet—but if there are fewer than 2 blocks, you don't even lift your hands, because reaching for block `0 - 1` would step off the table before the game starts!
+>
+> - **Simple Rule** → **Engineering Invariant**: Return early whenever `arr == NULL || n < 2` so `hi = arr + (n - 1)` is only computed when `n >= 2`, keeping both `lo` and `hi` strictly inside `[arr, arr + n]` at every step.
+> - **What Breaks First** → **Real Failure Mode**: Computing `arr + n - 1` when `n == 0` forms the illegal out-of-bounds pointer `arr - 1` (Undefined Behavior in C17 even if the `while (lo < hi)` loop body never executes).
 
 **Problem:** Write an in-place array reverser `reverse_ints(int *arr, size_t n)` using the classic **two-pointer inward walk** (`lo` and `hi`), making sure it never forms an out-of-bounds pointer (like `arr - 1`) even when `n == 0` or `n == 1`!
 

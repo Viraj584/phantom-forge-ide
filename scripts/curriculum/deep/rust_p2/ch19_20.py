@@ -47,6 +47,14 @@ Unlike C's `#define` text pasting (where `SQUARE(1 + 2)` expands to `1 + 2 * 1 +
 
 ### 2. Under the Hood: Memory Layout, Dispatch & Runtime Mechanics
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Macros are a robot LEGO builder that rearranges syntax blocks *before* the safety inspector (type & borrow checker) walks in — and every bowl the robot labels `tmp` wears an invisible robot badge so it never gets mixed up with your own bowl named `tmp`. When a recursive macro peels off commands one bite at a time, you always put the "I'm done!" stop-rule at the very top so it never loops forever.
+>
+> - **LEGO rearrangement before inspection** → **Compilation Pipeline (`TokenTrees → Macro Expansion → Type/Borrow Check`)**: Macros transform structured token trees prior to type checking, and the expanded Rust code is still 100% verified by the borrow checker.
+> - **Invisible chef badges + measuring once** → **Mixed-Site Hygiene (`tmp#macro` vs `tmp#caller`)**: Binding `let tmp = $e; tmp + tmp` evaluates side-effecting expressions (`it.next().unwrap()`) strictly once without ever colliding with a caller's `tmp`.
+> - **Stop-rule first, catch-all last** → **Recursive TT-Muncher Arm Ordering**: Matching `@acc` base and recursive arms *before* `($($tokens:tt)*)` peels one command per step cleanly without hitting the recursion limit.
+
 Let's inspect where macro expansion fits in `rustc`, how hygiene isolates local names, and how recursive TT-munchers peel tokens.
 
 #### Diagram 1: Compilation Pipeline, Hygiene & TT-Muncher Expansion
@@ -204,6 +212,13 @@ fn main() {
 > **Official Fix:** Capture the caller's desired identifier as `$name:ident` (`make_var!(secret, 42);`) so it inherits the caller's syntax context, and always end comma lists with `$(,)?`.
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Instead of writing boring boilerplate by hand (or comparing fragile text strings that silently ignore typos), feed one clean list of states, events, and arrows into a stamp that prints real Rust enums — so any misspelled state name gets red-flagged before the program ever runs!
+>
+> - **Simple Rule** → **Engineering Invariant**: Expand uniform `states`, `events`, and `transitions` lists in linear `O(n)` compile time using `$()*` with optional trailing commas `$(,)?`, emitting `Copy` enums and an exhaustive `step(self, Event) -> Option<State>` table that returns `None` on unlisted edges.
+> - **What Breaks First** → **Real Failure Mode**: Omitting `$(,)?` breaks ergonomic trailing-comma invocations, quadratic TT-munching slows compile times, and string-based state tables let misspelled transition names slip into production unnoticed.
 
 **Systems Problem:** Design a declarative **`state_machine!`** macro generating `State`, `Event`, and an exhaustive zero-overhead `step(self, Event) -> Option<State>` table with compile-time typo detection.
 
@@ -377,6 +392,14 @@ Every `unsafe` block requires a **`// SAFETY:` invariant proof** guaranteeing NO
 
 ### 2. Under the Hood: Memory Layout, Dispatch & Runtime Mechanics
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Rust normally rearranges boxes inside a suitcase (`#[repr(Rust)]`) to pack them tightly into 8 bytes, whereas talking to C requires `#[repr(C)]` so every box sits at the exact slot C expects (12 bytes with padding). Meanwhile, our stack VM reads untrusted bytes like a cautious card dealer: it checks every card, rejects missing numbers or overflowing sums, and expects strictly one winning card left on the table at the end.
+>
+> - **Tight packing vs C's strict slot map** → **`#[repr(Rust)]` (8B) vs `#[repr(C)]` (12B)**: Default Rust reorders fields to save RAM; crossing C FFI requires `#[repr(C)]` so field byte offsets match C's ABI.
+> - **Cautious dealer checking every byte** → **Checked Stack Bytecode VM (`PUSH`, `ADD`)**: Every untrusted byte stream goes through `ok_or("truncated")?`, `ok_or("underflow")?`, and `checked_add(b).ok_or("overflow")?` with zero `unsafe`.
+> - **Strictly one card left at the finish** → **Slice Pattern (`match stack.as_slice() { [value] => Ok(*value), _ => Err("depth") }`)**: Guarantees neither an empty stack nor leftover unconsumed values slip through silently.
+
 Let's inspect raw pointer bounds, `#[repr(C)]` struct padding for FFI, and our stack bytecode VM.
 
 #### Diagram 1: `#[repr(C)]` vs. `#[repr(Rust)]` Layout & Stack Bytecode VM
@@ -526,6 +549,13 @@ fn main() {
 > **Official Fix:** Any function accepting arbitrary raw pointers MUST itself be marked `unsafe fn` with a `# Safety` contract documenting alignment, bounds, initialization, and lifetime obligations.
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** When running a stranger's toy robot program, give it a fixed pile of gas tokens (`fuel`) and a ceiling on how tall its block tower (`max_stack`) can grow, check every jump target stays inside the script, and remember that on a stack the *second* number sits on top so subtraction pops `rhs` before `lhs`!
+>
+> - **Simple Rule** → **Engineering Invariant**: Decrement `fuel` on every instruction, enforce `stack.len() < max_stack` before pushes, bounds-check immediates and `JNZ` targets (`target < code.len()`), pop `rhs` then `lhs` for `SUB`, and use `checked_add`/`checked_sub` with zero `unsafe`.
+> - **What Breaks First** → **Real Failure Mode**: Without `fuel`, hostile bytecode `[1, 1, 5, 0]` (`PUSH 1; JNZ 0`) loops forever; without `max_stack` or `target < code.len()`, untrusted bytes exhaust RAM or panic out of bounds; popping `lhs` first reverses subtraction (`rhs - lhs`).
 
 **Systems Problem:** Build a **Fuel-Metered, Sandboxed Bytecode VM** supporting `PUSH`, `ADD`, `SUB`, `DUP`, and backward `JNZ` loops — guaranteeing bounded time, bounded stack RAM, and ZERO `unsafe` even on malicious infinite-loop bytecode!
 

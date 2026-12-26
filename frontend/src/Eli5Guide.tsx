@@ -282,11 +282,15 @@ export const ELI5_BY_ID: Record<string, string> = {
 export function Eli5ChapterStrip({
   lessonId,
   title,
+  showBridges = true,
+  onToggleBridges,
   onOpenGuide,
   onAskEli5,
 }: {
   lessonId: string;
   title: string;
+  showBridges?: boolean;
+  onToggleBridges?: () => void;
   onOpenGuide: () => void;
   onAskEli5: (prompt: string) => void;
 }) {
@@ -298,6 +302,17 @@ export function Eli5ChapterStrip({
       <div className="row gap-sm wrap">
         <span className="mono gold-text eli5-kicker">ELI5 · EXPLAIN LIKE I&apos;M 5</span>
         <span className="fill" />
+        {onToggleBridges && (
+          <button
+            type="button"
+            className="ghost micro"
+            aria-pressed={showBridges}
+            onClick={onToggleBridges}
+            title="Show or hide inline ELI5 -> Deep Bridge explanations woven inside complex sections"
+          >
+            Inline Bridges: {showBridges ? "ON" : "OFF"}
+          </button>
+        )}
         <button type="button" className="ghost micro" onClick={onOpenGuide}>
           <BookOpen /> Full 100-Ch Map
         </button>
@@ -306,7 +321,7 @@ export function Eli5ChapterStrip({
           className="ghost micro gold-text"
           onClick={() =>
             onAskEli5(
-              `Explain "${title}" like I am 5 years old! Use a fun everyday analogy (LEGOs, lockers, kitchen recipes) first, then gently connect it to what the computer actually does.`,
+              `Explain "${title}" using the ELI5 -> Deep Bridge: start with a 5-year-old analogy (LEGOs, lockers, recipes), give a 1-to-1 bridge mapping every piece to the real CS/hardware terms, and keep 100% of the deep engineering mechanics intact.`,
             )
           }
         >

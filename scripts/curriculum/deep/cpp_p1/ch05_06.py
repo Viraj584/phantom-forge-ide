@@ -74,6 +74,14 @@ Meet the **Three Smart Pointers** in `<memory>`:
 
 ### 2. Under the Hood: Stack, Heap, Layout & Compiler Desugaring
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Putting on a coat over a sweater means you must take the coat off first before the sweater comes off — stack cleanup always unwinds in exact reverse order! On the heap, `make_shared` builds one room with a visitor tally board (`strong` and `weak` counters) right on the door; if two rooms each hold a permanent key to the other, neither room's visitor count ever hits zero, so replacing the back-link with a peek-only badge breaks the deadlock.
+>
+> - **Coat off before sweater** → **LIFO stack destruction (`~Guard()`)**: Automatic objects destroy in exact reverse construction order (`B` then `A`) across normal exits, early returns, and thrown exceptions.
+> - **One room with a tally board built into the door** → **`std::make_shared` single heap allocation**: The control block (`strong` + `weak` counters) and `Node` payload live in one contiguous heap allocation.
+> - **Peek-only badge breaking a two-room key deadlock** → **`std::weak_ptr` & `lock()`**: Child-to-parent `weak_ptr` increments only the `weak` count (letting `strong` hit `0` cleanly), while `lock()` temporarily bumps `strong` only if the object is still alive.
+
 First, trace **LIFO (Last-In, First-Out) Stack Destruction**:
 
 ```text
@@ -246,6 +254,13 @@ int main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** A smart library catalog writes down where a book is in pencil instead of gripping the book itself — as long as at least one reader is holding it, the next reader can share the same copy, and the moment the last reader returns it, the shelf clears itself automatically!
+>
+> - **Simple Rule** → **Engineering Invariant**: Store only `std::weak_ptr<Asset>` inside `AssetCache::entries_` so the cache never extends an unused asset's lifetime, and promote live hits atomically with `it->second.lock()`.
+> - **What Breaks First** → **Real Failure Mode**: Storing `std::shared_ptr` in the cache pins every asset in RAM forever (unbounded memory leak), while checking `expired()` before `lock()` creates a race window where the object dies between checks.
 
 Let's design a **Weak-Pointer Asset Cache** (`AssetCache`): assets stay cached while ANY scene uses them and vanish automatically when the last scene releases them — zero manual eviction, zero leaks!
 
@@ -534,6 +549,14 @@ That immediately unlocks the two concepts every C++ engineer must master:
 
 ### 2. Under the Hood: Stack, Heap, Layout & Compiler Desugaring
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** A `std::array` sits all in one row right on your desk, whereas a `std::vector` keeps a tiny 3-line index card on your desk (`where the shelf is`, `how many toys are on it`, `how many empty spots fit`) pointing to a shelf in the closet. When the shelf fills up, the mover buys a bigger shelf, shifts all the toys over, and throws the old shelf away — so any sticky note pointing at the old shelf now points at empty air!
+>
+> - **3-line index card pointing to a closet shelf** → **`std::vector` 24-byte stack header (`{ptr, size, capacity}`)**: `size` counts live constructed elements (`begin` to `end`), while `capacity` counts total allocated slots on the contiguous heap buffer.
+> - **Moving toys to a bigger shelf and trashing the old one** → **Reallocation & reference/iterator invalidation**: When `size == capacity`, `push_back` frees Heap Shelf A (`0x5000`) and moves elements to Shelf B (`0x7200`), leaving prior references like `int& first` dangling.
+> - **Empty reserved spots vs real zero toys** → **`reserve(n)` vs `resize(n)`**: `reserve(3)` allocates raw capacity (`size()` stays `0`), whereas `resize(3)` constructs `3` live zero elements before your loop even pushes anything.
+
 Compare inline `std::array` versus `std::vector` BEFORE and AFTER reallocation:
 
 ```text
@@ -691,6 +714,13 @@ int main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Before sorting marbles from fixed 4-slot trays into a dynamic box, count the worst-case total once so the box never has to relocate mid-loop, check that at least one marble made it in before picking a "winner," and remember the winner's slot number (`#3`) instead of grabbing a fragile pointer!
+>
+> - **Simple Rule** → **Engineering Invariant**: Call `valid.reserve(frames.size() * 4)` once for zero reallocations, guard `valid.empty()` before reading `valid[0]`, and track the peak via a stable numeric index `std::size_t peak_idx` with a `long long` sum.
+> - **What Breaks First** → **Real Failure Mode**: Using `resize()` instead of `reserve()` injects phantom zeros into `size()`, indexing `valid[0]` when all readings fail `min_valid` is UB, and storing an `int&` across `push_back` dangles if reallocation occurs.
 
 Let's design a **Sensor Batch Filter & Index Tracker** ingesting `std::array<int, 4>` frames into a pre-reserved `std::vector<int>`, tracking peak via a safe **index** (never a raw pointer!).
 

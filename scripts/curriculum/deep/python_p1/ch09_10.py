@@ -16,6 +16,14 @@ Two shortcuts save hours: start reading a comprehension at `for`, and remember *
 
 ### 2. Under the Hood: How Python Actually Executes This
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** A list comprehension bakes an entire tray of 100 cookies up front and fills the counter, whereas a generator expression is a tiny dough dispenser that squeezes out ONE cookie only when you ask—and once empty, it stays empty forever! Even wilder: if someone swaps the spice jar (`factor`) before you squeeze, the dispenser uses the *new* spice, not the old one.
+>
+> - **Full Cookie Tray vs One-at-a-Time Tube** → **`Eager List Comprehension vs Lazy Generator Expression`**: `[...]` allocates every item immediately for reuse, while `(...)` holds a tiny paused generator (~200 bytes) that yields one item per `next()` and exhausts after one pass.
+> - **Swapping the Spice Jar Before Squeezing** → **`Late Binding in Generators`**: Only the outermost iterable evaluates at creation; outer variables like `factor` are looked up later when values are actually pulled.
+> - **Gluing Strips Once vs Re-Copying Each Time** → **`str.join()` O(n) Allocation vs Repeated `+=`**: Because strings are immutable, repeated `+=` copies prefixes up to O(n²), whereas `sep.join(parts)` allocates once in O(n).
+
 #### 2.1 Eager List Comprehension vs Lazy Generator Expression in RAM
 
 Watch the huge memory difference between `[...]` and `(...)`:
@@ -197,6 +205,13 @@ print("fixed removeprefix:", "ababcat".removeprefix("ab"))
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
 
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Clean each messy name badge in a strict order—trim spaces, lowercase international letters like `'ß'`, peel off *one* `"tag:"` sticker, trim again, drop blanks—and tally them in ONE walk past the table instead of recounting the whole pile for every name.
+>
+> - **Simple Rule** → **Engineering Invariant**: Normalize via `.strip().casefold().removeprefix("tag:").strip()`, filter blanks after stripping, and count in a single O(n) dict pass with zero empty keys.
+> - **What Breaks First** → **Real Failure Mode**: `.lstrip("tag:")` strips matching characters out of the tag body itself, `.lower()` fails to merge `"Straße"` with `"strasse"`, and `clean.count(x)` inside a comprehension degrades to O(n²).
+
 **Mini-Problem:** Build a **Messy Tag Normalizer & Frequency Counter** for strings like `[" tag:QA ", "tag:qa", "  ", "tag:Straße", "TAG:strasse", "Dev"]`: strip spaces, remove one optional `"tag:"` prefix case-insensitively, casefold Unicode, drop blanks, count in O(n) time, and join deterministically.
 
 1. **Contract (Inputs, Outputs & Invariant):**
@@ -287,6 +302,14 @@ That split snaps Python's iteration built-ins into **one-pass streaming pipeline
 ---
 
 ### 2. Under the Hood: How Python Actually Executes This
+
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Think of a book (iterable) versus a one-way paper bookmark (iterator): you can only flip forward, never backward, and if you ask "is there *any* red page?" (`any`), you stop flipping on the very first red page—leaving the bookmark parked right before the rest of the book! Meanwhile, an empty checklist has zero failed boxes, so "did *all* boxes pass?" vacuously says Yes!
+>
+> - **One-Way Paper Bookmark** → **`Iterator Protocol (iter(it) is it)`**: An iterator returns itself from `iter()`, advances strictly forward via `next()`, and stays permanently exhausted after `StopIteration`.
+> - **Stopping Mid-Book on the First Hit** → **`Short-Circuit Consumption (any / all)`**: `any(it)` stops pulling the instant it sees a truthy element, leaving the cursor positioned right before the remaining unread items.
+> - **Empty Checklist Rule & Tie-Preserving Sort** → **`Vacuous Truth & Stable Timsort (sorted)`**: `all([])` is `True` and `any([])` is `False` (zero counterexamples/witnesses), while `sorted()` uses Timsort so tied keys preserve their original order.
 
 #### 2.1 The Iterator Protocol & Partial Consumption
 
@@ -477,6 +500,13 @@ print("validated pairs:", pairs, "| all_passing:", all_passing)
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Never start announcing race winners over the loudspeaker until you have verified that every runner's name actually has a matching finish time! Check the whole sheet first, make sure the list isn't empty, keep tied runners in their original order, and start numbering at `#1`.
+>
+> - **Simple Rule** → **Engineering Invariant**: Materialize and validate atomically via `list(zip(..., strict=True))` before any output side effects, guard empty batches explicitly, and preserve ties with stable Timsort.
+> - **What Breaks First** → **Real Failure Mode**: Iterating lazily over `zip(..., strict=True)` prints partial output before crashing with `ValueError` on a length mismatch, and skipping the empty check lets `all([])` falsely report a passing batch.
 
 **Mini-Problem:** Build a **Strict Atomic Leaderboard Pipeline**: parse string scores lazily with `map(int, ...)`, pair parallel `names` and scores via `zip(..., strict=True)` so mismatches fail BEFORE any output prints, rank descending with Timsort stability preserving ties, and label from `1` via `enumerate`.
 

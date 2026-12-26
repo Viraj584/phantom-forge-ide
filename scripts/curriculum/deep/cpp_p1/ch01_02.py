@@ -49,6 +49,14 @@ Modern **C++20** was designed to eliminate the sharpest traps of old C and 1990s
 
 ### 2. Under the Hood: Stack, Heap, Layout & Compiler Desugaring
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Before your lemonade stand even opens, you already wrote the fixed price (`7` cents) on the sign so it takes zero space on your counter, while your cash drawers on the counter either hold old leftover coins (`bad`) or get wiped spotless (`zero{}`). When you divide `350` pennies by `100` whole dollars without adding a decimal point, the coin sorter throws away the leftover `50` cents before handing you the answer!
+>
+> - **Pre-written price sign taking zero counter space** → **`constexpr` compile-time folding**: `shop::unit` and `cents` are resolved during compilation and occupy `0` stack bytes at runtime.
+> - **Unwiped drawer vs wiped-clean drawer** → **CPU stack frame (`int bad` vs `int zero{}`)**: `bad` leaves indeterminate `[?? ?? ?? ??]` garbage bytes on `main()`'s stack, whereas `zero{}` zeroes all 4 bytes to `0`.
+> - **Coin sorter chopping leftovers before `auto` looks** → **Integer division vs floating-point promotion**: `cents / 100` performs `int / int` truncation (`3`) before `auto` deduces `int`, whereas `cents / 100.0` promotes `cents` to `double` so `auto` deduces `double` (`3.5`).
+
 Let's look inside `main()`'s **CPU Stack Frame** versus what the compiler folds away at **compile time**:
 
 ```text
@@ -209,6 +217,13 @@ int main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** If you owe someone `5` cents, you first write down one minus sign, move the number onto a bigger chalkboard so flipping its sign can never spill off the edge, and then split the plain positive pennies into whole dollars and two-digit cents (`$0.05`). That way you never print goofy prices like `$-1.-5` or forget the minus sign when the dollars are `0`!
+>
+> - **Simple Rule** → **Engineering Invariant**: Record `is_neg = total_cents < 0`, widen to `long long` before negating to a non-negative magnitude `mag`, and format exact integer `$D.CC` (`[00..99]`) with zero floating-point drift.
+> - **What Breaks First** → **Real Failure Mode**: Negating 32-bit `INT_MIN` triggers signed overflow UB, `-105 % 100 == -5` prints negative cents (`$-1.-5`), and testing `dollars < 0` silently drops the minus sign on `-5` cents (`-$0.05`).
 
 Let's design a **Signed Cents-to-Currency Printer** (`print_currency`) that formats positive, zero, and negative refund amounts with zero floating-point drift.
 
@@ -458,6 +473,14 @@ Modern **C++20** upgrades control flow with four clean tools. Picture each with 
 
 ### 2. Under the Hood: Stack, Heap, Layout & Compiler Desugaring
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Before walking down a row of toy boxes, the compiler puts a chalk mark right past the last box and never moves that chalk mark while you walk, and for each box it pulls out a tiny scratchpad that gets tossed in the trash as soon as that turn's decision ends. When comparing two scores, normal whole numbers always have a clear winner or tie, while broken decimal numbers (`NaN`) make the referee throw up their hands and say "uncomparable"!
+>
+> - **Fixed chalk mark at the end of the row** → **Range-`for` cached `__end` (`auto __end = __r.end()`)**: The compiler desugars range-`for` by caching `end()` once up front, which is why mutating (`push_back`) the vector mid-loop breaks iteration.
+> - **Scratchpad tossed after one turn** → **Scoped `if`-initializer (`auto cmp = a <=> b`)**: Desugaring wraps `cmp` in an inner `{ ... }` block so `cmp` is destroyed immediately when the `if`/`else` finishes.
+> - **Clear winner vs referee shrugging at `NaN`** → **`std::strong_ordering` vs `std::partial_ordering`**: Integer `<=>` yields only `< 0`, `== 0`, or `> 0`, whereas `double <=> double` adds `std::partial_ordering::unordered` for `NaN`.
+
 Watch how the compiler desugars range-`for`, structured bindings, and `if`-initializers with **zero hidden runtime cost**:
 
 ```text
@@ -629,6 +652,13 @@ int main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** When checking game scorecards, you must look for the big red "STOP THE TOURNAMENT" card (`{-999, -999}`) before you toss out ordinary smudged negative cards (`< 0`). Otherwise, your "skip bad cards" rule will accidentally throw the red STOP card in the trash and keep counting games after the tournament was supposed to end!
+>
+> - **Simple Rule** → **Engineering Invariant**: Test the specific abort sentinel `{-999, -999}` (`break`) strictly before the broad negative-score guard (`continue`), guaranteeing `W + D + L + skip` equals the exact rounds processed before any abort.
+> - **What Breaks First** → **Real Failure Mode**: Checking `a < 0 || b < 0` first swallows `{-999, -999}` via `continue`, silently skipping the abort and misclassifying trailing rounds (or `>=` vs `>` merging draws into wins).
 
 Let's design a **Tournament Match Auditor** that classifies `(home, away)` rounds, skips corrupt negative scores (`continue`), aborts on sentinel `{-999, -999}` (`break`), and audits Win/Draw/Loss totals.
 

@@ -21,6 +21,14 @@ Finally, **hashability**: `hash(obj)` computes a fixed locker-number fingerprint
 
 ### 2. Under the Hood: How Python Actually Executes This
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Every toy in RAM wears a tiny luggage tag showing its locker number (`id`), what kind of toy it is (`ob_type`), and how many kids are holding strings tied to it (`ob_refcnt`). Drawing on a shared whiteboard changes what every kid sees (mutation), whereas moving your string to a brand-new whiteboard leaves everyone else looking at the old one (rebinding).
+>
+> - **Toy's Luggage Tag** → **`PyObject Header (id, ob_refcnt, ob_type)`**: Every heap object tracks its address, exact class pointer, and reference count; once `ob_refcnt` hits zero, CPython frees it and may reuse that `id()` later.
+> - **Drawing on the Board vs Moving Your String** → **`In-Place Mutation vs Rebinding`**: `.append()` and `+=` mutate a shared mutable object at the same address (visible to all aliases), while `b = b + [2]` allocates a new list and moves only sticky note `b`.
+> - **Matching Fingerprints for Twin Values** → **`Hash Invariant & bool Subclassing int`**: Because `bool` inherits from `int`, `1 == True == 1.0`, and Python guarantees that equal objects share the exact same `hash()` (while mutable containers remain unhashable).
+
 #### 2.1 Inside Every CPython Object (`PyObject`)
 
 Every object on Python's heap carries an invisible header alongside its value:
@@ -230,6 +238,13 @@ print("fixed:", xs)
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
 
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Before filing an order inside a locked cabinet, make sure nobody snuck a "Yes/No" switch (`True`) into the number slot—even though Python treats `True` like `1`—and freeze any erasable list into a sealed card so the cabinet label can never shift.
+>
+> - **Simple Rule** → **Engineering Invariant**: Reject `bool` explicitly before accepting `int` (while keeping `0` valid via `is None`), never mutate caller `stop_words`, and freeze the key into a hashable `tuple`.
+> - **What Breaks First** → **Real Failure Mode**: `isinstance(True, int)` silently accepts booleans as token counts, `if not max_tokens:` wrongly rejects `0`, and placing a raw `list` in a cache key crashes with `TypeError: unhashable type: 'list'`.
+
 **Mini-Problem:** Build a **Cache Key & Metric Validator** for an AI service. Given a `model_name` (string that may have hidden whitespace), a `max_tokens` value (must be a true non-negative `int`, NOT `bool` and NOT `None`), and a list of `stop_words` (mutable `list`), validate everything and produce a **hashable cache key** without mutating the caller's list.
 
 1. **Contract (Inputs, Outputs & Invariant):**
@@ -334,6 +349,14 @@ Think of **two clean layers**:
 ---
 
 ### 2. Under the Hood: How Python Actually Executes This
+
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Think of `"café"` as four story letters where plain English letters fit in one shipping box each, while `'é'` is taller and needs TWO boxes taped together (`0xc3`, `0xa9`)—cut between them and the letter breaks! A `memoryview` is a clear glass window over a shelf of boxes so you can repaint one box without copying the shelf, while a safety latch locks the shelf's length until you step away.
+>
+> - **Two Boxes Taped Together for One Tall Letter** → **`Unicode Code Points (str) vs Multi-Byte UTF-8 (bytes)`**: `len("café")` counts 4 code points, while `.encode("utf-8")` produces 5 raw bytes (`0..255`) because `'é'` occupies two bytes (`c3 a9`).
+> - **Clear Glass Window Over the Shelf** → **`Zero-Copy memoryview Slice`**: Slicing a `memoryview` adjusts a pointer and length without copying bytes, so assigning `tail[0] = 120` mutates the backing `bytearray` directly.
+> - **Safety Latch Locking Shelf Length** → **`Buffer Lock & BufferError`**: While a `memoryview` is active, Python blocks resizing the underlying `bytearray` (preventing dangling memory pointers) until `with` exits and calls `.release()`.
 
 #### 2.1 Unicode Code Points vs UTF-8 Multi-Byte Storage
 
@@ -527,6 +550,13 @@ print("str(65).encode ->", str(65).encode())
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Before stamping the first letter of a shipping box into a capital letter, first check that the box isn't empty AND verify its first byte is a plain lowercase `'a'`–`'z'`—not the front half of a two-byte special character like `'é'`.
+>
+> - **Simple Rule** → **Engineering Invariant**: Maintain `full * batch_size + rem == len(messages)`, always release `memoryview` via `with`, and guard `view.nbytes > 0` plus `ord('a') <= view[0] <= ord('z')` before subtracting `32`.
+> - **What Breaks First** → **Real Failure Mode**: Indexing an empty buffer raises `IndexError`, and subtracting `32` from a non-ASCII UTF-8 lead byte (`0xc3 = 195` in `"élan"`) corrupts the multi-byte sequence and triggers `UnicodeDecodeError`.
 
 **Mini-Problem:** Build a **UTF-8 Payload Framer & Batch Budgeter**. Given a list of message strings and a fixed `batch_size`, compute how many full batches + leftover items exist, encode each message into a mutable UTF-8 `bytearray`, uppercase its ASCII prefix byte in-place via `memoryview` (zero-copy!), and report both character length and exact wire byte length.
 

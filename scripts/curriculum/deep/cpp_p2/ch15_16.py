@@ -81,6 +81,14 @@ First, memorize the single most important definition in C++ concurrency:
 
 ### 2. Under the Hood: Object Layout, CPU Cache & Compiler Internals
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Each CPU core scribbles notes in its own private outbox (`store buffer`), so without a fence another core can see your "ready!" flag before your actual answer (`42`) arrives — `release`/`acquire` builds a guaranteed handoff bridge so everything written before the flag becomes visible after it! And for a sleeping thread, checking a real condition (`s.full`) before and after napping means you never miss an early doorbell and never act on a false alarm.
+>
+> - **Flushing the outbox before raising the flag** → **`memory_order_release` / `memory_order_acquire` happens-before**: Producer's `release` store synchronizes-with consumer's `acquire` load, guaranteeing `payload = 42` is visible.
+> - **Handing back the key while napping, grabbing it back on wakeup** → **`condition_variable::wait` with `std::unique_lock`**: Atomically unlocks `s.mutex` while sleeping and re-locks before returning (which `scoped_lock` cannot do).
+> - **Checking the chalkboard before sleeping AND after waking** → **Predicate `wait(lock, [&]{ return s.full; })`**: Survives both lost wakeups (Schedule B, producer ran first) and OS spurious wakeups cleanly.
+
 Modern CPUs buffer writes in private per-core **store buffers** and reorder instructions. Without synchronization, Core 1 can literally observe `ready == true` *before* it observes `payload = 42`! Here is how `release` / `acquire` creates a guaranteed **happens-before** bridge:
 
 ```text
@@ -244,6 +252,13 @@ int main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Think of a tiny 2-tray cafeteria pass-through with two doorbells ("space freed" and "food ready"): cooks wait when both trays are full, servers wait when both are empty, and at closing time the manager flips the "CLOSED" sign under the lock and rings BOTH doorbells for everybody so nobody sleeps there overnight — while servers still finish the trays already on the counter!
+>
+> - **Simple Rule** → **Engineering Invariant**: Protect `q_` and `closed_` with one `std::mutex`, wait with predicates (`closed_ || q_.size() < cap_` and `closed_ || !q_.empty()`), unlock before notifying, drain remaining items after `close()`, and call `notify_all()` on both `not_empty_` and `not_full_`.
+> - **What Breaks First** → **Real Failure Mode**: Notifying only one CV or using `notify_one()` during `close()` leaves blocked producers or consumers permanently deadlocked, while declaring `std::jthread` before `BoundedQueue` destroys the queue while workers still run.
 
 **Systems Design Problem:** Build a **Thread-Safe Bounded Work Queue (`BoundedQueue<T>`)** supporting multiple producers, multiple consumers, backpressure when full, and clean shutdown via `close()` with zero lost jobs and zero deadlocks.
 
@@ -448,6 +463,14 @@ RAM is a warehouse across the street; L1 cache is your desk. When you read **one
 
 ### 2. Under the Hood: Object Layout, CPU Cache & Compiler Internals
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Your CPU's forklift always hauls 64-byte shelves: if each shelf mixes `x` with 7 other fields you aren't using (`AoS`), 87.5% of every trip is dead weight, whereas packing all `x` values side by side (`SoA`) fills 100% of every shelf AND lets one wide SIMD instruction add and clamp 4 numbers at once! Meanwhile, putting two threads' counters on the same 64-byte shelf triggers a tug-of-war (`false sharing`), so `alignas(64)` gives each core its own shelf.
+>
+> - **100% full shelves vs 12.5% full shelves** → **64-byte cache line utilization (SoA vs AoS)**: Packing `x` contiguously fits 16 4-byte values per cache line instead of 2, maximizing memory bandwidth.
+> - **Adding and clamping 4 lanes in one beat without an `if`** → **SIMD auto-vectorization (`PMAXSD` / branchless `std::max`)**: Independent unit-stride loops with no loop-carried dependency compile to single vector instructions with zero branch mispredictions.
+> - **Giving each worker core its own 64-byte shelf** → **Eliminating false sharing via `alignas(64)`**: Separates `c[0]` and `c[1]` onto distinct cache lines so cores stop invalidating each other's L1 cache.
+
 Compare the exact bytes pulled into one **64-byte cache line** during a scan over `x`:
 
 ```text
@@ -632,6 +655,13 @@ int main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Keep every particle's `x`, `y`, `vx`, and `vy` lists the exact same length by adding through one front door, run straight branchless clamping sweeps across each flat column with zero allocations during `step()`, and always print a checksum so the compiler can't erase your benchmark!
+>
+> - **Simple Rule** → **Engineering Invariant**: Keep SoA columns (`x_, y_, vx_, vy_`) locked in equal length via `add()`, pre-reserve once, update via pure unit-stride branchless `std::clamp` loops with zero loop-carried dependencies, and verify with a consumed `checksum()`.
+> - **What Breaks First** → **Real Failure Mode**: Out-of-sync column lengths cause out-of-bounds UB, loop-carried dependencies or aliasing block SIMD auto-vectorization, and omitting a printed checksum lets `-O3` delete timed loops via dead-code elimination.
 
 **Systems Design Problem:** Build a **Cache-Friendly 2D Particle Integrator** updating `N` particles (`x += vx`, `y += vy`, clamping coordinates into `[0, 1000]`) designed for SoA layout, zero false sharing, and clean SIMD auto-vectorization.
 

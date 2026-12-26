@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, isValidElement, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -295,18 +295,31 @@ function CodeBlock({
   );
 }
 
+function extractNodeText(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(extractNodeText).join("");
+  if (isValidElement<{ children?: ReactNode }>(node)) {
+    return extractNodeText(node.props.children);
+  }
+  return "";
+}
+
 export function Reader({
   text,
   onLoadCode,
   allowInlineRun = true,
   predictDefault = false,
   lessonId,
+  showEli5Bridges = true,
+  onAskSection,
 }: {
   text: string;
   onLoadCode?: (code: string) => void;
   allowInlineRun?: boolean;
   predictDefault?: boolean;
   lessonId?: string;
+  showEli5Bridges?: boolean;
+  onAskSection?: (heading: string) => void;
 }) {
   return (
     <article className="monograph">
@@ -315,6 +328,33 @@ export function Reader({
         components={{
           pre({ children }) {
             return <>{children}</>;
+          },
+          blockquote({ children }) {
+            const plain = extractNodeText(children).trim();
+            const isBridge = /^ELI5\s*(?:→|->)/i.test(plain);
+            if (isBridge && !showEli5Bridges) return null;
+            return (
+              <blockquote className={isBridge ? "eli5-bridge" : undefined}>
+                {children}
+              </blockquote>
+            );
+          },
+          h3({ children }) {
+            const heading = extractNodeText(children).trim();
+            if (!onAskSection || !heading) return <h3>{children}</h3>;
+            return (
+              <div className="h3-row">
+                <h3 className="fill">{children}</h3>
+                <button
+                  type="button"
+                  className="ghost micro h3-eli5-btn"
+                  title="Ask Local AI to bridge this section from ELI5 intuition to deep engineering mechanics"
+                  onClick={() => onAskSection(heading)}
+                >
+                  <Sparkles /> ELI5→Deep
+                </button>
+              </div>
+            );
           },
           code({ className, children }) {
             const raw = String(children).replace(/\n$/, "");
@@ -496,19 +536,37 @@ export function LectureCanvas({
         <div className="read-progress-fill" style={{ width: `${readPct}%` }} />
       </div>
       {sel && (
-        <button
-          type="button"
-          className="highlight-pill"
+        <div
+          className="highlight-pill-group"
           style={{ top: sel.top, left: sel.left }}
-          onMouseDown={(e) => {
-            e.preventDefault();
-            onAskSelection(sel.text);
-            setSel(null);
-            window.getSelection()?.removeAllRanges();
-          }}
         >
-          <Sparkles /> Ask Local AI about selection
-        </button>
+          <button
+            type="button"
+            className="highlight-pill"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              onAskSelection(
+                `Explain this passage using the ELI5 -> Deep Bridge (first like I am 5 with a concrete analogy, then a 1-to-1 bridge map to the real CS/hardware terms, then full under-the-hood depth without skipping anything):\n\n${sel.text}`,
+              );
+              setSel(null);
+              window.getSelection()?.removeAllRanges();
+            }}
+          >
+            <Sparkles /> ELI5 → Deep
+          </button>
+          <button
+            type="button"
+            className="highlight-pill highlight-pill-alt"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              onAskSelection(sel.text);
+              setSel(null);
+              window.getSelection()?.removeAllRanges();
+            }}
+          >
+            Ask AI
+          </button>
+        </div>
       )}
       <div className="lecture-measure">{children}</div>
     </section>

@@ -76,6 +76,14 @@ Unpack two essential terms:
 
 ### 2. Under the Hood: Object Layout, CPU Cache & Compiler Internals
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** A `Child` box is taller because it holds both a pointer card to the `Child` recipe sheet AND its own extra toy (`extra = 99`), so handing someone a reference (`const Base&`) lets them read the real `Child` card without copying anything. But stuffing `Child` into a smaller `Base` box (`Base copy = child;`) lops off the extra toy and swaps the card for the `Base` sheet — so `copy` permanently forgets it was ever a `Child`!
+>
+> - **Pointer card aimed at a shared recipe sheet** → **`vptr` & read-only `.rodata` `vtable`**: Calling `ref.code()` loads `*(ref.vptr)[0]`, jumping to `Child::code()` (`2`) via the dynamic type with zero bytes copied.
+> - **Lopping off the extra toy to fit a smaller box** → **Object slicing (`Base copy = child`)**: Copies only the 8-byte `Base` subobject, discards `extra`, and resets `copy`'s `vptr` to `Base`'s `vtable` (`1`).
+> - **Skip the card lookup when every shape is known early** → **Devirtualization (`final`) & CRTP**: Marking leaf classes `final` helps compilers eliminate indirect `CALL`s, and CRTP resolves dispatch at compile time with zero `vptr` overhead.
+
 Inspect the exact 64-bit memory layout (`sizeof(void*) == 8`) BEFORE and AFTER slicing `Child` into `Base`:
 
 ```text
@@ -253,6 +261,13 @@ int main() {
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
 
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Never let anyone photocopy a base plug (`Sink`) into a plain box, always make sure unplugging a base handle knows how to clean up whatever real gadget is attached, and ignore empty (`nullptr`) slots before broadcasting a signal!
+>
+> - **Simple Rule** → **Engineering Invariant**: Keep `Sink` abstract and non-copyable (`Sink(const Sink&) = delete;`) with `virtual ~Sink() = default;`, own concrete `final` sinks via `std::unique_ptr<Sink>`, and guard `if (s)` before calling `s->emit(v)`.
+> - **What Breaks First** → **Real Failure Mode**: Omitting `virtual ~Sink()` triggers Undefined Behavior (and leaks derived resources) when `std::unique_ptr<Sink>` destroys a `Derived` object, while copyable bases invite silent object slicing and missing `override` hides signature typos.
+
 **Systems Problem:** Build a **Telemetry Sink Router** broadcasting metrics to heterogeneous sinks (`SumSink`, `PeakSink`) with guaranteed derived cleanup and compile-time slicing immunity.
 
 1. **Contract:** Own polymorphic `Sink` objects via `std::unique_ptr<Sink>`; `Sink` is abstract and non-copyable (`virtual ~Sink() = default;`); `publish(int)` dispatches to every registered sink.
@@ -412,6 +427,14 @@ To know *when* stealing keys is safe, C++ classifies every **expression** into a
 ---
 
 ### 2. Under the Hood: Object Layout, CPU Cache & Compiler Internals
+
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Instead of hauling 1,024 boxes into a second moving truck, moving just hands truck `a`'s warehouse key (`0x6000`) to truck `b` and wipes `a`'s pocket clean (`nullptr`) so `a` doesn't accidentally bulldoze the warehouse later. And inside a forwarding relay (`T&&`), any lvalue sticky note (`&`) always beats `&&` when reference types collapse — so `std::forward<T>` hands lvalues along gently while letting temporaries be stolen!
+>
+> - **Stamping "keep," "expiring," or "brand-new" on every expression** → **C++20 value categories (`lvalue`, `xvalue`, `prvalue`)**: Persistent named objects (`n`, even a named `int&&`) are lvalues, `std::move(n)` tags an expiring xvalue, and literals (`42`) are prvalues.
+> - **Handing over the key and wiping the old pocket to `nullptr`** → **Move transfer via `std::exchange(other.data_, nullptr)`**: Transfers heap ownership in O(1) with zero allocations, leaving `a` empty so `delete[] nullptr` is a guaranteed no-op.
+> - **Sticky `&` winning whenever references merge** → **Reference collapsing & `std::forward<T>(value)`**: `int& &&` collapses to `int&` (`route(int&)` → `"borrow"`), while `int &&` stays `int&&` (`route(int&&)` → `"consume"`), preserving caller category where bare `value` would always be an lvalue.
 
 First, visualize the C++20 Value Category taxonomy:
 
@@ -607,6 +630,13 @@ int main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** A good mailroom forwards every package exactly as the sender labeled it — photocopying a letter the sender still needs, moving a disposable package straight into the envelope once (never twice!), and promising the post office it won't drop the box mid-move.
+>
+> - **Simple Rule** → **Engineering Invariant**: Rely on Rule of Zero + `std::forward<Args>(args)...` (forwarded at most once) and prvalue guaranteed copy elision in `make_envelope`, backed by `static_assert(std::is_nothrow_move_constructible_v<Envelope<T>>)`.
+> - **What Breaks First** → **Real Failure Mode**: Writing `std::move` instead of `std::forward` steals a caller's live lvalue, forwarding an argument twice reads a gutted object, and omitting `noexcept` forces `std::vector` to fall back to O(N) copying on growth.
 
 **Systems Problem:** Build a **Zero-Copy Generic Factory (`make_envelope`)** wrapping both copyable (`Tracked`) and move-only (`std::unique_ptr`) payloads while preserving exact caller value categories.
 

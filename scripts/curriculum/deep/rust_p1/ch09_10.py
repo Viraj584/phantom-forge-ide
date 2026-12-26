@@ -44,6 +44,14 @@ And Rust has **NO `null`** — instead, absence is just the standard enum `Optio
 
 ### 2. Under the Hood: Stack, Heap & Compiler Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** A multi-purpose storage box only needs to be as big as the *single largest* toy you plan to put inside, plus a tiny sticker saying which toy is in there right now. Even smarter, if a toy is forbidden to ever be "zero," Rust uses zero itself to mean "box is empty" so you don't even need the sticker — and peeking at a box with `&` lets you read the label inside without pulling the toy out.
+>
+> - **Box sized to its single biggest toy + sticker** → **`Tagged Union` (`Discriminant` + Payload)**: `enum Command` stores one active tag plus payload space equal to its largest variant (`Move`), not the sum of all variants.
+> - **Reusing an impossible zero to mean "empty"** → **`Niche Optimization` (`Option<NonZeroU8>`, `Option<&u8>`)**: Because `NonZeroU8` can never be `0x00` and `&u8` can never be null (`0x0`), Rust stores `None` in that spare bit pattern for zero extra bytes (`1B` and `8B`).
+> - **Peeking inside without pulling the toy out** → **`Match Ergonomics` (`if let Some(...) = &event`)**: Matching a shared reference automatically binds inner fields as `&String` and `&u8`, keeping `event` unmoved and intact.
+
 #### A. Tagged Union Layout (`enum Command`)
 An enum stores a conceptual **discriminant** (active variant tag) plus payload storage sized for its **largest variant** (NOT the sum of all variants):
 
@@ -216,6 +224,13 @@ fn main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Make a rule that "line 0" cannot even be written on a command slip, inspect commands through glass so you never take away their text, and check special cases like blank messages *before* the general rule.
+>
+> - **Simple Rule** → **Engineering Invariant**: Encode jump targets with `NonZeroU8`, inspect commands via borrowed `&EditorCmd` so `Write(String)` is never moved, and order specific guarded arms (`Write(s) if s.is_empty()`) above broader `Write(_)` arms.
+> - **What Breaks First** → **Real Failure Mode**: Matching `EditorCmd` by value moves its `String` out and breaks later reads, and placing a catch-all arm above a guarded arm silently swallows empty-write and line-1 special cases.
 
 Suppose we are building a **Compact Editor Command Dispatcher** (`Clear`, `Write(String)`, `Jump { line: NonZeroU8, col: u8 }`) where line `0` is impossible by construction and inspecting a command must NEVER move its `String`.
 
@@ -458,6 +473,14 @@ And whenever a function constructs **brand-new** heap text (`let local = format!
 
 ### 2. Under the Hood: Stack, Heap & Compiler Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Lifetime labels are pencil notes on a blueprint that the compiler erases before the building is even built — they add zero weight at runtime and simply make sure a borrowed keycard expires when the *shortest* valid room closes. If a tiny sticky-note holder (`Field`) only points to a big notebook (`source`), telling Rust that the returned slice belongs to the notebook lets you keep reading even after throwing away the sticky-note holder.
+>
+> - **Blueprint notes erased before runtime** → **`Lifetime Erasure` & `Intersection Region ('a)`**: `'a` adds 0 bytes to a 16B `&str` and constrains `longer(&left, &right)` to the overlap where both owners remain alive (`E0597` outside).
+> - **Automatic shortcut rules for obvious loans** → **`3 Lifetime Elision Rules`**: Rust infers unambiguous single-input (`Rule 2`) and `&self` (`Rule 3`) output lifetimes, asking for explicit `'a` (`E0106`) only when multiple inputs could be the source.
+> - **Returning the notebook's borrow, not the holder's** → **`Field<'a>::key(&self) -> &'a str`**: Annotating `-> &'a str` overrides Rule 3 so the returned slice stays tied to `source` rather than the short-lived `&field` wrapper.
+
 #### A. Lifetimes Are Completely Erased Before Machine Code (0 Bytes Runtime Cost!)
 A `&'a str` is the exact same 16-byte `{ptr, len}` fat pointer as any `&str`. Watch `rustc` compute the intersection region `'a`:
 
@@ -630,6 +653,13 @@ fn main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** When you use a disposable plastic knife (`sep`) to cut a cake (`line`), the slices belong to the cake — NOT the knife — so you can throw the knife away right away and still eat the slices! Also reject any slice that has no `=` or is completely blank.
+>
+> - **Simple Rule** → **Engineering Invariant**: Tie `Entry<'a>` and its `.key(&self) -> &'a str` / `.value(&self) -> &'a str` strictly to `line: &'a str` while keeping `sep: &str` on an independent lifetime, returning `None` on missing delimiter or empty trimmed fields.
+> - **What Breaks First** → **Real Failure Mode**: Giving `sep` the same `'a` triggers `E0716` when passing a temporary `&String::from("=")`, and omitting `'a` on `Entry::key` triggers `E0597` the instant `entry` drops before its extracted `(k, v)` slices are printed.
 
 Let's design a **Zero-Copy Config Parser** (`parse_entry<'a>(line: &'a str, sep: &str) -> Option<Entry<'a>>`) that splits `"  timeout = 30  "` into trimmed borrowed slices with **zero heap allocations** and accepts a temporary `sep` without `E0716`.
 

@@ -41,6 +41,14 @@ That is why world-class C engineers treat **Sanitizers** like **X-ray glasses**:
 
 ### 2. Under the Hood: Kernel, Bits, Cache & Memory Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** You may stand on the curb right after the last house (`a + 3`) to know your walk is done, but opening a door there—or stepping even one tile further to `a + 4` or `a - 1`—breaks the rules! AddressSanitizer paints invisible laser tripwires (`0xFA` redzones) around every buffer and paints freed buffers (`0xFD`) so even a 1-byte misstep trips the alarm instantly.
+>
+> - **Standing on the curb to stop a loop without opening a door** → **`one-past-the-end provenance rule` (`a + n`)**: Forming and comparing `a + 3` is legal C17, whereas dereferencing `a[3]` or even forming `a - 1` / `a + 4` is Undefined Behavior.
+> - **Laser tripwires painted around live and freed memory** → **`ASan poisoned redzones` (`0xFA` / `0xFD`)**: `-fsanitize=address` checks shadow bytes on every load/store to trap `heap-buffer-overflow` (`0xFA`) and `heap-use-after-free` (`0xFD`) on the exact offending line.
+> - **Checking the address and fence before stepping inside** → **`precondition guard before dereference` (`!a || !out || i >= n`)**: Proves non-NULL pointers and `0 <= i < n` strictly before forming or reading `a[i]`.
+
 First, visualize **C pointer provenance and the one-past-the-end rule** for `int a[3]`:
 
 ```text
@@ -232,6 +240,13 @@ int main(void) {
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
 
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Before buying `count` crates at 4 dollars each, make sure `count` isn't zero and divide your wallet limit by 4 first so the total price can't wrap around to a tiny fake number that leaves you with a 4-byte crate for a million items!
+>
+> - **Simple Rule** → **Engineering Invariant**: Reject `count == 0` and `count > SIZE_MAX / sizeof(int)` strictly *before* `malloc(count * sizeof(int))`, check `p != NULL` before initializing, and guard `!tbl || !out || idx >= count` on every lookup.
+> - **What Breaks First** → **Real Failure Mode**: Multiplying an attacker-supplied `count` near `SIZE_MAX / 4 + 1` wraps modulo `2^64` into a tiny allocation, causing the initialization loop to smash the heap immediately (`heap-buffer-overflow`).
+
 **Systems Problem:** Write a hardened array allocator `alloc_int_table(size_t count, int fill_val)` that allocates `count` integers safely, fills them, and supports bounds-checked reads — defeating BOTH integer-overflow under-allocation (`count * sizeof(int)` wrapping) AND `malloc(0)` ambiguity AND null-pointer dereference!
 
 **1. Contract (Inputs, Outputs & Systems Invariant)**
@@ -361,6 +376,14 @@ Every high-performance server, database, and network daemon (Redis, SQLite, Post
 ---
 
 ### 2. Under the Hood: Kernel, Bits, Cache & Memory Reality
+
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** A binary frame is a 5-byte sealed crate: 2 bytes stamp the length (`00 02`), 2 bytes hold `"AB"`, and the final byte holds their sum (`131`). A circular conveyor belt (`& 3`) wraps unread items across the end of the array into two physical pieces, while `mmap()` cuts a glass window straight into the kernel's warehouse so your pointer reads file bytes with zero copies!
+>
+> - **Checking the crate lid and seal before unpacking** → **`length-prefixed frame + checksum` (`size >= 3`, `n == size - 3`)**: Decodes big-endian `((size_t)p[0] << 8) | p[1]` alignment-safely, verifies exact bounds before reading payload/checksum, and emits counted bytes with `fwrite`.
+> - **Wrapping the belt from slot 3 back to slot 0** → **`power-of-two ring wrap & split spans`**: `(head + 1) & (CAP - 1)` wraps in O(1), splitting unread bytes into two contiguous ranges (`ring[3..4)` and `ring[0..1)`) across the array boundary.
+> - **Looking directly into the kernel page cache through virtual memory** → **`zero-copy mmap()`**: Eliminates the kernel-to-user `read()` copy; requires checking `base == MAP_FAILED` (never `NULL`) and calling `munmap` only after all borrowed pointers expire.
 
 First, inspect the exact byte-by-byte anatomy of our 5-byte binary wire frame `{0x00, 0x02, 0x41, 0x42, 0x83}`:
 
@@ -569,6 +592,13 @@ int main(void) {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Walking a row of back-to-back shipping crates means measuring how many bytes are *left* (`rem = len - pos`) before opening each crate—confirming at least 3 wrapper bytes remain and that the crate's declared size fits inside `rem - 3`, even for a valid empty 0-byte crate!
+>
+> - **Simple Rule** → **Engineering Invariant**: Maintain `0 <= pos <= len` with `rem = len - pos`; accept a frame only when `rem >= 3`, `n <= rem - 3` (zero `pos + 3 + n` overflow), and `(sum & 0xFFu) == f[2 + n]`, advancing `pos += 3 + n` until `pos == len`.
+> - **What Breaks First** → **Real Failure Mode**: Testing `pos + 3 + n > len` can overflow `size_t` on untrusted lengths, while rejecting `n == 0` breaks valid 3-byte empty-payload frames (`{0, 0, 0}`).
 
 **Systems Problem:** Extend single-frame decoding into a **multi-frame stream parser** `parse_stream(const unsigned char *buf, size_t len)` that scans a contiguous buffer containing 0 or more back-to-back `[2B big-endian len][payload][1B sum]` frames, counts valid frames (including an empty 0-byte payload frame!), and rejects trailing truncated bytes OR checksum corruption!
 

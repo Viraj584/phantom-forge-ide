@@ -43,6 +43,14 @@ Let's unpack every essential term before going deeper:
 
 ### 2. Under the Hood: Kernel, Bits, Cache & Memory Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Your code rides a 4-station conveyor belt: Station 1 blindly rubber-stamps macros onto paper before anyone understands C, Station 2 checks types and `_Static_assert` rules, Station 3 builds binary parts with sticky notes for missing pieces, and Station 4 wires those sticky notes together. If you stamp `i++` onto a macro paper twice (`((i++) * (i++))`), `i` gets incremented twice—whereas a `static inline` function evaluates `n++` once and still compiles just as fast!
+>
+> - **Four factory stations catching different mistakes** → **`4-stage GCC pipeline` (`-E`, `-S`, `-c`, linker)**: `-E` expands `#include`/`#define`, `-S` checks types and `_Static_assert`, `-c` emits `.o` with `U`/`T` symbols, and the linker resolves cross-file references.
+> - **Blind rubber-stamp text pasting that needs protective wrapping** → **`macro token substitution` (`do { ... } while (0)`)**: Unparenthesized macros scramble precedence (`3 + 1 * 3 + 1`), repeated macro args double-evaluate `i++`, and statement macros need `do { ... } while (0)` to survive `if/else`.
+> - **Header-safe typed helper plus build-time guardrail** → **`static inline` & `_Static_assert`**: `static inline unsigned twice(unsigned x)` gives internal linkage and single argument evaluation (`n++` runs once), while `_Static_assert(CHAR_BIT == 8, ...)` costs zero runtime bytes.
+
 Trace how one multi-file C project moves through the 4 stages of `gcc`, and notice **which stage catches which bug**:
 
 ```text
@@ -231,6 +239,13 @@ int main(void) {
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
 
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** A smart test stamp (`REQUIRE_EQ`) copies each answer into its own uniquely named scratch cup *once* before checking and printing, so calling `n++` inside the stamp never bumps `n` twice—while the saturating counter checks remaining room before adding so it stops neatly at the ceiling.
+>
+> - **Simple Rule** → **Engineering Invariant**: Enforce `uint32_t` assumptions via `_Static_assert`, clamp `sat_add_u32` using headroom `cur > UINT32_MAX - add`, and wrap `REQUIRE_EQ` in `do { ... } while (0)` binding `(actual)` and `(expected)` once into prefixed temps (`_req_act`, `_req_exp`).
+> - **What Breaks First** → **Real Failure Mode**: Evaluating `actual` both in the `if` condition and in `printf` executes `n++` twice (corrupting test state), while adding `cur + add` before checking wraps silently past `UINT32_MAX`.
+
 **Systems Problem:** Design a header-ready module pattern that provides:
 1. A compile-time check ensuring our packet ID type is unsigned and at least 32 bits wide.
 2. A `static inline` saturating counter `sat_add_u32(uint32_t cur, uint32_t add)` that clamps at `UINT32_MAX` instead of wrapping.
@@ -381,6 +396,14 @@ Let's unpack every systems term here from zero:
 ---
 
 ### 2. Under the Hood: Kernel, Bits, Cache & Memory Reality
+
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** A `FILE *` stream is a waiter's 4 KB notepad sitting on your side of the kitchen door, whereas `write(fd, ...)` pushes straight through the swinging door into the Linux kernel's open-file table. Because the kernel is allowed to take only *part* of your stack of plates at a time (or get interrupted by a doorbell `EINTR`), `send_all` keeps sliding your finger forward by the exact plates accepted until `left == 0`.
+>
+> - **Waiter's notepad in user RAM vs kitchen ledger behind the door** → **`user-space FILE * buffer vs kernel FD table`**: `fwrite` batches small writes in user space before syscalling, whereas raw `write(fd, ...)` enters the kernel directly through the process FD table.
+> - **Sliding your finger forward only past plates already taken** → **`short-write loop invariant` (`(p - start) + left == total`)**: Advancing `p += n` and subtracting `left -= (size_t)n` guarantees zero duplicated or dropped bytes across partial `write()` calls.
+> - **Retrying after a doorbell without moving your finger** → **`EINTR` retry & saved `errno`**: On `n < 0 && errno == EINTR`, zero bytes moved so we retry the same `(p, left)`; on real errors we save `int err = errno` before calling `fprintf`/`strerror`.
 
 See how `stdio` sits *on top of* the kernel's file descriptor machinery, and WHY mixing buffered `fwrite` and raw `write` on the same open file without flushing first scrambles output order:
 
@@ -594,6 +617,13 @@ int main(void) {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** To pour a giant 10 GB river from one pipe to another using only one tiny 4-byte teacup, you fill the cup, completely empty EVERY drop into the destination (even if the destination takes two pours), and repeat until the source runs dry (`read == 0`).
+>
+> - **Simple Rule** → **Engineering Invariant**: Stream through a fixed O(1) stack `chunk` buffer, retrying `EINTR` on both `read` and `write`, and completing `write_all_fd(dst_fd, chunk, (size_t)n)` on every chunk so `total_written == total_read` holds at every outer iteration.
+> - **What Breaks First** → **Real Failure Mode**: Assuming one `write(dst_fd, chunk, n)` sends all `n` bytes silently drops tail bytes on pipes/sockets, while omitting `EINTR` retries aborts healthy transfers whenever a signal arrives.
 
 **Systems Problem:** Implement `copy_fd(int src_fd, int dst_fd, size_t *bytes_out)` to stream all remaining bytes from `src_fd` to `dst_fd` using a fixed stack chunk buffer (so memory usage stays O(1) even for a 10 GB file!), returning `0` on full success or `-1` with the original `errno` preserved.
 

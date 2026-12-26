@@ -54,6 +54,14 @@ Finally:
 
 ### 2. Under the Hood: Stack, Heap & Compiler Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Imagine letters riding in train cars where plain English letters take 1 car, accented letters like `é` take 2 joined cars, and emojis take 4 joined cars — slicing between the two halves of `é` rips a letter in half! Meanwhile, filenames from the operating system arrive in sealed envelopes that might not follow UTF-8 rules, so you unpack them carefully with a fallback instead of assuming.
+>
+> - **Binder handle vs viewing window** → **`String` (`24B`) vs `&str` (`16B`) & Deref Coercion**: Passing `&String` to a `&str` parameter coerces for free into a `{ ptr, len }` slice over the same heap buffer with zero copies.
+> - **Joined train cars that cannot be cut mid-car** → **`UTF-8 Continuation Byte` & `.get(1..2)`**: In `"Aé!"` (4 bytes, 3 scalars), byte `2` (`0xA9`) is inside `'é'`, so `&s[1..2]` panics while `s.get(1..2)` safely returns `None`.
+> - **Unpacking two nested envelopes cleanly** → **`Path` / `OsStr` + `.and_then(OsStr::to_str)`**: `path.extension()` returns `Option<&OsStr>` and `OsStr::to_str` returns `Option<&str>`, so `.and_then` flattens both fallible layers into one `Option<&str>`.
+
 #### A. `String` (24B Stack -> Heap) vs `&str` (16B Fat Ptr)
 
 ```text
@@ -206,6 +214,13 @@ fn main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** When shortening a multilingual headline to 3 letters, if it already fits just hand back the original paper without rewriting it. If it is too long, count whole characters — never raw bytes — so you never slice an emoji or accented letter in half.
+>
+> - **Simple Rule** → **Engineering Invariant**: Locate the exact UTF-8 cut offset with `title.char_indices().nth(max_chars)` and return `Cow::Borrowed(title)` (zero heap allocations) whenever the input already fits within `max_chars` scalars.
+> - **What Breaks First** → **Real Failure Mode**: Slicing at raw byte offset `&title[..max_chars]` cuts through multi-byte characters like `'é'` or `'🦀'` and panics at runtime, while always returning `String` wastes allocations on already-short titles.
 
 Suppose we are writing a **Unicode-Safe Tag Previewer**: truncate any UTF-8 `&str` to at most `max_chars` Unicode scalars — returning `Cow::Borrowed` (zero heap alloc!) when it already fits, or `Cow::Owned` with `"..."` when longer.
 
@@ -455,6 +470,14 @@ Inside an **`impl` block**, every method receiver states its exact ownership con
 
 ### 2. Under the Hood: Stack, Heap & Compiler Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** A struct packs its fields side-by-side right on your desk tray (leaving tiny alignment spacers so the CPU can grab them fast), while wrapping a number in a labeled Newtype bottle adds zero extra weight and a stamp-only marker takes zero space at all. When you call a method with a dot, Rust automatically picks whether to peek (`&self`), edit (`&mut self`), or hand away the whole box (`self`).
+>
+> - **Inline desk tray + zero-weight bottles & stamps** → **`Contiguous Layout`, `Newtypes` & `Zero-Sized Types (ZST)`**: `Sku(42)` takes the exact same 4 bytes as `u32` and unit struct `Packed` takes 0 bytes, yet `rustc` treats them as distinct types.
+> - **Dot-syntax shorthand picking borrow vs move** → **`Method-Call Auto-Borrow Desugaring`**: `cart.count()`, `cart.add(3)`, and `cart.finish()` desugar directly into `Cart::count(&cart)`, `Cart::add(&mut cart, 3)`, and consuming `Cart::finish(cart)`.
+> - **One-way shipping ticket** → **`Consuming self Receiver`**: Taking `self` by value moves ownership into `finish()`, statically forbidding any accidental reuse of `cart` afterward (`E0382`).
+
 #### A. Contiguous Layout, Zero-Cost Newtypes & Zero-Sized Types (ZST)
 Struct fields live inline directly on the stack (no mandatory heap pointer wrapper!). Under `#[repr(Rust)]`, the compiler aligns fields (adding padding or reordering fields to minimize size):
 
@@ -618,6 +641,13 @@ fn main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Put a warehouse order behind a locked counter where only valid item counts between 1 and 1,000 can be minted, reject any top-up that overflows the shelf without messing up what was already there, and shred the draft ticket the moment you ship it.
+>
+> - **Simple Rule** → **Engineering Invariant**: Seal `Sku`, `Qty`, and `OrderLine` fields privately inside `mod warehouse`, validate `1..=1_000` once in `Qty::new`, guard `add(&mut self, ...)` with `checked_add`, and consume `OrderLine` in `finalize(self)`.
+> - **What Breaks First** → **Real Failure Mode**: Passing bare `u32`s or leaving struct fields public lets callers swap `Sku` and `Qty`, forge `Qty(0)` or `Qty(5_000)`, or keep mutating an order after `finalize()`.
 
 Let's design a **Type-Safe Warehouse OrderLine** inside `mod warehouse` that makes three production bugs unrepresentable: swapping `Sku` & `Qty`, holding quantity `0` or `> 1_000`, and editing an order after `finalize()`.
 

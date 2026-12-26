@@ -58,6 +58,14 @@ Unpack four more essential C++20 function tools:
 
 ### 2. Under the Hood: Stack, Heap, Layout & Compiler Desugaring
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Calling a helper function opens a fresh work desk right next to `main()`'s desk: when you pass by reference (`int&`), you point a finger directly at `main()`'s real piggy bank so adding coins changes the real bank, but when you pass by value (`int`), you place a photocopied number on the new desk that gets shredded when the helper leaves. Meanwhile, when two helpers share a name, the compiler plays a sorting game at compile time to pick the exact match without any guessing at runtime!
+>
+> - **Pointing straight at `main()`'s real piggy bank** → **Mutable reference (`int& account`)**: `credit()`'s stack frame binds `account` directly to `balance`'s address (`0x1000`), so `account += amount` mutates `main::balance` in place.
+> - **Photocopied number on a separate desk** → **Pass-by-value stack slot (`int value`)**: `doubled()` copies `7` into its own stack slot (`0x1040`), so modifying `value` can never touch `main::balance`.
+> - **Compile-time sorting game picking the best helper** → **Overload resolution funnel**: Exact parameter type matches (`scale(3.0)` → `double`, `scale(3)` → `int` with default `factor = 2`) win over implicit conversions at compile time.
+
 Watch `main()`'s **call stack** when calling `credit(balance)` (mutable reference) versus `doubled(balance)` (value copy):
 
 ```text
@@ -221,6 +229,13 @@ int main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Imagine moving a toy car along a ruler that starts at `0` and ends at `100` — first you write down where it started, then you do the big push on an extra-long yardstick so the number can't wrap around, and finally you stop the car at the bumper walls (`0` or `100`) and measure how far it actually moved.
+>
+> - **Simple Rule** → **Engineering Invariant**: Widen `score + delta` to `long long`, clamp into `[min_score, max_score]` back into `int& score`, and return the exact applied change `score - before` so `min_score <= score <= max_score` always holds.
+> - **What Breaks First** → **Real Failure Mode**: Adding a huge `delta` in 32-bit `int` overflows with Undefined Behavior before `std::clamp` runs, and forgetting `&` on `int& score` silently mutates a throwaway copy.
 
 Let's design a **Clamped Score Adjuster** (`apply_delta`) that updates `int& score` inside `[min_score, max_score]` and returns the actual delta applied.
 
@@ -468,6 +483,14 @@ Unpack four core C++20 class mechanics:
 
 ### 2. Under the Hood: Stack, Heap, Layout & Compiler Desugaring
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Even if a robot toy knows 20 tricks, the instruction book is printed only once in the factory while each toy box holds just its single battery number — when you tell a specific toy to do a trick, the factory secretly slips that toy's address card into the instruction book! And when assembling a toy, the factory always snaps parts in top-to-bottom blueprint order before running the final setup steps.
+>
+> - **Instruction book printed once vs battery inside each box** → **Code segment vs object layout (`sizeof(Counter) == 4`)**: Member functions live once in the code segment and add `0` bytes to each `Counter` instance on the stack.
+> - **Secret address card slipped into every method call** → **Hidden `this` pointer (`const Counter* this`)**: `snapshot.read()` desugars to `Counter::read(&snapshot)`, which compiles on a `const` object only because `read() const` accepts `const Counter*`.
+> - **Top-to-bottom factory assembly line** → **Member declaration-order construction**: Fields initialize strictly in class declaration order before the constructor body `{ ... }` runs, and destructors fire automatically on scope exit.
+
 Adding 20 methods to `class Counter` adds **ZERO bytes** to each object! Methods live ONCE in executable code; every object stores ONLY its fields (`sizeof(Counter) == 4` bytes). Calling `snapshot.read()` secretly passes `&snapshot` as the hidden **`this`** pointer:
 
 ```text
@@ -642,6 +665,13 @@ int main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Think of a coin jar that holds at most `capacity` tokens: you can only take out a positive handful if enough tokens are actually inside (otherwise you put nothing in and take nothing out), and refilling extra tokens always stops right at the rim instead of overflowing the jar.
+>
+> - **Simple Rule** → **Engineering Invariant**: Declare `capacity_` before `tokens_` and enforce `capacity_ >= 1` and `0 <= tokens_ <= capacity_` across construction, all-or-nothing `try_consume`, and `long long`-widened `refill`.
+> - **What Breaks First** → **Real Failure Mode**: Allowing `cost <= 0` lets negative charges mint free tokens, `refill(INT_MAX)` overflows 32-bit `int` (UB) without `long long`, and declaring `tokens_` before `capacity_` reads uninitialized memory during construction.
 
 Let's design a **Token Bucket Rate Limiter** (`TokenBucket`) used in API gateways to bound request bursts.
 

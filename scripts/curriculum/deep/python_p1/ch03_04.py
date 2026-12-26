@@ -21,6 +21,14 @@ Two small keywords often surprise beginners:
 
 ### 2. Under the Hood: How Python Actually Executes This
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** A `for` loop doesn't count on its fingers—it taps a candy dispenser one click at a time until the dispenser rings "all empty!" If you shout "stop!" early (`break`), you walk straight past the "nothing found" sign (`else`), while a mailroom stencil (`match`/`case`) checks a package's shape, unpacks its pieces, and only then tests any extra rule on the sticky note (`if` guard).
+>
+> - **One-Click Dispenser & Empty Bell** → **`Iterator Protocol (iter / next / StopIteration)`**: Python calls `iter()` once and pulls items via `next()` until internal `StopIteration` ends the loop normally.
+> - **The "Nothing Found" Sign Past the Exit** → **`for ... else (No-Break Clause)`**: The `else:` block runs if and only if the loop finishes without hitting `break` (including on an empty sequence).
+> - **Shape Stencil Then Extra Rule Check** → **`Structural Pattern Matching (match / case + if Guard)`**: Python evaluates the subject once, verifies pattern shape and binds capture names first, and runs the `if` guard afterward.
+
 #### 2.1 How `for` Loops Work Under the Hood (No Hidden Index!)
 
 Unlike C's `for (int i = 0; i < n; i++)`, Python's `for` loop never invents a numeric index. It speaks the **Iterator Protocol**:
@@ -240,6 +248,13 @@ for status in ["error", "ok"]:
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
 
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Imagine checking boxes on a moving conveyor belt to find the very first envelope holding real written words—not numbers or blank spaces. The instant you find it, you hit the stop button; only if the whole belt empties without a match do you announce "none found."
+>
+> - **Simple Rule** → **Engineering Invariant**: Validate payload type with `str(body)` before calling `.strip()`, `break` immediately on the first usable text, and let `for ... else` report exhaustion.
+> - **What Breaks First** → **Real Failure Mode**: Calling `.strip()` on `("text", None)` raises `AttributeError`, forgetting `break` falls into `else:` and prints both a match and `"no usable text"`, and `"   "` slips past a bare `if body:` check.
+
 **Mini-Problem:** An LLM tool stream produces mixed event tuples: `("debug", code)`, `("text", content)`, or malformed entries. Scan the stream in order and return the **first non-empty text message**; if none exists, report `"no usable text"`.
 
 1. **Contract (Inputs, Outputs & Invariant):**
@@ -344,6 +359,14 @@ Four beginner-friendly mental models will make Python functions click permanentl
 ---
 
 ### 2. Under the Hood: How Python Actually Executes This
+
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Writing a recipe (`def`) hangs one permanent laminated card on the kitchen wall—along with any default topping bowl clipped to it—while every customer order gets a brand-new disposable prep tray that goes straight into the trash when the dish is served. Dividers on the order ticket tell waiters which items must arrive in order and which must be written by name.
+>
+> - **Laminated Wall Card + Clipped Bowl** → **`Function Object & __defaults__ (Evaluated at def Time)`**: Python creates the function object and evaluates default expressions exactly once when `def` executes—sharing those default objects across calls.
+> - **Disposable Prep Tray Per Order** → **`Call Stack Frame`**: Each call pushes a fresh local namespace onto the call stack and destroys it the moment `return` sends back an object (or `None`).
+> - **Order Ticket Dividers** → **`Signature Barriers (/, *args, *, **kwargs)`**: `/` enforces positional-only parameters on the left, `*args` packs extra positionals into a `tuple`, `*` requires keyword-only names on the right, and `**kwargs` gathers extra named args into a `dict`.
 
 #### 2.1 Function Objects on the Heap vs Stack Frames per Call
 
@@ -555,6 +578,13 @@ print("caller_list mutated as expected:", caller_list)
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Keep the cashier who reads messy handwritten orders, the calculator that computes the price, and the receipt printer at three separate desks. That way you can test the math quietly without printing paper, and force anyone applying a rate or discount to name it clearly.
+>
+> - **Simple Rule** → **Engineering Invariant**: Separate parsing, pure calculation (never calling `print()`), and formatting while enforcing `count >= 0`, `0.0 <= discount_pct <= 1.0`, and keyword-only pricing parameters after `*extras`.
+> - **What Breaks First** → **Real Failure Mode**: Mixing `print()` into math functions makes them return `None` and untestable, while positional pricing flags allow silent argument-order mix-ups between `rate` and `discount_pct`.
 
 **Mini-Problem:** Build a clean **LLM Token Cost Reporter** with three separated responsibilities: (1) parse raw string input safely, (2) compute cost using a clean API (`count` positional-only, optional `*extras` fees, keyword-only `rate` and `discount_pct`), and (3) format an aligned invoice line.
 

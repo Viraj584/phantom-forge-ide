@@ -70,6 +70,14 @@ Unlike Python, which executes your source text through an interpreter, C transla
 
 ### 2. Under the Hood: Bytes, Addresses & Hardware Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Imagine writing the two-digit number `23` on two sticky notes side by side, except x86-64 CPUs put the *ones* sticky note in the first mailbox and the *tens* sticky note in the second mailbox. When you want to add `1` to a packed 1-byte jar holding `255` marbles, the CPU first pours those marbles into a giant 4-byte bucket padded with leading zeros so the `256`th marble does not spill over the rim.
+>
+> - **Storing the small-end sticky note in the lowest mailbox** → **`little-endian byte order`**: x86-64 and ARM store `uint16_t count = 0x0123` as `[0x23, 0x01]` in RAM (low byte at the lower address), whereas network `big-endian` stores `[0x01, 0x23]`.
+> - **Pouring an 8-bit jar into a bigger 32-bit bucket with zeros up front** → **`zero-extension` (`(unsigned)last`)**: Casting `uint8_t last = 255` widens `0xFF` into `0x000000FF` inside register `EAX` so adding `1U` yields `0x00000100` (`256`) instead of wrapping to `0` inside 8 bits.
+> - **Measuring the jar's label on the shelf without opening it** → **`sizeof` (compile-time operator)**: For fixed-size types, `sizeof last` checks only the static type (`uint8_t` → `1`) at compile time and never evaluates side effects like `last++`.
+
 Suppose you run:
 ```text
 uint16_t count = 0x0123;   // decimal 291 = 1 * 256 + 35 (0x23)
@@ -246,6 +254,13 @@ int main(void) {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Before pouring a second bucket of water into a tank that holds at most `UINT32_MAX` drops, you measure the *empty space left at the top* instead of pouring first and hoping you notice the spill. If the second bucket does not fit, you never touch the answer notebook at all.
+>
+> - **Simple Rule** → **Engineering Invariant**: Check `out != NULL` and verify headroom `a <= UINT32_MAX - b` strictly *before* evaluating `a + b`, committing `*out = a + b` only on guaranteed representability.
+> - **What Breaks First** → **Real Failure Mode**: Skipping the subtraction headroom check lets unsigned addition wrap modulo `2^32` (turning huge header + payload sizes into a tiny allocation size), while skipping the `NULL` guard causes an immediate dereference crash.
 
 **Problem:** Write a reusable function `safe_add_u32(uint32_t a, uint32_t b, uint32_t *out)` that adds two 32-bit unsigned byte sizes (for example, a packet header size + payload size). If the true mathematical sum fits in `uint32_t`, store it in `*out` and return `1`. If it would wrap past `UINT32_MAX`, leave `*out` untouched and return `0`.
 
@@ -519,6 +534,14 @@ Memorize the big bands — and when in doubt, add parentheses so human readers n
 
 ### 2. Under the Hood: Bytes, Addresses & Hardware Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Suppose you ask a robot to check if switch #2 is flipped ON, but because C's grammar glues `==` tighter than `&`, the robot first checks whether your stencil equals itself (getting `1`) and accidentally tests switch #0 instead! And when you flip every switch on an 8-switch strip with `~`, the CPU first drops your strip onto a 32-switch workbench and flips all 24 extra zeros above it into `1`s.
+>
+> - **Tighter glue around comparisons than around bitmasks** → **`operator precedence` (`==`/`!=` vs `&`)**: Because `==` binds tighter than `&`, `flags & mask == mask` parses as `flags & (mask == mask)` — you must write `(flags & mask) == mask`.
+> - **Moving an 8-bit strip onto a 32-bit workbench before flipping** → **`integer promotion` (`~value`)**: Promoting `uint8_t value = 1` to 32 bits turns `~value` into `0xFFFFFFFE`, so isolating the low byte requires `& 0xFFU`.
+> - **Two security gates where Gate 1 finishes before Gate 2 is touched** → **`&&` short-circuit sequence point**: In `if (enabled && i < 10)`, the left operand completes completely before the right operand runs (or skips the right side entirely if false).
+
 Look closely at what happens inside the CPU's ALU (Arithmetic Logic Unit) in two crucial scenarios:
 1. Why **`flags & mask == mask`** breaks while **`(flags & mask) == mask`** works.
 2. Why **`~value`** on `uint8_t value = 1` flips **32 bits**, not just 8!
@@ -709,6 +732,13 @@ int main(void) {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Before starting a machine, check that BOTH green "ready" lights are ON and the red "overheat" alarm light is OFF — and only then read the speed dial from the top four switches. If anything is wrong, walk away without scribbling over the caller's saved speed number.
+>
+> - **Simple Rule** → **Engineering Invariant**: Promote `uint8_t reg` to `unsigned r`, parenthesize every mask comparison (`(r & required) == required` and `(r & BIT_OVERHEAT) == 0U`), and extract the upper nibble via `(r >> 4U) & 0x0FU` with a shift count strictly `< 32`.
+> - **What Breaks First** → **Real Failure Mode**: Omitting parentheses around `&` silently tests bit `0` instead of the readiness/overheat bits, while shifting a signed or out-of-range operand (`>= 32`) invokes Undefined Behavior.
 
 **Problem:** An industrial controller sends an 8-bit hardware status byte `reg`:
 - Bit `0` (`0x01`): `POWER_OK`

@@ -49,6 +49,14 @@ Let's unpack every term right now so nothing stays mysterious:
 
 ### 2. Under the Hood: Kernel, Bits, Cache & Memory Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Changing just the 3 middle switches on a 16-switch breaker panel means snapping one quick photo of the panel, turning ONLY those 3 switches OFF with a stencil, flipping the new pattern into that exact gap, and clicking the panel back—without bumping any neighbor switches! Then, before mailing that 2-byte number over the Internet, you swap its two bytes so big-endian routers read the century before the year.
+>
+> - **Snapping one photo of the live hardware switchboard** → **`volatile uint16_t` register snapshot**: Reading `unsigned old = reg;` once avoids redundant bus transactions while telling the compiler not to optimize away hardware I/O.
+> - **Clearing only the 3-bit slot and dropping the shifted value in** → **`masked read-modify-write` (`(old & ~MODE) | ((mode << 4) & MODE)`)**: Clears bits `6..4` (`0x0070`), shifts `3` (`0b011`) into position, and clamps stray bits so `A`, `B`, `IRQ`, and `DIV` stay untouched.
+> - **Flipping `[0x35, 0xAB]` into wire order `[0xAB, 0x35]`** → **`htons()` network byte order**: Converts little-endian host RAM into big-endian network bytes, inspectable portably through `const unsigned char *`.
+
 Let's look at the actual binary columns inside an 8-bit register as we set bit `2`, clear bit `0`, and toggle bit `3`, starting from `x = 9u` (`0b00001001`):
 
 ```text
@@ -266,6 +274,13 @@ int main(void) {
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
 
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Before packing four small numbers into one 16-bit pillbox, check that every number fits its own tiny compartment (`version <= 15`, `channel <= 7`, `urgent <= 1`, `len <= 255`)—otherwise an oversized number spills straight into the compartment next door! Then write the two bytes one by one in big-endian order so any CPU alignment works.
+>
+> - **Simple Rule** → **Engineering Invariant**: Validate every field's exact bit-width ceiling strictly *before* shifting/OR-ing into `uint16_t word`, and serialize `out[0]` / `out[1]` explicitly as big-endian bytes so `unpack(pack(h)) == h` on every CPU.
+> - **What Breaks First** → **Real Failure Mode**: Passing `channel = 8` (`0b1000`) without upfront bounds checks overflows into bit 12 and silently corrupts `version`, while casting an unaligned `out` buffer to `uint16_t *` triggers alignment UB.
+
 **Systems Problem:** Design a pair of functions `pack_frame_hdr()` and `unpack_frame_hdr()` that encode a compact 16-bit telemetry header onto the wire in network byte order:
 - Bits `15..12` (4 bits): `version` (`0..15`)
 - Bits `11..9`  (3 bits): `channel` (`0..7`)
@@ -425,6 +440,14 @@ Let's unpack the syntax that scares beginners most — **reading C declarations 
 ---
 
 ### 2. Under the Hood: Kernel, Bits, Cache & Memory Reality
+
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Every `File` on your desk is just a two-card holder: one card points to a shared instruction manual pinned on the wall (`.rodata`), and the second card points to that specific file's own private notebook (`state`). That way 10,000 open files can share ONE manual in memory while each mutating its own notebook—and generic librarians like `qsort` only ever hand your rule card two raw element addresses (`const void *`) to compare.
+>
+> - **One shared instruction manual pinned in read-only memory** → **`.rodata` shared vtable (`const struct file_operations *ops`)**: All instances share a single table of `.text` function addresses, keeping per-instance overhead to two pointers.
+> - **The private notebook paired with that manual** → **`opaque context pointer` (`void *ctx`)**: Passed into `f.ops->write(f.ctx, 2)` and converted back to `int *` inside `add()` so one vtable can drive any instance's state.
+> - **Handing the librarian a comparison rule for opaque card addresses** → **`const void *` comparator callbacks (`qsort` / `bsearch`)**: `qsort` passes `&values[i]` and `&values[j]` (while `bsearch` always passes `&key` first) so one routine sorts or searches any type.
 
 When your program runs, function code sits in read-only executable memory (`.text`), constant vtables sit in `.rodata`, and per-instance state lives on the stack or heap. Look at how a `File` object connects those three memory regions:
 
@@ -663,6 +686,13 @@ int main(void) {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** To line up plugins from lowest to highest priority without breaking on huge numbers, compare them with `>` and `<` instead of subtracting—then run them one by one, checking that every slot actually has a function attached and stopping the instant any plugin reports an error.
+>
+> - **Simple Rule** → **Engineering Invariant**: Sort `Hook[]` using overflow-proof `(pa > pb) - (pa < pb)` so `hooks[0].priority <= ... <= hooks[n-1].priority` holds across `[INT_MIN, INT_MAX]`, and verify `hooks[i].run != NULL` and `cur >= 0` at every pipeline step.
+> - **What Breaks First** → **Real Failure Mode**: Subtracting `pa - pb` overflows signed `int` on `INT_MAX` vs `INT_MIN` (UB that scrambles `qsort`), while calling a `NULL` `HookFn` or skipping `bsearch`'s `NULL` return causes an immediate `SIGSEGV`.
 
 **Systems Problem:** Build a prioritized hook registry (like Linux netfilter or HTTP middleware) where plugins register a `name`, signed `priority` (which may span `INT_MIN..INT_MAX`), and callback `int (*run)(void *ctx, int val)`. We must sort hooks by ascending priority, allow fast lookup by priority via `bsearch`, and execute the pipeline while stopping immediately if any hook returns a negative error code.
 

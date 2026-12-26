@@ -39,6 +39,14 @@ Key Python 3.12+ terms in plain English:
 
 ### 2. Under the Hood: How Python Actually Executes This
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Python type hints are like sticky-note labels on building blueprints—the architect (`mypy`) catches mix-ups before construction, but the construction crew (`CPython`) never stops someone from stuffing `"3"` into an `int` box! That is why runtime validators like Pydantic read those blueprint notes (`get_type_hints`) at the front door to inspect untrusted JSON before letting it inside.
+>
+> - **Blueprint Labels Ignored by the Crew** → **`Static Annotations vs CPython Runtime`**: CPython emits zero runtime type-check bytecode (`TypedDict` is a plain `dict` at runtime, and `x: int = "3"` runs without error).
+> - **Doorway Scanner Reading Blueprint Notes** → **`Annotated[T, meta] & get_type_hints(include_extras=True)`**: Runtime validators and JSON Schema exporters inspect `Annotated` metadata to enforce strict `int` checks, bounds, and `extra="forbid"`.
+> - **Missing Box vs Empty Box** → **`NotRequired[T]` vs `T | None`**: `NotRequired` allows omitting a `TypedDict` key entirely, whereas `str | None` requires the key to be present with either a `str` or `None`.
+
 CPython stores annotations on objects (lazily in Python 3.14 via PEP 649 `__annotate__`) and emits **zero runtime type-check bytecode** for assignments or function calls.
 
 ```text
@@ -266,6 +274,13 @@ Production **Pydantic v2** equivalent (used across FastAPI & LangChain):
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
 
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Treat every incoming JSON message from an LLM like an unopened package at airport security: verify it's actually a box (`dict`), ban any unapproved extra compartments, make sure the number dial isn't a disguised Yes/No switch (`bool`), and lock the approved order in a frozen case.
+>
+> - **Simple Rule** → **Engineering Invariant**: Verify `isinstance(raw, dict)`, forbid extra keys via `set(raw) - ALLOWED_KEYS`, enforce strict `type(limit) is int` in `1..10`, and validate `cursor` as `str | None`.
+> - **What Breaks First** → **Real Failure Mode**: Trusting `TypedDict` alone lets malformed JSON pass at runtime, `isinstance(True, int)` accepts JSON `true` as `limit=1`, and allowing unknown keys silently masks typos or injected fields like `"admin": 1`.
+
 **Problem:** Build a **Strict Boundary Tool-Call Parser** (`parse_tool_call`) turning raw LLM JSON into a frozen `ToolCall` (`tool`, `limit` in `1..10`, optional `cursor: str | None`) with zero false positives.
 
 - **Contract:** Input: JSON `str`. Output: frozen `ToolCall` or `ValueError`. Invariant: no unknown key, no `bool` masquerading as `int`, no out-of-range `limit`, no non-object JSON passes.
@@ -438,6 +453,14 @@ Let's unpack every term in plain English:
 ---
 
 ### 2. Under the Hood: How Python Actually Executes This
+
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** A normal function tosses its desk in the trash when it returns, but a generator keeps its entire desk (`gi_frame`) in a storage locker on the heap with a glowing bookmark (`f_lasti`)! When `yield from` hands the microphone to a helper generator, it even catches the helper's goodbye note (`StopIteration.value`), and if you hang up early (`closing`), Python drops a "pack up now!" signal (`GeneratorExit`) right at the bookmark so `finally:` cleans up immediately.
+>
+> - **Desk Kept in a Storage Locker** → **`Heap-Suspended PyGenObject (gi_frame)`**: Calling a generator runs zero lines; each `next()` resumes `gi_frame` at `f_lasti` with locals intact until exhaustion sets `gi_frame = None`.
+> - **Catching the Helper's Goodbye Note** → **`yield from & StopIteration.value`**: `yield from pieces()` forwards yielded tokens AND captures the subgenerator's `return count` transported inside `StopIteration(value=count)`.
+> - **Early Hang-Up Signal** → **`gen.close() & GeneratorExit (closing)`**: Exiting `with closing(gen):` early calls `gen.close()`, injecting `GeneratorExit` at the paused `yield` so `finally:` unwinds deterministically.
 
 Normal functions destroy their stack frame on `return`. A **generator (`PyGenObject`)** keeps its frame (`gi_frame`) alive **on the heap** between `next()` calls!
 
@@ -629,6 +652,13 @@ except RuntimeError as err:
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Catch words falling off a live conveyor belt into one basket until you spot the `"<END>"` sign or hit your basket cap, glue all collected words together once at the end, and always pull the shut-off lever (`closing`) when you step away!
+>
+> - **Simple Rule** → **Engineering Invariant**: Wrap consumption in `with closing(stream):` so `.close()` always runs, enforce `len(parts) <= max_chunks`, and assemble text in one pass via `parts.append()` + `"".join(parts)`.
+> - **What Breaks First** → **Real Failure Mode**: Omitting `closing()` leaks open sockets/files on early `break`, skipping `max_chunks` lets runaway streams exhaust RAM, and a debug `list(stream)` silently drains the one-pass generator to `""`.
 
 **Problem:** Build a **Single-Pass Streaming Collector** (`collect_until_stop`) that stops on `"<END>"` or `max_chunks`, guarantees deterministic cleanup, and computes assembled text + chunk count in one pass.
 

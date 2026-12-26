@@ -124,6 +124,9 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
     [paletteOpen, setPaletteOpen] = useState(false),
     [syntaxOpen, setSyntaxOpen] = useState(false),
     [eli5Open, setEli5Open] = useState(false),
+    [showEli5Bridges, setShowEli5Bridges] = useState(
+      () => localStorage.getItem("eli5_bridges") !== "off",
+    ),
     [booksModal, setBooksModal] = useState<{ open: boolean; book?: string; page?: number }>({ open: false }),
     [dailyRecall, setDailyRecall] = useState(false),
     [strictMode, setStrictMode] = useState(true),
@@ -561,6 +564,14 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
         <Eli5ChapterStrip
           lessonId={lessonItem.id}
           title={lessonItem.title}
+          showBridges={showEli5Bridges}
+          onToggleBridges={() =>
+            setShowEli5Bridges((prev) => {
+              const next = !prev;
+              localStorage.setItem("eli5_bridges", next ? "on" : "off");
+              return next;
+            })
+          }
           onOpenGuide={() => setEli5Open(true)}
           onAskEli5={(q) => askAboutHighlight(q)}
         />
@@ -570,6 +581,12 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
         onLoadCode={loadSnippetIntoEditor}
         predictDefault={predictMode}
         lessonId={lessonItem?.id}
+        showEli5Bridges={showEli5Bridges}
+        onAskSection={(heading) =>
+          askAboutHighlight(
+            `Explain the section "${heading}" in "${item.title}" using the ELI5 -> Deep Bridge: first give a crystal-clear 5-year-old analogy, then a 1-to-1 table mapping each analogy piece to the real CS/compiler/hardware term, and then walk through the deep mechanics so I do not miss a single technical detail.`,
+          )
+        }
       />
       {lessonItem && (
         <>

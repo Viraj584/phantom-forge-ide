@@ -73,6 +73,14 @@ Look carefully at these two declarations that look almost identical:
 
 ### 2. Under the Hood: Bytes, Addresses & Hardware Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Writing `char word[6] = "cat"` hands you your own writable chalkboard with a red `'\0'` caboose at box 3, whereas `const char *lit = "cat"` points at a museum plaque behind glass—trying to erase a letter on the plaque triggers an alarm (`SIGSEGV`). When sliding letters left inside the same word, `memmove` moves them cleanly without clobbering overlaps, and `strtol` walks each digit and parks a bookmark (`end`) on the very first leftover byte.
+>
+> - **Your private chalkboard vs a glass-cased museum plaque** → **`.rodata` string literal vs stack `char[]`**: `word[6]` copies `"cat\0"` into writable stack RAM, while `lit` points into read-only `.rodata` memory where writes cause `SIGSEGV`.
+> - **Sliding overlapping train cars left without smashing them** → **`memmove` (overlap-safe byte shift)**: `memmove(word, word + 1, strlen(word))` shifts `'e','a','r','\0'` safely across overlapping indices `1..3`, whereas `memcpy` on overlapping spans is UB.
+> - **The bookmark left right after the last digit** → **`strtol` `end`-pointer & `errno == ERANGE`**: Clearing `errno = 0` first and checking `end == text || *end != '\0' || errno == ERANGE` catches empty strings, trailing junk (`"42ms"`), and `long` overflow.
+
 Let's inspect the exact RAM bytes of `char word[6] = "cat"`, the overlapping `memmove` shift on `"pear"` → `"ear"`, and how `strtol(text, &end, 10)` walks characters and parks `end` right on the first unused byte!
 
 ```text
@@ -293,6 +301,13 @@ int main(void) {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** To split `"alpha=85"` safely, find the `=` fence, check that the name on the left isn't empty and leaves one empty box for its `'\0'` caboose, verify the number on the right has zero leftover letters and fits `0..100`, and only *then* copy the answer out.
+>
+> - **Simple Rule** → **Engineering Invariant**: Validate `strchr(line, '=')`, enforce `0 < key_len < key_cap` (reserving `+ 1` byte for `'\0'`), and pass every `strtol` + range check before executing `memcpy(key_out, line, key_len)` and `key_out[key_len] = '\0'`.
+> - **What Breaks First** → **Real Failure Mode**: Allowing `key_len == key_cap` omits or overwrites the NUL terminator (causing an out-of-bounds `strlen`/`printf` overrun), while forgetting `errno = 0` or `*end != '\0'` silently misreads stale errors or trailing garbage like `"beta=42ms"`.
 
 **Problem:** Write `parse_kv_score(const char *line, char *key_out, size_t key_cap, long *val_out)` that splits a configuration line like `"alpha=85"` at the first `'='`, safely copies the key into `key_out` (rejecting empty keys or truncation), and parses the right-hand side with `strtol` (base 10, no trailing junk, no `ERANGE`, range `0..100`).
 
@@ -626,6 +641,14 @@ In C17, the **last** member of a `struct` (that has at least one other named mem
 
 ### 2. Under the Hood: Bytes, Addresses & Hardware Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** A 4-byte CPU forklift only scoops `int` boxes from parking spaces numbered 0, 4, 8, 12, so putting a 1-byte box before an `int` wastes 3 empty spaces in the middle and 3 more at the tail—simply parking the big `int` box first shrinks the whole struct from 12 bytes to 8! And a flexible array member bolts a variable-length flatbed right onto the back of the header inside one single heap block.
+>
+> - **Empty spacer slots keeping the forklift lined up** → **`internal & tail alignment padding` (`_Alignof`)**: `struct Record` pads offsets `1..3` so `id` starts at a multiple of `_Alignof(int) == 4`, and pads `9..11` so `arr[1].id` stays aligned in arrays.
+> - **Parking the widest box first to eliminate gaps** → **`field reordering` (`struct Compact`)**: Ordering `int id; char kind; char flag;` shrinks `sizeof` from `12` to `8` bytes with zero semantic change.
+> - **Welding the payload trailer directly behind the header** → **`flexible array member` (`malloc(sizeof *p + n)`)**: Allocates fixed `size_t len` and `n` raw `bytes[]` in one contiguous heap block, printed safely with `%.*s` and released with one `free(p)`.
+
 Compare the exact byte offsets of an unoptimized vs field-ordered `struct`, plus a tagged union and a single-allocation flexible array member!
 
 ```text
@@ -854,6 +877,13 @@ int main(void) {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** To check whether two shared lockers hold the same thing, first read the magnetic tag on both doors—never compare raw locker footprints blindly because the invisible empty padding spaces inside a struct can hold random dust!
+>
+> - **Simple Rule** → **Engineering Invariant**: Guard `!a || !b || a->kind != b->kind`, dispatch exclusively through `switch (a->kind)`, and compare only the active member's fields (checking `pa && pb`, `pa->len == pb->len`, and `pa->len == 0` before calling `memcmp` on payload bytes).
+> - **What Breaks First** → **Real Failure Mode**: Running `memcmp(&e1, &e2, sizeof e1)` compares indeterminate padding bytes and inactive union bytes, causing false negatives on equal events or comparing an `int` bit pattern against a pointer.
 
 **Problem:** Design a tagged telemetry message `struct Event` that can carry either an error code (`int code`) or a variable-length UTF-8/ASCII label stored in a separate flexible `struct Packet`, along with an explicit `events_equal()` comparator that ignores padding bytes and handles `NULL` safely.
 

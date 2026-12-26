@@ -74,6 +74,14 @@ That is why C++ gives us **variadic templates** (parameter packs), **fold expres
 
 ### 2. Under the Hood: Object Layout, CPU Cache & Compiler Internals
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Parentheses change subtraction — `8 - (3 - 1)` is `6` while `(8 - 3) - 1` is `4` — so where you put `...` decides whether a fold groups from the right or the left, and adding a starter `0` keeps an empty conveyor belt from crashing the build! To print a mixed-type tuple (`int`, `char`, `int`), the compiler stamps out a compile-time punch card (`0, 1, 2`) and unfolds three strictly ordered print statements with `(void)` protecting the comma.
+>
+> - **Grouping from right vs left & starter seed for an empty belt** → **Fold associativity (`(args - ...)` vs `(... - args)`) & binary seed `(0 + ... + args)`**: Right vs left grouping changes non-associative results (`6` vs `4`), while an explicit seed makes empty packs well-formed.
+> - **Compile-time punch card `0, 1, 2` replacing a runtime `for` index** → **`std::make_index_sequence<3>` + `std::get<I>(t)`**: Expands `std::get<0>`, `std::get<1>`, and `std::get<2>` statically over `std::tie` references (`int&`, `char&`, `int&`) with zero runtime dispatch.
+> - **Shielding each comma step from custom overloads** → **`(void)` cast in comma fold**: Forces the built-in left-to-right comma operator so fields always print in exact `0, 1, 2` order.
+
 Watch how the compiler expands folds and `std::index_sequence` into straight-line code BEFORE machine code generation:
 
 ```text
@@ -232,6 +240,13 @@ int main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Asking "are all apples in this basket fresh?" stops inspecting the very moment you hit the first rotten apple (and says "yes" for an empty basket!), while counting fresh apples starts from `0` so even an empty basket cleanly returns `0` — all without copying a single apple!
+>
+> - **Simple Rule** → **Engineering Invariant**: Implement `all_match` with a unary `&&` fold `(static_cast<bool>(pred(args)) && ...)` (short-circuiting left-to-right, `true` on empty packs) and `count_matching` with a `std::size_t{0}`-seeded binary `+` fold over `const Args&...` in `constexpr`.
+> - **What Breaks First** → **Real Failure Mode**: An unseeded unary `+` fold fails to compile on zero arguments, missing `std::remove_cvref_t<T>` makes traits like `std::is_integral_v<const int&>` return `false`, and returning `std::tie` to locals creates dangling references.
 
 **Systems Design Problem:** Build a compile-time **`all_match(pred, args...)`** and **`count_matching(pred, args...)`** variadic query toolkit that checks heterogeneous arguments with short-circuit evaluation and works cleanly even when called with **zero arguments**.
 
@@ -450,6 +465,14 @@ The 3 coroutine actors: **`promise_type`** (lifecycle hooks: `initial_suspend`, 
 
 ### 2. Under the Hood: Object Layout, CPU Cache & Compiler Internals
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** When you call a coroutine, it rents a tiny bookmarked locker on the heap holding its "where did I pause?" number (`suspend_index`), its `promise`, and its loop counter `i` — each `next()` unlocks the locker, runs to the next `co_yield`, updates the bookmark, and pauses, until `~Stream()` cleans out the locker! Meanwhile, a C++20 module pre-compiles its public menu (`BMI`) once so importers don't re-chew huge headers.
+>
+> - **Heap locker storing bookmark + locals between pauses** → **Coroutine frame (`resume_fn*`, `destroy_fn*`, `suspend_index`, `promise`, `i`)**: Preserves local state across `co_yield` without spawning an OS thread.
+> - **Pause at start, pause at each yield, pause at finish for RAII cleanup** → **`initial_suspend` / `yield_value` / `final_suspend` (`std::suspend_always`)**: Keeps `h.done() == true` at completion so `~Stream()`'s `h.destroy()` frees the frame safely once.
+> - **Pre-compiled public menu vs private kitchen** → **C++20 Named Modules (`export module counts;` → BMI + `.o`)**: Exports only marked symbols via `import counts;` with zero macro leakage.
+
 Look at what the compiler builds inside the coroutine frame when `numbers()` is called and resumed:
 
 ```text
@@ -607,6 +630,13 @@ int main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Give the lazy slicer its own owned copy of the snack tray (never a borrowed reference to a temporary tray!), quit immediately if asked for size-`0` slices, shrink the final slice when leftovers don't fill a full chunk, and make the handle move-only so the frame gets destroyed once even if the caller stops early!
+>
+> - **Simple Rule** → **Engineering Invariant**: Accept `std::vector<int> data` by value into the coroutine frame, guard `if (sz == 0) co_return;`, clamp uneven tails with `std::min(i + sz, data.size())`, and manage `Handle h` in a move-only RAII type whose `final_suspend` returns `std::suspend_always`.
+> - **What Breaks First** → **Real Failure Mode**: Taking `const std::vector<int>&` dangles across suspension on temporaries, omitting `if (sz == 0) co_return` causes an infinite loop, and returning `std::suspend_never` from `final_suspend` triggers a double-free in `~ChunkGen()`.
 
 **Systems Design Problem:** Build a **Lazy Chunked Batch Generator** (`chunks_of(std::vector<int> data, std::size_t chunk_size)`) that yields consecutive slices of a dataset on demand — safely handling empty input, zero chunk size, early consumer exit, and exceptions without leaking a single coroutine frame.
 

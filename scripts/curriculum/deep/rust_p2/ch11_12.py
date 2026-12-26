@@ -75,6 +75,14 @@ Rust forces you to write `dyn` explicitly whenever you opt into indirect vtable 
 
 ### 2. Under the Hood: Memory Layout, Dispatch & Runtime Mechanics
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Static dispatch is like photocopying a recipe twice — once with "apples" filled in everywhere and once with "pears" — so the chef cooks at top speed without stopping to check a chart. Dynamic dispatch is handing the chef a two-part ticket: one half points to the ingredient on the counter, and the other half points to a printed menu card telling the chef which button to press for that ingredient.
+>
+> - **Photocopied custom recipes per concrete type** → **`Monomorphization` (`check::<CpuTemp>`, `check::<GpuTemp>`)**: `rustc` generates specialized machine code for each concrete type so LLVM can inline the call with zero indirect jumps.
+> - **Two-part ticket (ingredient address + menu card)** → **`Fat Pointer` (`&dyn Telemetry`, 16B) + `Vtable`**: Each trait object pairs an 8B `data` pointer with an 8B static `.rodata` `vtable` pointer listing `drop_in_place`, size, align, and concrete method addresses.
+> - **Zero menu card glued onto the ingredient itself** → **No Embedded `vptr`**: Unlike C++, concrete `CpuTemp(84)` stays 1 byte on the stack — you only pay for the `vtable` pointer when you coerce to `dyn Telemetry`.
+
 Let's inspect RAM and generated machine code for both dispatch strategies on a 64-bit CPU.
 
 #### BEFORE (One Generic Function) → AFTER (Monomorphization)
@@ -259,6 +267,13 @@ fn main() {
 > **Official Fix:** Return a closed `enum` (zero heap allocation) when the variants are known, or `Box<dyn Telemetry>` for an open extensible set.
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** When every toy on a fast conveyor belt gets checked by a changeable tray of inspection stamps, keep the belt itself custom-wired for speed and only use the universal stamp tray for the plug-in rules — and never stop after the first red stamp if a toy broke two rules at once!
+>
+> - **Simple Rule** → **Engineering Invariant**: Use static generics (`I: IntoIterator<Item = &'a Frame>`) for the frame loop, confine dynamic dispatch (`&[Box<dyn AlertRule>]`) to the pluggable rule list, keep `AlertRule` `dyn`-compatible and pure (`&self`), and evaluate every rule on every frame.
+> - **What Breaks First** → **Real Failure Mode**: Stopping after the first triggered rule hides compound faults on the same frame, and adding a generic method without `where Self: Sized` breaks `Box<dyn AlertRule>` compilation.
 
 **Systems Problem:** Build a pluggable **Alert Rule Engine** evaluating sensor frames against mixed runtime rules (`MaxThreshold`, `ZeroSensorFault`) without allocating per frame.
 
@@ -482,6 +497,14 @@ Think of `Result<T, E>` as a two-pocket receipt: either the left pocket holds yo
 
 ### 2. Under the Hood: Memory Layout, Dispatch & Runtime Mechanics
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** A `Result` is a simple two-sided coin box sitting right on your desk — a 1-byte sticker says "prize (`Ok`)" or "error slip (`Err`)," with zero secret escape chutes or heap trips required. The `?` shortcut is just a quick helper that pulls out the prize if it's there, or translates the error slip into your department's form and hands it right back up the hallway.
+>
+> - **Two-sided box right on your desk** → **Stack `enum` `Result<T, E>` (No Exception Table)**: Occupies a 1-byte tag plus `max(size(T), size(E))` bytes on the stack (or shrinks via niche optimization, like 2B `Result<NonZeroU16, ()>`), with zero heap allocation unless `E` allocates.
+> - **Quick helper that unwraps or translates & returns** → **`?` Operator Desugaring (`From::from`)**: `expr?` expands to a `match` that extracts `Ok(val)` or executes `return Err(From::from(err))` immediately.
+> - **Re-stamping the error slip before forwarding** → **`.map_err(ConfigError::BadPort)?`**: Converts a low-level `ParseIntError` into your domain error variant so syntax failures stay distinct from policy rejections like `ZeroPort`.
+
 Because `Result<T, E>` is a normal Rust `enum`, there is **no runtime exception table** and **no heap allocation** unless `E` itself allocates.
 
 #### Memory Layout & Exact `?` Desugaring
@@ -659,6 +682,13 @@ fn main() {
 > **Official Fix:** Use `.map_err(ConfigError::BadPort)?` when multiple parse calls need distinct field variants, or implement `From<ParseIntError>` when every parse failure maps to one variant.
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** When checking a 3-part passport (`host:port:timeout_ms`), make sure there isn't a sneaky 4th piece stapled onto the end, verify every field sits inside legal limits, and label *which* number was misread so the traveler knows exactly which box to fix.
+>
+> - **Simple Rule** → **Engineering Invariant**: Require strictly 3 colon-separated fields (`parts.next().is_none()`), reject blank hosts and out-of-range ports (`< 1024`) or timeouts (`0` / `> 60_000`), and map parse errors explicitly to `BadPort` vs `BadTimeout` via `.map_err`.
+> - **What Breaks First** → **Real Failure Mode**: Omitting the 4th-field check silently ignores trailing garbage (`"api:8080:500:extra"`), and relying on one blanket `From<ParseIntError>` loses *which* field failed to parse.
 
 **Systems Problem:** Build a **Strict Service Spec Parser** for `"host:port:timeout_ms"` returning `Result<ServiceSpec, SpecError>`.
 

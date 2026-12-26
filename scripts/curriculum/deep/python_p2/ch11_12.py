@@ -46,6 +46,14 @@ Let's unpack every term in plain English:
 
 ### 2. Under the Hood: How Python Actually Executes This
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Before a helper enters a room, Python scans the whole recipe to see which labels the helper writes on—if you try to update an outer counter without saying "use the outer backpack!" (`nonlocal`), Python assumes you meant a brand-new empty label and trips! When the outer room closes, any shared variable survives inside a tiny floating lunchbox (`Cell`), while `@decorator` gift-wraps the function the instant `def` finishes.
+>
+> - **Pre-Flight Label Scanner** → **`Compile-Time Scope Analysis & nonlocal`**: CPython marks any assigned name as local across the whole function before it runs; `nonlocal` points `+=` to the enclosing cell instead of raising `UnboundLocalError`.
+> - **Floating Shared Lunchbox** → **`Heap Cell Object (__closure__ / LOAD_DEREF)`**: Free variables outlive the outer stack frame inside a heap `PyCellObject`; each factory call allocates an independent cell, while aliases (`alias = a`) share the same cell.
+> - **3-Step Gift-Wrap at Import Time** → **`Decorator Factory Rebinding & __wrapped__`**: `@tool("clean")` evaluates `dec = tool("clean")`, builds `raw_fn`, and rebinds `normalize = dec(raw_fn)` while `@wraps` preserves `__wrapped__`.
+
 Before a function ever runs, CPython scans every assignment (`=`, `+=`, `for`, `def`, `import`) inside its body at **compile time**:
 1. Any name assigned anywhere inside a function becomes **local** for the entire body — unless declared `nonlocal` (enclosing cell) or `global` (module dict). Without `nonlocal total`, `total += step` crashes with `UnboundLocalError` because CPython marked `total` local and tried to read an empty slot!
 2. When an inner function references an outer local variable, CPython puts that variable inside a heap **cell object**. Both frames point to that cell, so when the outer stack frame disappears, the cell stays alive in `inner.__closure__`.
@@ -252,6 +260,13 @@ print("trusted eval:", eval(expr, {"n": values[-1]}))
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
 
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** At an arcade machine with a 2-token punch card (`calls`), always punch the card *before* starting the game—otherwise a player whose game crashes could replay forever for free! Give every game its own separate punch card and reject blank or duplicate names before opening the arcade.
+>
+> - **Simple Rule** → **Engineering Invariant**: Maintain `0 <= calls <= max_calls` inside a dedicated closure cell per tool, validate unique non-empty names and `max_calls >= 1` at decoration time, and charge `calls += 1` *before* calling `fn`.
+> - **What Breaks First** → **Real Failure Mode**: Charging after `fn()` lets a crashing tool bypass its budget endlessly, and omitting `@wraps(fn)` erases `__name__` and `__wrapped__` for introspection.
+
 **Problem:** Design `@guarded_tool(registry, name, max_calls)` to register an agent tool, enforce an isolated call quota inside a closure cell, and preserve metadata.
 
 - **Contract:** Inputs: `registry: dict`, non-empty unique `name: str`, `max_calls >= 1`. Output: registered wrapped callable. Invariant: `0 <= calls <= max_calls`; quota is charged before invocation so crashing tools cannot loop forever.
@@ -423,6 +438,14 @@ Let's unpack every OOP term in plain English:
 ---
 
 ### 2. Under the Hood: How Python Actually Executes This
+
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Imagine a relay race (`Both.__mro__`) where every runner hands the baton to whoever is **next on the official roster** (`super()`), even if that's a sibling in the next lane (`Right`), so the finish line (`Base`) is crossed once—never twice! And when two Lego blocks try to snap together with `|`, the left block tries first (`__or__`), and if it politely says "not my shape!" (`NotImplemented`), Python asks the right block to try (`__ror__`).
+>
+> - **Official Relay Roster** → **`C3 MRO & Cooperative super()`**: `super()` advances to the next class in `type(self).__mro__` (so `Left.run` dispatches to sibling `Right.run`), ensuring `Base.run` runs exactly once in a diamond hierarchy.
+> - **Polite "Not My Shape" Pass** → **`__or__ / NotImplemented / __ror__ Protocol`**: Returning the singleton `NotImplemented` (instead of raising) lets Python fall back to `type(right).__ror__(right, left)` before raising `TypeError`.
+> - **Snapping Bricks Before Pressing Play** → **`Lazy Pipe Composition & __call__`**: `clean | str.upper` constructs a composed `Stage` without processing text yet; calling `pipe(" go ")` triggers `Stage.__call__`.
 
 #### A. Cooperative `super()` Along the C3 MRO
 In a diamond hierarchy (`Both(Left, Right)` inheriting from `Base`), CPython computes C3 linearization:
@@ -651,6 +674,13 @@ print("after setattr:", task.run())
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Build every pipeline block so plain tools can snap onto either its left or right side, and stick a privacy cover over any secret password whenever a block prints its own name tag (`__repr__`) so logs never spill credentials!
+>
+> - **Simple Rule** → **Engineering Invariant**: Return `NotImplemented` for non-callable operands so `__or__` and `__ror__` compose symmetrically, reject empty `api_key`, and guarantee `repr(step)` never exposes `_api_key`.
+> - **What Breaks First** → **Real Failure Mode**: Raising `TypeError` directly in `__or__` breaks reflected `__ror__` fallback, and an unmasked `__repr__` leaks production API keys into logs and tracebacks.
 
 **Problem:** Build an `ABC`-backed `Step` pipeline supporting `|` in both directions while redacting secrets (`api_key`) inside `__repr__` so credentials never leak into logs or tracebacks.
 

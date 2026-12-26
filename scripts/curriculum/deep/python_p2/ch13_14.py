@@ -40,6 +40,14 @@ Let's unpack key terms in plain English:
 
 ### 2. Under the Hood: How Python Actually Executes This
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Picture a science lab with four rooms: you run one risky test (`try`), have an emergency mop crew (`except`), a victory shelf (`else`) for follow-up steps you do *not* want the mop crew hiding, and a mandatory hand-washing sink (`finally`) that ALWAYS runs—even if you already grabbed your coat to leave (`return`)! Meanwhile, building fire alarms (`BaseException`) sit above normal spills (`Exception`) so you never accidentally muffle Ctrl+C.
+>
+> - **Victory Shelf Outside the Mop Zone** → **`try / else Separation`**: Code inside `else:` runs only when `try:` completes normally, and exceptions raised in `else:` bypass the preceding `except:` clauses cleanly.
+> - **Mandatory Sink Before Exiting** → **`finally: Intercepting Parked Returns`**: `finally:` always executes—even pausing a pending `return` value in mid-air until cleanup finishes—so resources close deterministically.
+> - **Building Alarm vs Lab Spill** → **`BaseException vs Exception Hierarchy`**: Custom domain errors inherit from `Exception`, keeping `KeyboardInterrupt`, `SystemExit`, and `GeneratorExit` untouched by normal error handlers.
+
 #### A. The 4-Branch `try / except / else / finally` Machine
 Why does `else:` exist? **Exceptions raised inside `else:` bypass the preceding `except:` clauses**, keeping your `try:` block laser-focused! Also note: `return`/`break`/`continue` inside `try:` skips `else:`, while `finally:` **always** runs before a pending return completes or an unhandled exception propagates.
 
@@ -222,6 +230,13 @@ with StringIO(newline="") as stream:
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
 
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Never erase the only copy of your homework while rewriting it—check your answers first, write the new version on a fresh scratch sheet right next to it (`.tmp`), and swap it into place in one instant move (`replace`) only once it's finished!
+>
+> - **Simple Rule** → **Engineering Invariant**: Validate the full config schema before any disk I/O, write to a sibling `.tmp` file and swap atomically via `tmp.replace(path)`, and chain load failures with `raise ConfigError(...) from err`.
+> - **What Breaks First** → **Real Failure Mode**: Opening the live file with `"w"` truncates it to 0 bytes so a mid-write crash leaves corrupt JSON on disk, and skipping `type(v) is int` lets booleans slip past validation.
+
 **Problem:** Build an **atomic JSON config writer and strict reader** (`save_config` / `load_config`) so a mid-write crash NEVER leaves a half-written or 0-byte config file on disk.
 
 - **Contract:** `save_config(path, data)` requires `dict[str, int]` with positive ints; `load_config(path)` returns validated `dict` or raises `ConfigError` with `__cause__`. Invariant: `path` always contains either the complete previous valid file or the complete new valid file.
@@ -389,6 +404,14 @@ Picture four specialized stations inside a real-time **event processing warehous
 
 ### 2. Under the Hood: How Python Actually Executes This
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** A `Counter` is a scoreboard that politely answers "0" for an unlisted player without scribbling them onto the board, whereas a `defaultdict` builds a brand-new locker the instant you peek with `[]`! A bounded `deque` is a 2-slot marble slide that pops the oldest marble off the back whenever a new one enters, and during Daylight Saving fall-back (when 1:30 AM happens twice!), converting to one universal UTC clock is the only honest way to subtract minutes.
+>
+> - **Polite Scoreboard vs Auto-Locker vs 2-Slot Slide** → **`Counter` vs `defaultdict` vs Bounded `deque(maxlen)`**: `Counter[k]` returns `0` without inserting, `defaultdict[k]` mutates by inserting `factory()` on missing `[]` reads, and `deque(maxlen)` evicts oldest entries in $O(1)$ C blocks.
+> - **Two 1:30 AMs on One Wall Clock** → **`ZoneInfo, PEP 495 fold & astimezone(timezone.utc)`**: Ambiguous DST wall times (`fold=0` vs `fold=1`) must be converted to UTC before subtracting durations.
+> - **Wall-to-Wall Inspector vs Substring Finder** → **`re.fullmatch` vs `re.match` / `re.search`**: `fullmatch` verifies the entire string start-to-end, whereas `match` silently ignores trailing junk like `"INFO:42!"`.
+
 #### A. `Counter` vs `defaultdict` vs Bounded `deque` in Memory
 `deque` uses a C doubly-linked list of 64-pointer blocks, giving $O(1)$ append/pop at both ends. Crucially, `Counter.__missing__` returns `0` **without inserting**, whereas `defaultdict.__missing__` **inserts** `factory()` on indexed reads (`[]`) — which is why `.get()` stays read-only!
 
@@ -542,6 +565,13 @@ report(*bound.args, **bound.kwargs)
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** At a stadium turnstile, check every ticket from edge to edge with a fast rule that can never stall, reject any ticket missing a timezone stamp, convert all times to one master UTC clock, and keep only the newest `window` lap times per runner.
+>
+> - **Simple Rule** → **Engineering Invariant**: Validate the full line with linear-time disjoint regex classes (`fullmatch`), reject naive timestamps (`dt.tzinfo is None`), normalize to `timezone.utc`, and cap per-service history at `len <= window`.
+> - **What Breaks First** → **Real Failure Mode**: Naive timestamps break aware datetime comparisons, `re.match` lets trailing junk corrupt counts, and ambiguous nested regex quantifiers invite catastrophic ReDoS stalls.
 
 **Problem:** Build a **Multi-Service Telemetry Aggregator** parsing `"ISO_UTC|SERVICE|LEVEL|MS"` lines with bounded per-service latency history, strict UTC enforcement, and linear-time regex validation.
 

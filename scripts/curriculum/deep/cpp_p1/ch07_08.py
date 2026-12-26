@@ -56,6 +56,14 @@ Yet that is what old C++ did whenever you called `std::string::substr()` or pass
 
 ### 2. Under the Hood: Stack, Heap, Layout & Compiler Desugaring
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Both `string_view` and `span` are just two-finger window frames held over someone else's letters or blocks — they never copy a single byte, and a `string_view` slice does NOT stick a stop-sign (`'\0'`) after its last letter. If you hold your window frame over a disposable scratch copy (`label.substr(...)`) that gets thrown out at the semicolon, your frame is left staring at trash!
+>
+> - **Two-finger window with no stop-sign at the edge** → **`std::string_view` `{ptr, len}` without `'\0'`**: `key = {&label[0], 3}` reads `"cpu"` via `len`, whereas C APIs like `printf("%s", key.data())` ignore `len` and overprint `"cpu:42"`.
+> - **Writable bracket directly over the real blocks** → **`std::span<int>::subspan(1)`**: Borrowing `{&data[1], 2}` lets `for (int& n : ...)` double `data[1]` and `data[2]` in place with zero copies.
+> - **Framing a paper that gets shredded at `;`** → **Dangling temporary owner**: `label.substr(0, 3)` returns a temporary `std::string` destroyed at `;`, whereas `std::string_view{label}.substr(0, 3)` safely borrows `label`'s live buffer.
+
 Inspect the memory layout of BOTH views and why `owner.substr()` dangles:
 
 ```text
@@ -218,6 +226,13 @@ int main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** To split `"  timeout = 30  "` without copying a single letter, slide your fingers inward from both ends to skip spaces — always checking that at least one letter is still between your fingers before peeking — and split on the very first `=` so extra `=` signs stay inside the value!
+>
+> - **Simple Rule** → **Engineering Invariant**: Returned `key` and `value` `std::string_view`s borrow directly from `line` (zero heap allocations), `trim_spaces` checks `!sv.empty()` before `front()`/`back()`, and `ok == true` guarantees a non-empty `key`.
+> - **What Breaks First** → **Real Failure Mode**: Calling `sv.front()` or `sv.back()` on an empty or all-spaces string triggers UB, and skipping the `npos` or `key.empty()` guards lets malformed lines (`"bad"`, `" = 42"`) produce bogus pairs.
 
 Let's design a **Zero-Allocation `key=value` Config Line Parser** (`parse_kv`) trimming spaces and splitting `"  timeout = 30  "` with ZERO heap allocations!
 
@@ -472,6 +487,14 @@ Meet **three modern C++17/C++20 upgrades**:
 
 ### 2. Under the Hood: Stack, Heap, Layout & Compiler Desugaring
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** A `std::map` is an alphabetical tree where walking left-to-right always visits cards in sorted order, while a `std::unordered_map` drops each card into a numbered cubbyhole linked by chains — when the cubby wall expands (`rehash`), the hallway signs (`iterators`) change, yet the individual card boxes themselves never move! And when looking up `"ink"`, `try_emplace` politely refuses to overwrite an existing card, whereas `m["pen"]` secretly writes a brand-new blank `0` card!
+>
+> - **Alphabetical tree vs expanding cubbyhole wall** → **`std::map` balanced tree vs `std::unordered_map` buckets & rehash**: Tree traversal is always sorted, whereas rehashing invalidates all hash-table iterators while keeping surviving node pointers and references valid.
+> - **Keep existing card vs overwrite vs accidental blank card** → **`try_emplace` vs `insert_or_assign` vs `m[k]`**: On an existing key `"ink"`, `try_emplace` preserves `4` and returns `{it, false}`, `insert_or_assign` overwrites `9`, and `m["pen"]` mutates the map by inserting `0`.
+> - **Checking a label without printing a temporary card** → **Transparent `std::less<>` lookup**: Comparing `std::string_view{"ink"}` directly against stored `std::string` keys achieves zero-allocation `contains()`/`find()`.
+
 Compare the memory structure of `std::map` vs `std::unordered_map` (and what happens on **rehash**):
 
 ```text
@@ -638,6 +661,13 @@ int main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Only print a new word card the very first time you see a word — every time you see that word again, just tick up its tally in place without making a throwaway card, skip blank slips, and line the finished word labels up alphabetically before reading them out!
+>
+> - **Simple Rule** → **Engineering Invariant**: Skip empty tokens, probe via transparent `freq.find(tok)` so repeat hits allocate zero `std::string`s (allocating only on first insertion), and sort borrowed `std::string_view` keys before printing for deterministic output.
+> - **What Breaks First** → **Real Failure Mode**: Iterating `std::unordered_map` directly produces unpredictable order across runs, while querying with `freq[key]` forces temporary `std::string` allocations and silently inserts ghost `0` entries.
 
 Let's design a **Zero-Allocation Token Frequency Counter** that counts `std::string_view` tokens in an `unordered_map` (allocating `std::string` ONLY on first sight!) and prints keys in deterministic sorted order.
 

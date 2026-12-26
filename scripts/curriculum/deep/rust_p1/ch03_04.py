@@ -58,6 +58,14 @@ Real programs make **decisions** and **repeat work**. That is what **control flo
 
 ### 2. Under the Hood: Stack, Heap & Compiler Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Imagine walking down numbered stepping stones where a fence says either "stop *before* stone 3" or "step *onto* stone 3," and a bright fire-exit sign lets you jump straight out of an entire building instead of just one room. At the front door, a guard either hands you your ticket or sends you home immediately — so everyone who makes it inside definitely has a ticket in hand.
+>
+> - **"Stop before 3" vs "step onto 3"** → **`Range` (`0..3`) vs `RangeInclusive` (`1..=3`)**: Half-open ranges stop at `len` to match zero-based indexing without `- 1` errors, while `..=` explicitly includes the upper bound.
+> - **Building-wide fire-exit sign** → **`Labeled Loop Exit` (`'outer:` + `break 'outer`)**: A loop label lets an inner loop terminate both nested loops in one jump the instant a target cell is hit.
+> - **Front-door ticket guard** → **`Definite Initialization` in `let-else`**: Because the `else` block must diverge (`return`/`break`/`continue`), `rustc` proves the unpacked variable `n` is 100% initialized on every line below.
+
 #### A. Half-Open (`0..3`) vs Inclusive (`1..=3`) Ranges
 Arrays index from `0`, so `0..len` visits every valid index with zero `- 1` errors. Add `=` only when you explicitly include the final endpoint:
 
@@ -220,6 +228,13 @@ fn main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** When searching a warehouse grid aisle by aisle for the very first hot box, skip broken thermometers instead of crashing, and sound the alarm and walk straight out the moment you find the first overheating shelf.
+>
+> - **Simple Rule** → **Engineering Invariant**: Skip `None` sensors safely via `let Some(temp) = grid[row][col] else { continue }`, classify `80..=99` vs `100..=255` exhaustively, and exit both loops on the first row-major hit via `break 'scan`.
+> - **What Breaks First** → **Real Failure Mode**: A plain `break` exits only the inner column loop so later rows overwrite the first hotspot, and unwrapping `None` panics whenever any sensor goes offline.
 
 Suppose you are building a **3×3 Warehouse Thermal Grid Scanner** that finds the **first overheating cell** (`>= 80` °C) while skipping offline sensors (`None`).
 
@@ -460,6 +475,14 @@ To keep growing programs clean and testable, Rust gives you **four modular build
 
 ### 2. Under the Hood: Stack, Heap & Compiler Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Calling a helper function stacks a fresh notepad on top of yours and tears it off when the helper hands back an answer. A closure is just a tiny backpack holding sticky notes pointing to variables from your desk — and a module is a locked workshop where only the front counter window is open to visitors.
+>
+> - **Stacked temporary notepad** → **`Call Stack Frame`**: Calling `half(8)` pushes a frame for parameter `n = 8`, runs its body, and pops the frame cleanly upon returning `4`.
+> - **Tiny backpack of borrowed sticky notes** → **`Compiler-Generated Closure Struct` (`Fn` / `FnMut` / `FnOnce`)**: Rust compiles each closure into a zero-magic stack struct holding `&i32` (`Fn`, read-only) or `&mut i32` (`FnMut`, mutable), releasing borrows at last use via NLL.
+> - **Locked workshop with one front window** → **`Module Privacy Tree` (`mod` / `pub` / `use`)**: Items inside `mod report` are private by default (`E0603` if called directly), exposing only explicitly `pub` entry points.
+
 #### A. Call Stack Frames (`main()` calling `half(8)`)
 Each call pushes a frame holding its parameters and locals, then pops cleanly on return:
 
@@ -634,6 +657,13 @@ Keeping `scale` private lets you refactor internal math later without breaking a
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Hide the messy label-cleaning rule inside the shipping room so callers can never skip it, switch to a bigger counter before doubling big numbers, and pad short names without ever chopping long names off.
+>
+> - **Simple Rule** → **Engineering Invariant**: Keep `clean_tag` private inside `mod telemetry` so empty tags always normalize to `"UNKNOWN"`, widen `raw: u32` with `u64::from(raw)` inside the `calibrate` closure before `* 2 + bias`, and format with minimum width `{:>7}`.
+> - **What Breaks First** → **Real Failure Mode**: Doubling `u32::MAX` in 32 bits overflows, blank tags corrupt aligned log columns, and making internal helpers `pub` leaks implementation details into callers.
 
 Suppose we need a **Telemetry Score Formatter** module that handles empty tags safely, widens `u32` losslessly so `u32::MAX` never overflows, applies a calibration bias closure, and outputs fixed-width log entries.
 

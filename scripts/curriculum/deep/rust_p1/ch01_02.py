@@ -50,6 +50,14 @@ Before your program runs, the **compiler (`rustc`)** checks every type, lock, an
 
 ### 2. Under the Hood: Stack, Heap & Compiler Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Picture a cafeteria tray with taped-off boxes where each box holds 8 tiny light switches, and a rule card on the tray tells you whether all switches ON means "255 candies" or "you owe 1 candy." Shadowing is putting a brand-new box on top with the same name sticker so you temporarily look at the new box without erasing the old one underneath.
+>
+> - **Cafeteria tray with fixed boxes** → **`stack frame`**: Each function call reserves exact, fixed-width local slots (1B for `u8`, 4B for `i32`, 4B for `char`) that vanish automatically when the function returns.
+> - **Rule card reading the same 8 switches differently** → **`two's complement` (`u8` vs `i8`)**: The exact same raw byte `0xFF` decodes to `255` as `u8` and `-1` as `i8` because the type tells the CPU how to interpret the sign bit.
+> - **Fresh box wearing the same name sticker** → **`scoped shadowing`**: A new `let raw = raw.len()` allocates a brand-new stack slot of a different type (`usize`) while leaving the outer `raw` (`&str`) hidden and untouched until `}`.
+
 When `main()` starts, the computer allocates a fast, fixed workspace called a **stack frame** (like a cafeteria tray placed on top of a stack). Every local `let` scalar gets an exact, fixed-width slot on that tray and disappears automatically when `main()` returns:
 
 | Rust Type | RAM Size | Meaning | Range / Examples |
@@ -199,6 +207,13 @@ fn main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Before you pour 15 scoops of water from a small cup into a bucket, pour it into a giant pitcher first so it never spills over the rim. And use a scoreboard that allows negative numbers if a penalty can push the score below zero.
+>
+> - **Simple Rule** → **Engineering Invariant**: Widen `raw_adc: u8` losslessly via `i32::from(raw_adc)` *before* multiplying by `MV_PER_TICK`, and store calibrated millivolts in signed `i32` so every value in `0..=255` computes with zero overflow or underflow.
+> - **What Breaks First** → **Real Failure Mode**: Multiplying `255u8 * 15` directly overflows 8-bit `u8` (max `255`), and adding `offset_mv = -50` when `raw_adc = 0` would underflow and panic in an unsigned `u32`.
 
 Suppose we are building a **Microcontroller ADC Millivolt Calibrator**.
 
@@ -408,6 +423,14 @@ Now let's tackle **Integer Overflow Policies**. A `u8` has only 8 bits (`0..=255
 
 ### 2. Under the Hood: Stack, Heap & Compiler Reality
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Imagine an 8-digit toy counter whose 9th digit falls off the left edge when you add `250 + 10`, so you have to tell the toy ahead of time whether to roll over like an odometer, stop at the top like a volume knob, or raise a red flag. Meanwhile, an empty receipt box takes zero shelf space because there is nothing inside it to store.
+>
+> - **Empty receipt taking zero shelf space** → **`Unit ()` (Zero-Sized Type)**: Because `()` has only one possible value, `size_of::<()>()` is `0` bytes — and adding a trailing `;` discards a block's tail value into `()`.
+> - **9th digit spilling off the left edge** → **`wrapping_add` / `saturating_add` / `checked_add`**: The 9th carry bit of `250u8 + 10u8` (`260`) is handled deterministically in both debug and release builds as wrap (`4`), clamp (`255`), or `Option<u8>` (`None`).
+> - **Row of 8 miniature on/off toggle switches** → **`Bitwise Flag Packing` (`flags & (1 << k)`)**: Shifting `1 << k` isolates a single bit inside one `u8` byte to test a hardware flag without wasting 8 separate booleans.
+
 #### A. Unit `()` Costs Zero Bytes in RAM
 Because `()` has only one possible value, the CPU stores **0 bytes** for it (`size_of::<()>()` == `0` — a **Zero-Sized Type**).
 
@@ -557,6 +580,13 @@ fn main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Before mailing a box whose label cannot hold a weight above 255, weigh the empty box plus the toy on a scale that says "too heavy!" instead of rolling the dial back to 4. Also refuse any box that claims its lid weighs zero.
+>
+> - **Simple Rule** → **Engineering Invariant**: Reject `header_len == 0` up front, compute total packet length with `header_len.checked_add(payload_len)` returning `Option<u8>`, and clamp retry decrements with `saturating_sub(1)`.
+> - **What Breaks First** → **Real Failure Mode**: Wrapping `20 + 240` (`260`) silently into `4` bytes tricks a receiver into reading or overwriting the wrong buffer slice, and subtracting from `0` retries would underflow.
 
 Suppose you are writing a **Radio Packet Frame Validator** for a 255-byte hardware buffer.
 

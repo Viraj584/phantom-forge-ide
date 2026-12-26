@@ -62,6 +62,14 @@ Two quick terms: **CTAD** lets `Cell{3}` deduce `Cell<int>`, and **Concept Subsu
 
 ### 2. Under the Hood: Object Layout, CPU Cache & Compiler Internals
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Before the compiler stamps out a fresh copy of `sign` for a type, a bouncer at the door checks if the type is a whole number (`std::integral<T>`) and bounces `double` right away with a short note. For each allowed type, the compiler builds a totally separate specialized function — and for `unsigned`, compile-time scissors (`if constexpr`) snip out the `< 0` check before code generation even starts!
+>
+> - **Bouncer rejecting `double` right at the door** → **Concept gate (`requires std::integral<T>`)**: Eliminates non-integral candidates before body instantiation, avoiding sprawling template error novels.
+> - **Stamping out separate tailored parts per type** → **Monomorphization (`sign<int>`, `sign<unsigned>`, `Cell<int>` vs `Cell<double>`)**: Produces distinct zero-indirection functions and independent layouts (`4B` vs `8B`) with no `vptr`.
+> - **Compile-time scissors snipping dead code per type** → **`if constexpr (std::signed_integral<T>)`**: Keeps `if (x < 0)` for `int` and completely discards it for `unsigned`, leaving only `return x != 0;`.
+
 Templates cost **zero runtime indirection** — there is no `vptr`, no `vtable`, and no boxing. Instead, work shifts to compile time:
 
 ```text
@@ -243,6 +251,13 @@ int main() {
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
 
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** Before doubling a number on a fixed-size odometer, check whether it is already past the halfway mark (`max / 2` or `min / 2`) so you stop right at the peg instead of rolling over — and lock the door against `bool` and decimals at compile time!
+>
+> - **Simple Rule** → **Engineering Invariant**: Constrain `sat_double` with `StrictInt` (excluding `bool` and floats), compare `x > hi / 2` and (via `if constexpr` for signed types) `x < lo / 2` *before* computing `x * 2`, and verify both positive and negative cases with `static_assert`.
+> - **What Breaks First** → **Real Failure Mode**: Multiplying `INT_MAX * 2` or negating `INT_MIN` triggers signed integer overflow UB (also breaking `constexpr`), while constraining only with `std::integral<T>` silently accepts `bool`.
+
 **Systems Design Problem:** Write a compile-time-verified **Overflow-Safe Saturating Doubler** (`sat_double(T x)`) for strict integers that works for both signed and unsigned types, never triggers Signed Integer Overflow (which is Undefined Behavior!), and rejects `bool`, `float`, and pointers at compile time.
 
 1. **Contract:** Accept any strict integer `T` (signed or unsigned, excluding `bool`); return `2 * x` clamped to `[min, max]` with **zero signed overflow UB** in `constexpr` contexts.
@@ -423,6 +438,14 @@ Modern C++20 lets the **type system itself** force callers to acknowledge absenc
 
 ### 2. Under the Hood: Object Layout, CPU Cache & Compiler Internals
 
+> **ELI5 → Deep Bridge (Under the Hood)**
+>
+> **Like you're 5:** Neither `std::optional` nor `std::variant` rents a storage unit on the heap — both sit right on your stack desk! An `optional<int>` is just the 4-byte integer plus a 1-byte "occupied?" sticker (so `0` with the sticker ON is totally different from empty), while a `variant` is one shared drawer sized to its biggest possible item plus an `index` tag telling `std::visit` which handler to call.
+>
+> - **4-byte slot plus a 1-byte "occupied?" sticker on the stack** → **`std::optional<int>` inline layout (`8B`, `engaged` flag)**: Stores value or uninitialized bytes directly on the stack with zero heap allocation, cleanly separating `0` from `std::nullopt`.
+> - **Shared drawer sized to the largest item plus a type tag** → **`std::variant` (`max(sizes) + index + pad`)**: Every instance pays for the largest alternative inline, which is why giant rare alternatives should be boxed behind `std::unique_ptr`.
+> - **Reading the tag to pick the exact matching handler** → **`std::visit` + `Overload`**: Dispatches on the active `index` (`0` → `int`, `1` → `Invalid`) with compile-time exhaustiveness checking.
+
 A huge misconception among learners is thinking `std::optional` or `std::variant` allocates on the heap. **Neither one allocates heap memory for its wrapper!** Both store their payload **inline right on the stack** (just like a `struct` or `union`), with proper alignment:
 
 ```text
@@ -590,6 +613,13 @@ int main() {
 ---
 
 ### 5. How a Principal Engineer Thinks · Logic & Critical-Thinking Blueprint
+
+> **ELI5 → Deep Bridge (Engineering Logic & Invariant)**
+>
+> **Like you're 5:** When reading `"port=8080"` one digit at a time without throwing exceptions or touching the heap, check the `"port="` label first, point to the exact bad character if a letter sneaks in, and stop immediately the moment the running total passes `65535` instead of letting a giant number spill over!
+>
+> - **Simple Rule** → **Engineering Invariant**: `parse_port` is `noexcept` and zero-heap, validating `"port="` via `starts_with`, checking `port > 65535` on *every* digit iteration, rejecting `0`, and returning either valid `int` in `[1, 65535]` or typed `ParseError{kind, pos}`.
+> - **What Breaks First** → **Real Failure Mode**: Waiting until after the loop to range-check overflows 32-bit `int` (UB) on `"port=9999999999"`, dereferencing an unguarded `std::optional` is UB, and letting an exception escape a `noexcept` function immediately calls `std::terminate()`.
 
 **Systems Design Problem:** Build a **`noexcept` Config Port Parser** (`parse_port(std::string_view)`) that parses strings like `"port=8080"` into `std::variant<int, ParseError>` without throwing a single exception or allocating on the heap.
 
