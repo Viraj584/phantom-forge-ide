@@ -65,6 +65,7 @@ import { CommandPalette } from "./CommandPalette";
 import { SyntaxSheet } from "./SyntaxSheet";
 import { DailyQueue } from "./DailyQueue";
 import { BookSearchModal, BookRefsStrip } from "./BookSearch";
+import { Eli5ChapterStrip, Eli5GuideModal } from "./Eli5Guide";
 import "@fontsource-variable/doto";
 import "@fontsource/space-grotesk/400.css";
 import "@fontsource/space-grotesk/500.css";
@@ -122,6 +123,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
     [popQuizOpen, setPopQuizOpen] = useState(false),
     [paletteOpen, setPaletteOpen] = useState(false),
     [syntaxOpen, setSyntaxOpen] = useState(false),
+    [eli5Open, setEli5Open] = useState(false),
     [booksModal, setBooksModal] = useState<{ open: boolean; book?: string; page?: number }>({ open: false }),
     [dailyRecall, setDailyRecall] = useState(false),
     [strictMode, setStrictMode] = useState(true),
@@ -378,6 +380,11 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
         setBooksModal((v) => ({ open: !v.open }));
         return;
       }
+      if (e.altKey && e.key.toLowerCase() === "e") {
+        e.preventDefault();
+        setEli5Open((v) => !v);
+        return;
+      }
       if (e.altKey && e.key.toLowerCase() === "r") {
         e.preventDefault();
         navigate("Learn");
@@ -550,6 +557,14 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
           </div>
         </div>
       </header>
+      {lessonItem && (
+        <Eli5ChapterStrip
+          lessonId={lessonItem.id}
+          title={lessonItem.title}
+          onOpenGuide={() => setEli5Open(true)}
+          onAskEli5={(q) => askAboutHighlight(q)}
+        />
+      )}
       <Reader
         text={"body_md" in item ? item.body_md : item.prompt_md}
         onLoadCode={loadSnippetIntoEditor}
@@ -887,6 +902,14 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
               title="Search & Read Your 13 Uploaded Books — 8,179 Pages (Alt+B)"
             >
               BOOKS
+            </button>
+            <button
+              className="ghost tab-word gold-text"
+              aria-pressed={eli5Open}
+              onClick={() => setEli5Open(true)}
+              title="Explain Like I'm 5 — Complete 100-Chapter CS Teacher Map (Alt+E)"
+            >
+              ELI5
             </button>
             {learn && !recallView && (
               <button
@@ -1324,6 +1347,21 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
         />
       )}
 
+      {eli5Open && (
+        <Eli5GuideModal
+          lessons={lessons.data ?? []}
+          currentLanguage={language}
+          onJumpLesson={(l) => {
+            navigate("Learn");
+            setLab(false);
+            setDailyRecall(false);
+            pick(l.language);
+            choose((prev) => ({ ...prev, ["Learn" + l.language]: l.id }));
+          }}
+          close={() => setEli5Open(false)}
+        />
+      )}
+
       {booksModal.open && (
         <BookSearchModal
           initialBook={booksModal.book}
@@ -1351,6 +1389,7 @@ function Studio({ languages }: { languages: LanguageInfo[] }) {
         onAction={(act) => {
           if (act === "pop-quiz") setPopQuizOpen(true);
           else if (act === "syntax") setSyntaxOpen(true);
+          else if (act === "eli5") setEli5Open(true);
           else if (act === "books") setBooksModal({ open: true });
           else if (act === "daily-recall") { navigate("Learn"); setLab(false); setDailyRecall(true); }
           else if (act === "strict") setStrictMode((v) => !v);
